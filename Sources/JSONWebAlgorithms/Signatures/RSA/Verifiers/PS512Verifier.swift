@@ -44,7 +44,7 @@ public struct PS512Verifier: Verifier {
         }
         
         let rsaSignature = _RSA.Signing.RSASignature(rawRepresentation: signature)
-        let isValidSignature = verificationKey.isValidSignature(rsaSignature,for: data,padding: .PSS)
+        let isValidSignature = verificationKey.isValidSignature(rsaSignature, for: SHA512.hash(data: data), padding: .PSS)
         return isValidSignature
     }
 }
