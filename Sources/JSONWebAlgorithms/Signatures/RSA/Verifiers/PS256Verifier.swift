@@ -35,12 +35,7 @@ public struct PS256Verifier: Verifier {
     /// - Returns: A boolean value indicating whether the signature is valid.
     public func verify(data: Data, signature: Data, key: JWK?) throws -> Bool {
         guard let n = key?.n, let e = key?.e else { throw CryptoError.notValidPrivateKey }
-        let publicKey: RSA
-        if let p = key?.p, let q = key?.q, let d = key?.d {
-            publicKey = try RSA(n: BigUInteger(n), e: BigUInteger(e), d: BigUInteger(d), p: BigUInteger(p), q: BigUInteger(q))
-        } else {
-            publicKey = RSA(n: BigUInteger(n), e: BigUInteger(e), d: key?.d.map { BigUInteger($0) })
-        }
+        let publicKey = try makeRSAKey(n: n, e: e, d: key?.d, p: key?.p, q: key?.q)
        
         let derEncodedRSAPublicKey = try publicKey.publicKeyExternalRepresentation()
                 
