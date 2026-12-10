@@ -23,10 +23,20 @@ import libsecp256k1
 public struct ES256KVerifier: Verifier {
     
 #if swift(>=6.0)
-    /// Indicates whether to use a fail-safe mechanism compatible with Bouncy Castle.
+    /// Indicates whether to retry verification with the R and S bytes reversed when the signature is not valid as is.
+    ///
+    /// Raw big-endian R || S signatures and regular DER signatures verify without this flag. Enable it to
+    /// verify signatures whose R and S bytes are reversed: the Bouncy Castle / Nimbus DER signatures this
+    /// flag was created for, and raw signatures produced with `ES256KSigner.invertedBytesR_S`, which was
+    /// the default raw output of earlier versions of this library.
     nonisolated(unsafe) public static var bouncyCastleFailSafe = false
 #else
-    /// Indicates whether to use a fail-safe mechanism compatible with Bouncy Castle.
+    /// Indicates whether to retry verification with the R and S bytes reversed when the signature is not valid as is.
+    ///
+    /// Raw big-endian R || S signatures and regular DER signatures verify without this flag. Enable it to
+    /// verify signatures whose R and S bytes are reversed: the Bouncy Castle / Nimbus DER signatures this
+    /// flag was created for, and raw signatures produced with `ES256KSigner.invertedBytesR_S`, which was
+    /// the default raw output of earlier versions of this library.
     public static var bouncyCastleFailSafe = false
 #endif
     /// The algorithm used for verification.
@@ -57,17 +67,18 @@ public struct ES256KVerifier: Verifier {
     // This function helps transcode the signature from bouncy castle to bitcoin
     private func transcodeBCSignatureToBitcoin(signature: Data) throws -> P256K.Signing.ECDSASignature {
         let signature = try getSignature(signature)
-        let signatureInvertedRS = invertR_S(signatureData: signature.dataRepresentation)
-        return try .init(dataRepresentation: signatureInvertedRS).normalize
+        let signatureInvertedRS = invertR_S(signatureData: signature.compactRepresentation)
+        return try .init(compactRepresentation: signatureInvertedRS).normalize
     }
 }
 
 private func getSignature(_ data: Data) throws -> P256K.Signing.ECDSASignature {
-    if let signature = try? P256K.Signing.ECDSASignature(dataRepresentation: data){
+    // Only the compact (big-endian R || S) and DER encodings are used. The meaning of
+    // `dataRepresentation` is not the same across secp256k1.swift versions.
+    // The length is checked here because not every secp256k1.swift version checks it.
+    if data.count == 64, let signature = try? P256K.Signing.ECDSASignature(compactRepresentation: data) {
         return signature
     } else if let signature = try? P256K.Signing.ECDSASignature(derRepresentation: data) {
-        return signature
-    } else if let signature = try? P256K.Signing.ECDSASignature(compactRepresentation: data) {
         return signature
     } else {
         throw CryptoError.invalidSignature
@@ -82,8 +93,14 @@ private extension P256K.Signing.ECDSASignature {
             var signature = secp256k1_ecdsa_signature()
             var resultSignature = secp256k1_ecdsa_signature()
 
-            withUnsafeMutableBytes(of: &signature.data) { destination in
-                dataRepresentation.copyBytes(to: destination)
+            // Go through the compact (big-endian R || S) encoding to fill the internal
+            // libsecp256k1 structure, never copy raw bytes into it.
+            guard secp256k1_ecdsa_signature_parse_compact(
+                context,
+                &signature,
+                Array(compactRepresentation)
+            ) != 0 else {
+                throw CryptoError.invalidSignature
             }
 
             guard secp256k1_ecdsa_signature_normalize(
@@ -94,8 +111,15 @@ private extension P256K.Signing.ECDSASignature {
                 return self
             }
 
-            let normalizedData = Swift.withUnsafeBytes(of: resultSignature.data) { Data($0) }
-            return try P256K.Signing.ECDSASignature(dataRepresentation: normalizedData)
+            var normalizedData = [UInt8](repeating: 0, count: 64)
+            guard secp256k1_ecdsa_signature_serialize_compact(
+                context,
+                &normalizedData,
+                &resultSignature
+            ) != 0 else {
+                throw CryptoError.invalidSignature
+            }
+            return try P256K.Signing.ECDSASignature(compactRepresentation: normalizedData)
         }
     }
 }
