@@ -301,7 +301,12 @@ There is a difference between the signatures given by Bouncy castle a prominent 
 
 To have signatures that are verifiable by Bouncy Castle you can set this flag `ES256KSigner.outputFormat = .der`, it will transform the signatures in DER format.
 
-With this in mind this library provides a functionality to enable verification of Nimbus/Bouncy Castle signatures, this can be enabled by setting the flag `ES256KVerifier.bouncyCastleFailSafe = true`. This process requires manipualtion of the internal signature, and reverses the R and S bytes, use it at your own risk since it can add security flaw.
+With this in mind this library provides a functionality to enable verification of Nimbus/Bouncy Castle signatures, this can be enabled by setting the flag `ES256KVerifier.bouncyCastleFailSafe = true`. When a signature is not valid as is, the verifier reverses the R and S bytes and tries again, use it at your own risk since it can add security flaw.
+
+Raw (non DER) signatures are produced and verified as the 64 bytes big-endian R || S defined for JWS, so raw signatures from other JOSE libraries verify without any flag. Earlier versions of this library produced raw signatures with the bytes of R and S reversed:
+
+- To verify those signatures set the flag `ES256KVerifier.bouncyCastleFailSafe = true`.
+- To produce signatures in that format set the flag `ES256KSigner.invertedBytesR_S = true`.
 
 Example:
 

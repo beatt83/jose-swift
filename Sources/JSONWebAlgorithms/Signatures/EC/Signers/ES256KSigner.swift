@@ -32,12 +32,20 @@ public struct ES256KSigner: Signer {
 #if swift(>=6.0)
     /// The output format of the signature.
     nonisolated(unsafe) public static var outputFormat = ES256KSigner.SignatureFormat.raw
-    /// Indicates whether the bytes R and S are inverted.
+    /// Indicates whether the bytes of R and S are reversed in the output.
+    ///
+    /// When `false` (default) the signature is the standard big-endian R || S encoding.
+    /// When `true` each of R and S is byte-reversed, which matches the default raw output of
+    /// earlier versions of this library.
     nonisolated(unsafe) public static var invertedBytesR_S = false
 #else
     /// The output format of the signature.
     public static var outputFormat = ES256KSigner.SignatureFormat.raw
-    /// Indicates whether the bytes R and S are inverted.
+    /// Indicates whether the bytes of R and S are reversed in the output.
+    ///
+    /// When `false` (default) the signature is the standard big-endian R || S encoding.
+    /// When `true` each of R and S is byte-reversed, which matches the default raw output of
+    /// earlier versions of this library.
     public static var invertedBytesR_S = false
 #endif
     
@@ -59,13 +67,13 @@ public struct ES256KSigner: Signer {
         switch Self.outputFormat {
         case .raw:
             guard !Self.invertedBytesR_S else {
-                return invertR_S(signatureData: signature.dataRepresentation)
+                return invertR_S(signatureData: signature.compactRepresentation)
             }
-            return signature.dataRepresentation
+            return signature.compactRepresentation
         case .der:
             guard !Self.invertedBytesR_S else {
-                let inverted = invertR_S(signatureData: signature.dataRepresentation)
-                let signature = try P256K.Signing.ECDSASignature(dataRepresentation: inverted)
+                let inverted = invertR_S(signatureData: signature.compactRepresentation)
+                let signature = try P256K.Signing.ECDSASignature(compactRepresentation: inverted)
                 return try signature.derRepresentation
             }
             return try signature.derRepresentation
