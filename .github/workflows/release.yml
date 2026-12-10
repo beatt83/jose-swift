@@ -16,5 +16,13 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     steps:
     - uses: actions/checkout@v3
+    # Java and Maven are used by InteropTests to sign and verify with Bouncy Castle
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '21'
     - name: Build
       run: swift test
+      env:
+        # Fail instead of skipping the Bouncy Castle interoperability tests when Java or Maven are missing
+        JOSE_INTEROP_REQUIRED: '1'
