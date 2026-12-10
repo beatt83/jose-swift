@@ -114,6 +114,12 @@ let package = Package(
             name: "ExampleTests",
             dependencies: ["JSONWebToken", "JSONWebKey", "JSONWebEncryption", "JSONWebSignature", "Tools"]
         ),
+        // Signs and verifies against Bouncy Castle, the tests are skipped when Java or Maven are not installed
+        .testTarget(
+            name: "InteropTests",
+            dependencies: ["JSONWebAlgorithms", "JSONWebKey", "JSONWebSignature"],
+            exclude: ["BouncyCastle"]
+        ),
         .target(
             name: "Tools"
         ),
