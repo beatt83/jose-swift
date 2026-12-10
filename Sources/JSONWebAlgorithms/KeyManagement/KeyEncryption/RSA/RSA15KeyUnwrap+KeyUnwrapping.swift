@@ -40,22 +40,7 @@ public struct RSA15KeyUnwrap: KeyUnwrapping {
             throw JWK.Error.missingEComponent
         }
         
-        let rsaPrivateKey: CryptoSwift.RSA
-        if let p = using.p, let q = using.q, let d = using.d {
-            rsaPrivateKey = try CryptoSwift.RSA(
-                n: BigUInteger(n),
-                e: BigUInteger(e),
-                d: BigUInteger(d),
-                p: BigUInteger(p),
-                q: BigUInteger(q)
-            )
-        } else {
-            rsaPrivateKey = CryptoSwift.RSA(
-                n: BigUInteger(n),
-                e: BigUInteger(e),
-                d: using.d.map { BigUInteger($0) }
-            )
-        }
+        let rsaPrivateKey = try makeRSAKey(n: n, e: e, d: using.d, p: using.p, q: using.q)
 
         guard let decryptedData = try? Data(rsaPrivateKey.decrypt(encryptedKey.bytes,variant: .pksc1v15)) else {
             throw CryptoError.securityLayerError(internalStatus: nil, internalError: nil)

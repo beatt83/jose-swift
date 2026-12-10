@@ -57,7 +57,11 @@ let package = Package(
         ),
         .testTarget(
             name: "JWATests",
-            dependencies: ["JSONWebAlgorithms", "Tools"]
+            dependencies: [
+                "JSONWebAlgorithms",
+                "Tools",
+                .product(name: "_CryptoExtras", package: "swift-crypto")
+            ]
         ),
         .target(
             name: "JSONWebSignature",
@@ -80,7 +84,11 @@ let package = Package(
         ),
         .testTarget(
             name: "JWETests",
-            dependencies: ["JSONWebEncryption", "Tools"]
+            dependencies: [
+                "JSONWebEncryption",
+                "Tools",
+                .product(name: "_CryptoExtras", package: "swift-crypto")
+            ]
         ),
         .target(
             name: "JSONWebKey",
@@ -112,7 +120,14 @@ let package = Package(
         ),
         .testTarget(
             name: "ExampleTests",
-            dependencies: ["JSONWebToken", "JSONWebKey", "JSONWebEncryption", "JSONWebSignature", "Tools"]
+            dependencies: [
+                "JSONWebToken",
+                "JSONWebKey",
+                "JSONWebEncryption",
+                "JSONWebSignature",
+                "Tools",
+                .product(name: "_CryptoExtras", package: "swift-crypto")
+            ]
         ),
         // Signs and verifies against Bouncy Castle, the tests are skipped when Java or Maven are not installed
         .testTarget(

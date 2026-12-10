@@ -5,8 +5,13 @@ import JSONWebSignature
 import JSONWebEncryption
 import Crypto
 import CryptoSwift
+import _CryptoExtras
 import P256K
 import XCTest
+
+private func makeRSAKey() throws -> JWK {
+    try JWK(pem: _RSA.Encryption.PrivateKey(keySize: .bits2048).pemRepresentation)
+}
 
 final class ExamplesTests: XCTestCase {
     func testExample1_1AndExample1_2() async throws {
@@ -171,7 +176,7 @@ final class ExamplesTests: XCTestCase {
     
     func testExample3_1And3_2() throws {
         let payload = "Hello, World!".data(using: .utf8)!
-        let recipientKey = try RSA(keySize: 1024)
+        let recipientKey = try makeRSAKey()
 
         let jwe = try JWE(
             payload: payload,
@@ -191,7 +196,7 @@ final class ExamplesTests: XCTestCase {
     
     func testExample3_3() throws {
         let payload = "Hello, World!".data(using: .utf8)!
-        let recipientKey = try RSA(keySize: 1024)
+        let recipientKey = try makeRSAKey()
 
         var header = DefaultJWEHeaderImpl(keyManagementAlgorithm: .rsaOAEP256, encodingAlgorithm: .a256GCM)
         header.keyID = "key-id"
@@ -207,7 +212,7 @@ final class ExamplesTests: XCTestCase {
     
     func testExample3_4() throws {
         let nestedPayload = "Nested payload".data(using: .utf8)!
-        let nestedRecipientKey = try RSA(keySize: 1024)
+        let nestedRecipientKey = try makeRSAKey()
 
         let nestedJwe = try JWE(
             payload: nestedPayload,
@@ -216,7 +221,7 @@ final class ExamplesTests: XCTestCase {
             recipientKey: nestedRecipientKey
         )
 
-        let outerRecipientKey = try RSA(keySize: 1024)
+        let outerRecipientKey = try makeRSAKey()
         let outerJwe = try JWE(
             payload: JSONEncoder().encode(nestedJwe.compactSerialization),
             keyManagementAlg: .rsaOAEP,
