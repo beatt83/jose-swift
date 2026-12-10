@@ -43,22 +43,7 @@ public struct RSAOAEP256KeyUnwrap: KeyUnwrapping {
             throw JWK.Error.missingEComponent
         }
 
-        let rsaPrivateKey: CryptoSwift.RSA
-        if let p = using.p, let q = using.q, let d = using.d {
-            rsaPrivateKey = try CryptoSwift.RSA(
-                n: BigUInteger(n),
-                e: BigUInteger(e),
-                d: BigUInteger(d),
-                p: BigUInteger(p),
-                q: BigUInteger(q)
-            )
-        } else {
-            rsaPrivateKey = CryptoSwift.RSA(
-                n: BigUInteger(n),
-                e: BigUInteger(e),
-                d: using.d.map { BigUInteger($0) }
-            )
-        }
+        let rsaPrivateKey = try makeRSAKey(n: n, e: e, d: using.d, p: using.p, q: using.q)
         let derEncodedRSAPrivateKey = try rsaPrivateKey.externalRepresentation()
         guard let decryptionKey = try? _RSA.Encryption.PrivateKey(unsafeDERRepresentation: derEncodedRSAPrivateKey) else {
             throw CryptoError.securityLayerError(internalStatus: nil, internalError: nil)

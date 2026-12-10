@@ -32,12 +32,7 @@ public struct RS512Signer: Signer {
     /// - Returns: The signature as a `Data` object.
     public func sign(data: Data, key: JWK) throws -> Data {
         guard let n = key.n, let e = key.e else { throw CryptoError.notValidPrivateKey }
-        let privateKey: RSA
-        if let p = key.p, let q = key.q, let d = key.d {
-            privateKey = try RSA(n: BigUInteger(n), e: BigUInteger(e), d: BigUInteger(d), p: BigUInteger(p), q: BigUInteger(q))
-        } else {
-            privateKey = RSA(n: BigUInteger(n), e: BigUInteger(e), d: key.d.map { BigUInteger($0) })
-        }
+        let privateKey = try makeRSAKey(n: n, e: e, d: key.d, p: key.p, q: key.q)
         
         return try Data(privateKey.sign(data.bytes, variant: .message_pkcs1v15_SHA512))
     }

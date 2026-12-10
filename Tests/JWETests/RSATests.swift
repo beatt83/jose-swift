@@ -18,6 +18,7 @@ import XCTest
 @testable import JSONWebEncryption
 import JSONWebAlgorithms
 import JSONWebKey
+import _CryptoExtras
 import Tools
 
 final class RSATests: XCTestCase {
@@ -235,5 +236,23 @@ extension String {
     func replacingWhiteSpacesAndNewLines() -> String {
         replacingOccurrences(of: " ", with: "")
             .replacingOccurrences(of: "\n", with: "")
+    }
+
+    func testGeneratedKeysCycle() throws {
+        let payload = Data("Hello, World!".utf8)
+        let algorithms: [KeyManagementAlgorithm] = [.rsa1_5, .rsaOAEP, .rsaOAEP256]
+        for _ in 0..<8 {
+            let key = try JWK(pem: _RSA.Encryption.PrivateKey(keySize: .bits2048).pemRepresentation)
+            for algorithm in algorithms {
+                let jwe = try JWE(
+                    payload: payload,
+                    keyManagementAlg: algorithm,
+                    encryptionAlgorithm: .a256GCM,
+                    recipientKey: key
+                )
+                let decrypted = try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: key)
+                XCTAssertEqual(decrypted, payload, algorithm.rawValue)
+            }
+        }
     }
 }
