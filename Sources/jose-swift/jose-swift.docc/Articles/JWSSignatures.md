@@ -109,6 +109,9 @@ Example 2.2
 
 In this example, the `verify` method verifies the JWS using the public key.
 
+Tokens whose `alg` is `none` are refused by default. See <doc:UnsecuredTokens> for the reasons and for how to opt in
+when it is justified.
+
 ## Using Custom Headers
 
 You can include custom headers in your JWS to add additional metadata. Here’s an example:

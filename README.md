@@ -13,6 +13,7 @@ This library provides comprehensive support for the Jose suite of standards, inc
    - [Step 2: Add the Target Dependency](#step-2-add-the-target-dependency)
    - [Step 3: Import and Use in Your Project](#step-3-import-and-use-in-your-project)
 4. [Documentation](#documentation)
+   - [Migrating to 7.0.0](#migrating-to-700)
 5. [Modules](#modules)
    - [JWK (JSON Web Key)](#jwk-json-web-key)
    - [JWS (JSON Web Signature)](#jws-json-web-signature)
@@ -252,6 +253,16 @@ You can access [here](https://beatt83.github.io/jose-swift/documentation/jose_sw
 For a quick guide on how to use the library please visit the [Getting Started](https://beatt83.github.io/jose-swift/documentation/jose-swift/gettingstarted) tutorial.
 
 For more examples on how to use this library please try to check the unit tests, they are extensive and should provide more information.
+
+### Migrating to 7.0.0
+
+Version 7.0.0 makes the library's verification stricter by default. Each change has its own article in the
+documentation explaining the reasons, the best practices and how to use the new options.
+
+- **Unsecured tokens are refused.** `JWS.verify` throws `JWSError.unsecuredJWSNotAllowed` for tokens whose `alg` is
+  `none` unless you pass `allowUnsecured: true`, and `JWT.verify` always refuses them. To read an unsecured JWT without
+  verifying it, use `JWT(jwtString:)`.
+  See [Unsecured Tokens](https://beatt83.github.io/jose-swift/documentation/jose-swift/unsecuredtokens).
 
 ## Modules
 

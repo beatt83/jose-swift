@@ -2,6 +2,13 @@
 
 When working with JSON Web Tokens (JWTs) and JSON Web Encryption (JWE), it's crucial to understand and address various security considerations to protect sensitive data and ensure the integrity of your cryptographic operations. This article highlights key security aspects to keep in mind while using the **jose-swift** library.
 
+## Secure Defaults
+
+jose-swift applies the following protections by default. Each article explains what the library does, the best
+practices to follow and how to use the related options.
+
+- <doc:UnsecuredTokens>: tokens with `alg` set to `none` are refused unless you explicitly allow them.
+
 ## Key Management
 
 ### Secure Key Storage

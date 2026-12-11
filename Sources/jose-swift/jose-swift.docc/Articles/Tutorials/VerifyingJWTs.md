@@ -15,7 +15,8 @@ import JSONWebSignature
 
 ## Verifying a Signed JWT
 
-To verify a signed JWT, you need the corresponding public key. Let's start with a JWT signed using a `P256` private key.
+To verify a signed JWT, you need the corresponding public key. Unsecured JWTs (`alg` set to `none`) are always
+refused by `JWT.verify`, see <doc:UnsecuredTokens>. Let's start with a JWT signed using a `P256` private key.
 
 ### Verifying with a P256 Public Key
 
