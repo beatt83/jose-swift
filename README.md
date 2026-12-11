@@ -271,6 +271,10 @@ documentation explaining the reasons, the best practices and how to use the new 
   below 1 or above 300,000, and `JWEError.missingPassword` when no password is given. Raise the maximum with
   `JWE.encryptionModuleContainer.setEncryptionModule(.default.withPBES2MaximumIterationCount(600_000))`.
   See [Password-Based Encryption Limits](https://beatt83.github.io/jose-swift/documentation/jose-swift/pbes2iterationlimits).
+- **Every layer of a nested JWT is verified.** When the outer layer of a nested JWT is a JWS, `JWT.verify` checks its
+  signature with `senderKey` (or `signerKey`), or with one of `nestedKeys` when no key is given, before verifying the
+  inner JWT. `JWT.signedAsNested` now produces RFC 7519 nested JWTs; nested JWTs created with it in 6.x must be created
+  again. See [Verifying Nested JWTs](https://beatt83.github.io/jose-swift/documentation/jose-swift/nestedjwtverification).
 
 ## Modules
 

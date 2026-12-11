@@ -166,7 +166,7 @@ final class ExamplesTests: XCTestCase {
         let outerKey = P521.Signing.PrivateKey()
         let outerHeader = DefaultJWSHeaderImpl(algorithm: .ES512, contentType: "JWT")
         let outerJws = try JWS(
-            payload: JSONEncoder().encode(nestedJws.compactSerialization),
+            payload: Data(nestedJws.compactSerialization.utf8),
             protectedHeader: outerHeader,
             key: outerKey
         )
@@ -223,7 +223,7 @@ final class ExamplesTests: XCTestCase {
 
         let outerRecipientKey = try makeRSAKey()
         let outerJwe = try JWE(
-            payload: JSONEncoder().encode(nestedJwe.compactSerialization),
+            payload: Data(nestedJwe.compactSerialization.utf8),
             keyManagementAlg: .rsaOAEP,
             encryptionAlgorithm: .a256GCM,
             recipientKey: outerRecipientKey
