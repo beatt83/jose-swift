@@ -53,6 +53,7 @@ The **jose-swift** library is designed to be a flexible and powerful tool for ha
 - <doc:PBES2IterationLimits>
 - <doc:NestedJWTVerification>
 - <doc:ClaimValidation>
+- <doc:MultipleSignatures>
 
 ### Tutorials
 
