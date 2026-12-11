@@ -73,8 +73,18 @@ extension JWS {
         return try verifier.verify(data: signingData, signature: signature, key: jwkKey)
     }
     
-    /// Verifies the signature of a JWS JSON object using a single JSON Web Key (JWK).
-    /// Can validate either all signatures or just one, depending on the `validateAll` parameter.
+    /// Verifies the signatures of a JWS JSON object using a single key.
+    ///
+    /// Deprecated: to check that `key` signed the object, use `verify(jwsJson:key:)`. To require a signature from each
+    /// of several signers, use `verify(jwsJson:keys:allNeedToVerify:)` with `allNeedToVerify` set to `true`.
+    ///
+    /// - With `validateAll` set to `true`, every signature in the object must verify with `key`. An object without
+    ///   signatures throws `JWSError.missingSignatures`.
+    /// - With `validateAll` set to `false`, only the signatures meant for `key` are verified, and all of them must
+    ///   verify. When the key has a `kid`, those are the signatures with the same `kid`; otherwise, when it has an `alg`,
+    ///   the signatures with the same `alg`. When none match, it throws `JWSError.noSignatureForJWK`.
+    ///
+    /// See the "Verifying Multiple Signatures" article in the jose-swift documentation.
     ///
     /// This initializer supports different types for the `Key` parameter, including `Data`, and `KeyRepresentable`.
     /// The following types by default extend `KeyRepresentable` and can be used as the Key `JWK`, `SecKey`, `CryptoSwift.RSA`
@@ -83,21 +93,21 @@ extension JWS {
     /// - Parameters:
     ///   - jwsJson: The JWS JSON data to be verified.
     ///   - key: The cryptographic key used for signing, which can be of type `Data` and `KeyRepresentable`. A raw `Data` key can't verify `HS256`, `HS384` or `HS512`: pass a `SymmetricKey` or an `oct` JWK instead.
-    ///   - validateAll: If `true`, validates all signatures; otherwise, validates at least one.
+    ///   - validateAll: If `true`, every signature must verify with `key`; otherwise, the signatures whose `kid` (or, when the key has no `kid`, `alg`) matches the key must verify.
     ///   - allowUnsecured: Accept tokens whose `alg` is `none`. Defaults to `false`, which refuses them with `JWSError.unsecuredJWSNotAllowed`. See the "Unsecured Tokens" article in the jose-swift documentation.
     /// - Returns: `true` if the signature(s) are valid according to the provided parameters, `false` otherwise.
     /// - Throws: `JWSError` for errors encountered during verification.
-    public static func verify<Key>(jwsJson: Data, key: Key, validateAll: Bool = false, allowUnsecured: Bool = false) throws -> Bool {
+    @available(*, deprecated, message: "Use verify(jwsJson:key:) to check that the key signed the JWS, or verify(jwsJson:keys:allNeedToVerify: true) to require a signature from each of several signers.")
+    public static func verify<Key>(jwsJson: Data, key: Key, validateAll: Bool, allowUnsecured: Bool = false) throws -> Bool {
         let json: JWSJson<DefaultJWSHeaderImpl, DefaultJWSHeaderImpl> = try decodeFullOrFlattenedJson(json: jwsJson)
         let jwkKey = try prepareJWK(header: JSONEncoder.jose.encode(json), key: key)
         if validateAll {
-            guard try json.signatures
-                .map({ try $0.jws(payload: json.payload) })
-                .contains(where: { (try? $0.verify(key: jwkKey, allowUnsecured: allowUnsecured)) ?? false })
-            else {
-                return false
+            guard !json.signatures.isEmpty else {
+                throw JWSError.missingSignatures
             }
-            return true
+            return try json.signatures
+                .map { try $0.jws(payload: json.payload) }
+                .allSatisfy { (try? $0.verify(key: jwkKey, allowUnsecured: allowUnsecured)) ?? false }
         } else {
             let filteredSignatures = json.findSignaturesForJWK(jwk: jwkKey)
             guard !filteredSignatures.isEmpty else {
@@ -131,9 +141,13 @@ extension JWS {
         return true
     }
     
-    /// Verifies the signature of a JWS JSON object using an array of JSON Web Keys (JWKs).
-    /// Depending on the `allNeedToVerify` parameter, either all keys need to verify the signature successfully,
-    /// or at least one key needs to succeed.
+    /// Verifies the signatures of a JWS JSON object using several keys.
+    ///
+    /// Each key is checked with `verify(jwsJson:key:)`, which succeeds when at least one signature verifies with it.
+    /// With `allNeedToVerify` set to `true`, every key must have a valid signature, so use it to require a signature
+    /// from each of several signers. With `false`, one key with a valid signature is enough. Signatures made with
+    /// keys that are not in `keys` are not checked. See the "Verifying Multiple Signatures" article in the jose-swift
+    /// documentation.
     ///
     /// This initializer supports different types for the `KeyRepresentable`.
     /// The following types by default extend `KeyRepresentable` and can be used as the Key `JWK`, `SecKey`, `CryptoSwift.RSA`
@@ -142,7 +156,7 @@ extension JWS {
     /// - Parameters:
     ///   - jwsJson: The JWS JSON data to be verified.
     ///   - keys: An array of cryptographic keys used for signing, each of which can be of type `KeyRepresentable`.
-    ///   - allNeedToVerify: If `true`, all keys must verify the signature successfully; otherwise, at least one key must succeed.
+    ///   - allNeedToVerify: If `true`, every key must verify at least one signature; otherwise, at least one key must.
     ///   - allowUnsecured: Accept tokens whose `alg` is `none`. Defaults to `false`, which refuses them with `JWSError.unsecuredJWSNotAllowed`. See the "Unsecured Tokens" article in the jose-swift documentation.
     /// - Returns: `true` if the signature(s) are valid according to the provided parameters, `false` otherwise.
     /// - Throws: `JWSError` for errors encountered during verification.
@@ -154,7 +168,13 @@ extension JWS {
         }
     }
     
-    /// Verifies the signature of a JSON Web Signature (JWS) object using an array of provided keys.
+    /// Verifies the signatures of a JWS JSON object using several keys.
+    ///
+    /// Each key is checked with `verify(jwsJson:key:)`, which succeeds when at least one signature verifies with it.
+    /// With `allNeedToVerify` set to `true`, every key must have a valid signature, so use it to require a signature
+    /// from each of several signers. With `false`, one key with a valid signature is enough. Signatures made with
+    /// keys that are not in `keys` are not checked. See the "Verifying Multiple Signatures" article in the jose-swift
+    /// documentation.
     ///
     /// This initializer supports different types for the `Key` parameter, including `Data`, and `KeyRepresentable`.
     /// The following types by default extend `KeyRepresentable` and can be used as the Key `JWK`, `SecKey`, `CryptoSwift.RSA`
@@ -164,11 +184,11 @@ extension JWS {
     /// - Parameters:
     ///   - jwsJson: The JSON-encoded JWS object as `Data`.
     ///   - keys: An array of cryptographic keys used for signing, each of which can be of type `KeyRepresentable`.
-    ///   - allNeedToVerify: A Boolean value indicating whether all signatures need to be verified (`true`) or if at least one valid signature is sufficient (`false`). Default is `false`.
+    ///   - allNeedToVerify: If `true`, every key must verify at least one signature; otherwise, at least one key must. Default is `false`.
     ///   - allowUnsecured: Accept tokens whose `alg` is `none`. Defaults to `false`, which refuses them with `JWSError.unsecuredJWSNotAllowed`. See the "Unsecured Tokens" article in the jose-swift documentation.
     ///
     /// - Throws: An error if the verification process fails due to an invalid JWS format, missing key, or other issues.
-    /// - Returns: A Boolean value indicating whether the verification criteria are met. If `allNeedToVerify` is `true`, returns `true` if all signatures are valid. If `allNeedToVerify` is `false`, returns `true` if at least one signature is valid.
+    /// - Returns: `true` if every key (`allNeedToVerify` is `true`) or at least one key (`false`) verifies a signature.
     public static func verify<Key>(jwsJson: Data, keys: [Key], allNeedToVerify: Bool = false, allowUnsecured: Bool = false) throws -> Bool {
         if allNeedToVerify {
             return try keys.allSatisfy { try JWS.verify(jwsJson: jwsJson, key: $0, allowUnsecured: allowUnsecured) }
