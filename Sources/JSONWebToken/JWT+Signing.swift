@@ -164,6 +164,9 @@ extension JWT {
     
     /// Creates a nested JSON Web Signature (JWS) object by wrapping an existing JWT string inside another JWS.
     ///
+    /// The outer JWS payload is the inner JWT in its compact serialization and its `cty` header is `JWT`,
+    /// as defined in RFC 7519 section 5.2.
+    ///
     /// This initializer supports different types for the `KeyRepresentable`.
     /// The following types by default extend `KeyRepresentable` and can be used as the Key `JWK`, `SecKey`, `CryptoSwift.RSA`
     /// and CriptoKit EC Keys and Curve25519.
@@ -186,7 +189,7 @@ extension JWT {
         }
         
         return try JWS(
-            payload: JSONEncoder.jwt.encode(jwtString.tryToData()),
+            payload: jwtString.tryToData(),
             protectedHeader: protectedHeader,
             key: key
         )

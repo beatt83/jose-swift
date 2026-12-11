@@ -153,13 +153,15 @@ let nestedJws = try JWS(
 let outerKey = P521.Signing.PrivateKey()
 let outerHeader = DefaultJWSHeaderImpl(algorithm: .ES512, contentType: "JWT")
 let outerJws = try JWS(
-    payload: JSONEncoder().encode(nestedJws.compactSerialization),
+    payload: Data(nestedJws.compactSerialization.utf8),
     protectedHeader: outerHeader,
     key: outerKey
 )
 
 print("Nested JWS: \(outerJws.compactSerialization)")
 ```
+
+The outer payload is the inner JWS in compact serialization. To verify nested JWTs, see <doc:NestedJWTVerification>.
 Example 2.4
 
 ## Conclusion
