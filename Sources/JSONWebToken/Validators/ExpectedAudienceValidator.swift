@@ -47,11 +47,23 @@ public struct ExpectedAudienceValidator: ClaimValidator, Sendable {
     
     /// Validates the audience claim in the provided JWT string.
     ///
+    /// The claims of an encrypted JWT can't be read from its compact string, so this method throws
+    /// `JWT.JWTError.cannotRetrievePayloadFromJWE` for one. `JWT.verify` validates the decrypted claims instead.
+    ///
     /// - Parameter jwtString: The JWT string to validate.
     /// - Throws: `JWT.JWTError.requiredClaimMissing("aud")` if the claim is missing when required,
     ///           or `JWT.JWTError.audienceMismatch` if the expected audience is not present.
     public func isValid(_ jwtString: String) throws {
-        guard let aud = try? JWT.getAudience(jwtString: jwtString) else {
+        try isValid(JWT(jwtString: jwtString))
+    }
+
+    /// Validates the audience claim in a verified JWT, reading it from the signed or decrypted payload.
+    ///
+    /// - Parameter jwt: The verified JWT to validate.
+    /// - Throws: `JWT.JWTError.requiredClaimMissing("aud")` if the claim is missing when required,
+    ///           or `JWT.JWTError.audienceMismatch` if the expected audience is not present.
+    public func isValid(_ jwt: JWT) throws {
+        guard let aud = jwt.registeredClaims?.aud else {
             if required {
                 throw JWT.JWTError.requiredClaimMissing("aud")
             }

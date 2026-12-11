@@ -37,11 +37,23 @@ public struct IssuerValidator: ClaimValidator, Sendable {
     
     /// Validates the issuer claim in the provided JWT string.
     ///
+    /// The claims of an encrypted JWT can't be read from its compact string, so this method throws
+    /// `JWT.JWTError.cannotRetrievePayloadFromJWE` for one. `JWT.verify` validates the decrypted claims instead.
+    ///
     /// - Parameter jwtString: The JWT string to validate.
     /// - Throws: `JWT.JWTError.requiredClaimMissing("iss")` if the claim is missing when required,
     ///           or `JWT.JWTError.issuerMismatch` if the issuer does not match the expected value.
     public func isValid(_ jwtString: String) throws {
-        guard let issuer = try? JWT.getIssuer(jwtString: jwtString) else {
+        try isValid(JWT(jwtString: jwtString))
+    }
+
+    /// Validates the issuer claim in a verified JWT, reading it from the signed or decrypted payload.
+    ///
+    /// - Parameter jwt: The verified JWT to validate.
+    /// - Throws: `JWT.JWTError.requiredClaimMissing("iss")` if the claim is missing when required,
+    ///           or `JWT.JWTError.issuerMismatch` if the issuer does not match the expected value.
+    public func isValid(_ jwt: JWT) throws {
+        guard let issuer = jwt.registeredClaims?.iss else {
             if required {
                 throw JWT.JWTError.requiredClaimMissing("iss")
             }

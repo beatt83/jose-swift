@@ -144,11 +144,12 @@ extension JWT {
                     validators: validators
                 )
             }
-            try await validateClaimsCluster(jwtString, validators: validators.map(\.validator))
             guard try jws.verify(key: senderKey) else {
                 throw JWTError.invalidSignature
             }
-            return .init(payload: jws.payload, format: .jws(jws))
+            let jwt = JWT(payload: jws.payload, format: .jws(jws))
+            try await validateClaimsCluster(jwt, validators: validators.map(\.validator))
+            return jwt
         case 5:
             let jwe = try JWE(compactString: jwtString)
             
@@ -180,8 +181,9 @@ extension JWT {
                 )
             }
             
-            try await validateClaimsCluster(jwtString, validators: validators.map(\.validator))
-            return .init(payload: decryptedPayload, format: .jwe(jwe))
+            let jwt = JWT(payload: decryptedPayload, format: .jwe(jwe))
+            try await validateClaimsCluster(jwt, validators: validators.map(\.validator))
+            return jwt
         default:
             throw JWTError.somethingWentWrong
         }
@@ -235,8 +237,9 @@ extension JWT {
             guard try jws.verify(key: signerKey) else {
                 throw JWTError.invalidSignature
             }
-            try await validateClaimsCluster(jwtString, validators: validators.map(\.validator))
-            return .init(payload: jws.payload, format: .jws(jws))
+            let jwt = JWT(payload: jws.payload, format: .jws(jws))
+            try await validateClaimsCluster(jwt, validators: validators.map(\.validator))
+            return jwt
         case 5:
             let jwe = try JWE(compactString: jwtString)
             
@@ -267,9 +270,9 @@ extension JWT {
                     validators: validators
                 )
             }
-            try await validateClaimsCluster(jwtString, validators: validators.map(\.validator))
-            
-            return .init(payload: decryptedPayload, format: .jwe(jwe))
+            let jwt = JWT(payload: decryptedPayload, format: .jwe(jwe))
+            try await validateClaimsCluster(jwt, validators: validators.map(\.validator))
+            return jwt
         default:
             throw JWTError.somethingWentWrong
         }
@@ -277,14 +280,13 @@ extension JWT {
     
     /// Validates the claims of this JWT instance using the provided validators.
     ///
-    /// This method applies each validator from the given array to the JWT's claims. It delegates the actual
-    /// validation to the static method, which maps each `Validator` enum case to its corresponding `ClaimValidator`
-    /// implementation before performing the validations.
+    /// This method applies each validator from the given array to the claims in `payload`. For an encrypted JWT
+    /// returned by `verify`, `payload` holds the decrypted claims, so those are the claims that are validated.
     ///
     /// - Parameter validators: An array of `Validator` used to validate specific claims within the JWT.
     /// - Throws: A `JWT.JWTError` if any of the validations fail, such as when a required claim is missing or invalid.
     public func validateClaims(validators: [Validator]) async throws {
-        try await Self.validateClaims(self.jwtString, validators: validators)
+        try await validateClaimsCluster(self, validators: validators.map(\.validator))
     }
 
     /// Validates the claims of a JWT string using the provided validators.
@@ -292,6 +294,9 @@ extension JWT {
     /// This static method takes a JWT string and an array of `Validator` instances. It maps each validator to its
     /// concrete `ClaimValidator` implementation and then passes them to an internal validation cluster function.
     /// If any validator fails, the method throws the corresponding `JWT.JWTError`.
+    ///
+    /// The claims of an encrypted JWT can't be read from its compact string, so the built-in claim validators
+    /// throw `JWT.JWTError.cannotRetrievePayloadFromJWE` for one. Validate the `JWT` returned by `verify` instead.
     ///
     /// - Parameters:
     ///   - jwtString: The JWT string whose claims are to be validated.
@@ -363,11 +368,22 @@ extension JWT {
     }
 }
 
+private func validateClaimsCluster(_ jwt: JWT, validators: [ClaimValidator]) async throws {
+    try await validateClaimsCluster(validators: validators) { try await $0.isValid(jwt) }
+}
+
 private func validateClaimsCluster(_ jwtString: String, validators: [ClaimValidator]) async throws {
+    try await validateClaimsCluster(validators: validators) { try await $0.isValid(jwtString) }
+}
+
+private func validateClaimsCluster(
+    validators: [ClaimValidator],
+    validate: (ClaimValidator) async throws -> Void
+) async throws {
     var collectedErrors = [Error]()
     for validator in validators {
         do {
-            try await validator.isValid(jwtString)
+            try await validate(validator)
         } catch {
             collectedErrors.append(error)
         }
