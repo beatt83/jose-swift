@@ -9,6 +9,7 @@ practices to follow and how to use the related options.
 
 - <doc:UnsecuredTokens>: tokens with `alg` set to `none` are refused unless you explicitly allow them.
 - <doc:HMACKeys>: HMAC signatures are verified only with keys that are explicitly symmetric.
+- <doc:PBES2IterationLimits>: password-based JWEs are decrypted only with a password and a bounded iteration count.
 
 ## Key Management
 

@@ -34,6 +34,8 @@ struct PasswordBasedJWEDecryptor: JWEDecryptor {
         .a192CBCHS384,
         .a256CBCHS512
     ]
+
+    var maximumIterationCount: Int = JWEEncryptionModule.defaultPBES2MaximumIterationCount
     
     func decrypt<
         P: JWERegisteredFieldsHeader,
@@ -58,6 +60,14 @@ struct PasswordBasedJWEDecryptor: JWEDecryptor {
             recipientHeader: recipientHeader
         ) else {
             throw JWE.JWEError.missingSaltCount
+        }
+
+        guard iterationCount >= 1, iterationCount <= maximumIterationCount else {
+            throw JWE.JWEError.invalidPBES2IterationCount(count: iterationCount, maximum: maximumIterationCount)
+        }
+
+        guard let password else {
+            throw JWE.JWEError.missingPassword
         }
         
         guard let saltInput = getSaltInput(
@@ -117,7 +127,7 @@ struct PasswordBasedJWEDecryptor: JWEDecryptor {
         let salt = try alg.rawValue.tryToData() + [0x00] + saltInput
         
         let derivedKey = try derivator.deriveKey(arguments: [
-            .password(password ?? .init()),
+            .password(password),
             .saltInput(salt),
             .saltCount(iterationCount)
         ])

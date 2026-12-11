@@ -267,6 +267,10 @@ documentation explaining the reasons, the best practices and how to use the new 
   `JWSError.rawDataKeyNotAllowedForHMAC` for `HS256`, `HS384` and `HS512` when the key is `Data`. Pass the secret as
   `SymmetricKey(data: secret)` or an `oct` JWK. Signing with `Data` is unchanged.
   See [Providing Keys for HMAC Verification](https://beatt83.github.io/jose-swift/documentation/jose-swift/hmackeys).
+- **PBES2 decryption is bounded.** Decrypting a PBES2 JWE throws `JWEError.invalidPBES2IterationCount` when `p2c` is
+  below 1 or above 300,000, and `JWEError.missingPassword` when no password is given. Raise the maximum with
+  `JWE.encryptionModuleContainer.setEncryptionModule(.default.withPBES2MaximumIterationCount(600_000))`.
+  See [Password-Based Encryption Limits](https://beatt83.github.io/jose-swift/documentation/jose-swift/pbes2iterationlimits).
 
 ## Modules
 
