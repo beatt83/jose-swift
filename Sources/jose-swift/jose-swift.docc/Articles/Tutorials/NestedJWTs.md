@@ -54,10 +54,17 @@ Example 9.2
 
 To verify a nested JWT, you'll first decrypt the JWE to extract the embedded JWS, and then verify the signature of the JWS.
 
-The verify API decrupts and verifies the signature of the inner JWT and returns the Inner JWT:
+The verify API decrypts the outer JWE, verifies the signature of the inner JWT and returns the inner JWT:
 
 ```swift
-let verifiedJWT = try JWT.verify(jwtString: nestedJWT.jwtString, recipientKey: p256EncodingKey, nestedKeys: [p256SigningKey])
+let verifiedJWT = try await JWT.verify(
+    jwtString: nestedJWT.jwtString,
+    recipientKey: p384EncodingKey,
+    nestedKeys: [p256SigningKey.publicKey]
+)
 print(try verifiedJWT.payload.tryToString())
 ```
 Example 9.3
+
+When the outer layer is a JWS instead of a JWE, pass the outer signer's key as `senderKey`: its signature is verified
+before the inner JWT. See <doc:NestedJWTVerification> for which key verifies which layer.

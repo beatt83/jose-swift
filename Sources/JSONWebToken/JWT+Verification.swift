@@ -111,6 +111,10 @@ extension JWT {
     ///
     /// Unsecured JWTs (`alg` is `none`) are always refused, whatever `validators` are passed. See the "Unsecured Tokens" article in the jose-swift documentation.
     ///
+    /// For a nested JWT whose outer layer is a JWS (`cty` is `JWT`), the outer signature is verified first, with
+    /// `senderKey` or, when it is `nil`, with one of `nestedKeys`. The inner JWT is then verified with `nestedKeys`.
+    /// See the "Verifying Nested JWTs" article in the jose-swift documentation.
+    ///
     /// - Parameters:
     ///   - jwtString: The JWT string to be verified and decoded.
     ///   - senderKey: An optional `KeyRepresentable` representing the sender's key, used for verifying a JWS.
@@ -131,23 +135,11 @@ extension JWT {
         case 3:
             let jws = try JWS(jwsString: jwtString)
             if jws.protectedHeader.contentType == "JWT" {
-                guard let key = getKeyForJWSHeader(
-                    keys: try nestedKeys.map { try $0.jwk },
-                    header: jws.protectedHeader
-                ) else {
-                    return try await verifyNestedWithMultipleKeys(
-                        jwtString: jws.payload.tryToString(),
-                        senderKey: senderKey,
-                        recipientKey: recipientKey,
-                        nestedKeys: nestedKeys,
-                        validators: validators
-                    )
-                }
-                
-                return try await verify(
+                try verifyOuterLayer(jws: jws, key: senderKey, nestedKeys: nestedKeys)
+                return try await verifyNestedWithMultipleKeys(
                     jwtString: jws.payload.tryToString(),
-                    senderKey: key,
-                    recipientKey: nil,
+                    senderKey: senderKey,
+                    recipientKey: recipientKey,
                     nestedKeys: nestedKeys,
                     validators: validators
                 )
@@ -203,6 +195,10 @@ extension JWT {
     ///
     /// Unsecured JWTs (`alg` is `none`) are always refused, whatever `validators` are passed. See the "Unsecured Tokens" article in the jose-swift documentation.
     ///
+    /// For a nested JWT whose outer layer is a JWS (`cty` is `JWT`), the outer signature is verified first, with
+    /// `signerKey` or, when it is `nil`, with one of `nestedKeys`. The inner JWT is then verified with `nestedKeys`.
+    /// See the "Verifying Nested JWTs" article in the jose-swift documentation.
+    ///
     /// - Parameters:
     ///   - jwtString: The JWT string to be verified.
     ///   - signerKey: The cryptographic key used for verifying the JWS, which can be of type `KeyRepresentable`.
@@ -226,23 +222,11 @@ extension JWT {
         case 3:
             let jws = try JWS(jwsString: jwtString)
             if jws.protectedHeader.contentType == "JWT" {
-                guard let key = getKeyForJWSHeader(
-                    keys: try nestedKeys.map { try $0.jwk },
-                    header: jws.protectedHeader
-                ) else {
-                    return try await verifyNestedWithMultipleKeys(
-                        jwtString: jws.payload.tryToString(),
-                        senderKey: senderKey,
-                        recipientKey: recipientKey,
-                        nestedKeys: nestedKeys,
-                        validators: validators
-                    )
-                }
-                
-                return try await verify(
+                try verifyOuterLayer(jws: jws, key: signerKey, nestedKeys: nestedKeys)
+                return try await verifyNestedWithMultipleKeys(
                     jwtString: jws.payload.tryToString(),
-                    senderKey: key,
-                    recipientKey: nil,
+                    senderKey: senderKey,
+                    recipientKey: recipientKey,
                     nestedKeys: nestedKeys,
                     validators: validators
                 )
@@ -324,6 +308,7 @@ extension JWT {
         nestedKeys: [KeyRepresentable],
         validators: [Validator]
     ) async throws -> JWT {
+        var errors = [Error]()
         for key in nestedKeys {
             do {
                 switch try jwtFormat(jwtString: jwtString) {
@@ -346,10 +331,35 @@ extension JWT {
                 }
                 
             } catch {
-                continue
+                errors.append(error)
             }
         }
+        if let validationError = errors.first(where: isValidationError) {
+            throw validationError
+        }
         throw JWTError.missingNestedJWTKey
+    }
+
+    private static func isValidationError(_ error: Error) -> Bool {
+        guard let error = error as? JWTError else { return false }
+        switch error {
+        case .invalidSignature, .missingNestedJWTKey:
+            return false
+        default:
+            return true
+        }
+    }
+
+    private static func verifyOuterLayer(jws: JWS, key: KeyRepresentable?, nestedKeys: [KeyRepresentable]) throws {
+        if let key {
+            guard try jws.verify(key: key) else {
+                throw JWTError.invalidSignature
+            }
+            return
+        }
+        guard nestedKeys.contains(where: { (try? jws.verify(key: $0)) ?? false }) else {
+            throw JWTError.invalidSignature
+        }
     }
 }
 
@@ -368,39 +378,6 @@ private func validateClaimsCluster(_ jwtString: String, validators: [ClaimValida
         throw error
     } else {
         throw JWT.JWTError.multipleValidatingErrors(collectedErrors)
-    }
-}
-
-private func getKeyForJWSHeader(keys: [JWK], header: JWSRegisteredFieldsHeader?) -> JWK? {
-    keys.first {
-        if let thumbprint = try? $0.thumbprint() {
-            if thumbprint == header?.keyID {
-                return true
-            }
-            
-            if
-                let hThumbprint = try? header?.jwk?.thumbprint(),
-                hThumbprint == thumbprint
-            {
-                return true
-            }
-        }
-        guard let header else { return false }
-        
-        if let x509Url = header.x509URL, x509Url == $0.x509URL { return true }
-        if
-            let x509CertificateSHA256Thumbprint = header.x509CertificateSHA256Thumbprint,
-            x509CertificateSHA256Thumbprint == $0.x509CertificateSHA256Thumbprint
-        { return true }
-        
-        if
-            let x509CertificateSHA1Thumbprint = header.x509CertificateSHA1Thumbprint,
-            x509CertificateSHA1Thumbprint == $0.x509CertificateSHA1Thumbprint
-        { return true }
-        
-        if let keyID = header.keyID, keyID == $0.keyID { return true }
-        
-        return false
     }
 }
 
