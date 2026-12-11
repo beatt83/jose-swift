@@ -42,7 +42,11 @@ extension DefaultJWTClaimsImpl {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         iss = try container.decodeIfPresent(String.self, forKey: .iss)
         sub = try container.decodeIfPresent(String.self, forKey: .sub)
-        aud = try container.decodeIfPresent([String].self, forKey: .aud)
+        if let audience = try? container.decodeIfPresent(String.self, forKey: .aud) {
+            aud = [audience]
+        } else {
+            aud = try container.decodeIfPresent([String].self, forKey: .aud)
+        }
         exp = try container.decodeIfPresent(Date.self, forKey: .exp)
         nbf = try container.decodeIfPresent(Date.self, forKey: .nbf)
         iat = try container.decodeIfPresent(Date.self, forKey: .iat)

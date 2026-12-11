@@ -37,11 +37,23 @@ public struct SubjectValidator: ClaimValidator, Sendable {
     
     /// Validates the subject claim in the provided JWT string.
     ///
+    /// The claims of an encrypted JWT can't be read from its compact string, so this method throws
+    /// `JWT.JWTError.cannotRetrievePayloadFromJWE` for one. `JWT.verify` validates the decrypted claims instead.
+    ///
     /// - Parameter jwtString: The JWT string to validate.
     /// - Throws: `JWT.JWTError.requiredClaimMissing("sub")` if the claim is missing when required,
     ///           or `JWT.JWTError.subjectMismatch` if the subject does not match the expected value.
     public func isValid(_ jwtString: String) throws {
-        guard let subject = try? JWT.getSubject(jwtString: jwtString) else {
+        try isValid(JWT(jwtString: jwtString))
+    }
+
+    /// Validates the subject claim in a verified JWT, reading it from the signed or decrypted payload.
+    ///
+    /// - Parameter jwt: The verified JWT to validate.
+    /// - Throws: `JWT.JWTError.requiredClaimMissing("sub")` if the claim is missing when required,
+    ///           or `JWT.JWTError.subjectMismatch` if the subject does not match the expected value.
+    public func isValid(_ jwt: JWT) throws {
+        guard let subject = jwt.registeredClaims?.sub else {
             if required {
                 throw JWT.JWTError.requiredClaimMissing("sub")
             }
