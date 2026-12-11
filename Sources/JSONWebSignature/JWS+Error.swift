@@ -15,6 +15,7 @@
  */
 
 import Foundation
+import JSONWebAlgorithms
 
 extension JWS {
     /// `JWSError` enumerates the various errors that can occur when processing JSON Web Signatures (JWS).
@@ -69,5 +70,29 @@ extension JWS {
         /// by passing `allowUnsecured: true` to the verify call.
         /// See the "Unsecured Tokens" article in the jose-swift documentation.
         case unsecuredJWSNotAllowed
+
+        /// Indicates that a raw `Data` key was used to verify a JWS signed with an HMAC algorithm
+        /// (`HS256`, `HS384` or `HS512`).
+        ///
+        /// Raw bytes do not say what kind of key they are, so the library cannot confirm that they are meant to be
+        /// an HMAC secret. Pass the secret as a `SymmetricKey` or as an `oct` JWK so the key's purpose is explicit:
+        ///
+        /// ```swift
+        /// let isValid = try jws.verify(key: SymmetricKey(data: secret))
+        /// ```
+        ///
+        /// Signing with a raw `Data` key is not affected.
+        /// See the "Providing Keys for HMAC Verification" article in the jose-swift documentation.
+        case rawDataKeyNotAllowedForHMAC(algorithm: SigningAlgorithm)
+
+        /// A description of the error, available for errors that need guidance on how to fix them.
+        public var errorDescription: String? {
+            switch self {
+            case .rawDataKeyNotAllowedForHMAC(let algorithm):
+                return "A raw Data key can't be used to verify \(algorithm.rawValue). Pass the HMAC secret as a SymmetricKey or an oct JWK."
+            default:
+                return nil
+            }
+        }
     }
 }
