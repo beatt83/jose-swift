@@ -12,6 +12,7 @@ practices to follow and how to use the related options.
 - <doc:PBES2IterationLimits>: password-based JWEs are decrypted only with a password and a bounded iteration count.
 - <doc:NestedJWTVerification>: every layer of a nested JWT is verified.
 - <doc:ClaimValidation>: claims are validated for signed and encrypted JWTs alike.
+- <doc:MultipleSignatures>: JWS JSON objects with several signatures are verified against the signers you choose.
 
 ## Key Management
 

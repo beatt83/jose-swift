@@ -99,7 +99,7 @@ final class JWSJsonTests: XCTestCase {
         XCTAssertFalse(try JWS.verify(jwsJson: jws.data(using: .utf8)!, key: jwkRandomKey, validateAll: true))
     }
     
-    func testJsonSerializationVerificationTrueWhenKeyIsValidWithoutKidAndValidateAllTrue() throws {
+    func testJsonSerializationVerificationFalseWhenAnotherSignatureDoesNotVerifyAndValidateAllTrue() throws {
         let keyJWK = "{\"kty\":\"EC\",\"kid\":\"1\",\"crv\":\"P-256\",\"x\":\"f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU\",\"y\":\"x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0\",\"d\":\"jpsQnnGQmL-YBIffH1136cspYG6-0iY7X1fCE9-E9LI\"}"
         let jwk1 = try JSONDecoder().decode(JWK.self, from: keyJWK.data(using: .utf8)!)
         
@@ -110,7 +110,8 @@ final class JWSJsonTests: XCTestCase {
 {"payload":"eyJpc3MiOiJqb2UiLCJleHAiOjEzMDA4MTkzODAsImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ==","signatures":[{"header":{"kid":"1"},"protected":"eyJhbGciOiJFUzI1NiJ9","signature":"vlYj-Vt5onyW56JMnWA82dlylnf2ELGfrGXP7P_JVUY3Dftecm83ceW9w6FYF4ApacRym6Mu5n_NtWDPgK35yg"},{"header":{"kid":"2"},"protected":"eyJhbGciOiJFUzUxMiJ9","signature":"AST-iRjis7O62AjCJBdOk-n54P73JZ_hCJZHBMTcqbrBD7Nhd0PysbDGZQf1IsD2LHcAvL_H2LR-p-QsmDViooHQAI9LaK8abwQYIDrYNc9fGSaVdWw42qzqj_m9qGhM5jLEcGW-PrNYUGsJSsBC4daBXnxEUbCR7iR0UVaR00ngb4Ma"}]}
 """
         
-        XCTAssertTrue(try JWS.verify(jwsJson: jws.data(using: .utf8)!, key: jwkWithoutKid, validateAll: true))
+        XCTAssertFalse(try JWS.verify(jwsJson: jws.data(using: .utf8)!, key: jwkWithoutKid, validateAll: true))
+        XCTAssertTrue(try JWS.verify(jwsJson: jws.data(using: .utf8)!, key: jwkWithoutKid))
     }
     
     func testJsonSerializationVerificationFalseWhenKeyHasNoKid() throws {
