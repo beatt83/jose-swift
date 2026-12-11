@@ -32,6 +32,8 @@ The **jose-swift** library supports a wide range of cryptographic algorithms for
 - **PBES2-HS256+A128KW**: PBES2 with HMAC SHA-256 and "A128KW" wrapping
 - **PBES2-HS384+A192KW**: PBES2 with HMAC SHA-384 and "A192KW" wrapping
 - **PBES2-HS512+A256KW**: PBES2 with HMAC SHA-512 and "A256KW" wrapping
+- Note: decrypting a PBES2 JWE requires a password, and its iteration count (`p2c`) must be between 1 and 300,000 by
+  default. See <doc:PBES2IterationLimits> to change the maximum.
 - Note: ECDH-1PU is specified in [draft-ietf-jose-cfrg-curves-10](https://datatracker.ietf.org/doc/draft-ietf-jose-cfrg-curves/10/)
 
 ### Content Encryption Algorithms

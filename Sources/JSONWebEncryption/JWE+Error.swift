@@ -138,5 +138,22 @@ extension JWE {
 
         /// General error indicating that something went wrong in the JWE process, not covered by other error types.
         case somethingWentWrong
+
+        /// Error indicating that a password-based (PBES2) JWE was decrypted without a password.
+        ///
+        /// PBES2 key management derives the key from a password, so decryption requires one. The check happens before
+        /// any key derivation runs. See the "Password-Based Encryption Limits" article in the jose-swift documentation.
+        case missingPassword
+
+        /// Error indicating that the PBES2 iteration count (`p2c`) of a JWE is outside the accepted range.
+        ///
+        /// The iteration count must be at least 1 and at most `maximum`. The maximum defaults to
+        /// `JWEEncryptionModule.defaultPBES2MaximumIterationCount` and can be changed with
+        /// `JWEEncryptionModule.withPBES2MaximumIterationCount(_:)`.
+        /// See the "Password-Based Encryption Limits" article in the jose-swift documentation.
+        /// - Parameters:
+        ///   - count: The iteration count found in the header.
+        ///   - maximum: The largest iteration count accepted.
+        case invalidPBES2IterationCount(count: Int, maximum: Int)
     }
 }

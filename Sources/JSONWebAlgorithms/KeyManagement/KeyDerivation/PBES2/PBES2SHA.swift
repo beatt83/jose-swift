@@ -46,6 +46,9 @@ struct PBES2SHAKeyDerivation {
         saltCount: Int,
         variant: CryptoSwift.HMAC.Variant
     ) throws -> PBES2SHAResult {
+        guard saltCount > 0 else {
+            throw CryptoError.invalidPBES2IterationCount(saltCount)
+        }
         let keyLength: Int
         switch variant {
         case .sha2(.sha256):
