@@ -98,6 +98,37 @@ public struct JWEEncryptionModule: Sendable {
 }
 
 extension JWEEncryptionModule {
+    /// The largest PBES2 iteration count (`p2c`) accepted when decrypting, unless changed with
+    /// `withPBES2MaximumIterationCount(_:)`.
+    ///
+    /// The iteration count is chosen by whoever created the JWE, and each iteration costs CPU time when decrypting.
+    /// See the "Password-Based Encryption Limits" article in the jose-swift documentation.
+    public static let defaultPBES2MaximumIterationCount = 300_000
+
+    /// Returns a copy of this module whose PBES2 decryptor accepts iteration counts (`p2c`) up to `maximum`.
+    ///
+    /// Raise the maximum only as far as the senders you trust require, and lower it when you control them.
+    /// Install the returned module to apply it:
+    ///
+    /// ```swift
+    /// JWE.encryptionModuleContainer.setEncryptionModule(
+    ///     .default.withPBES2MaximumIterationCount(600_000)
+    /// )
+    /// ```
+    ///
+    /// - Parameter maximum: The largest iteration count accepted. Iteration counts below 1 are always refused.
+    /// - Returns: A module with the same providers, where PBES2 decryption uses the new maximum.
+    public func withPBES2MaximumIterationCount(_ maximum: Int) -> JWEEncryptionModule {
+        let encryptor = registeredEncryptions.first { $0.family == .pbes2 }?.encryptor ?? PasswordBasedJWEEncryptor()
+        var providers = registeredEncryptions.filter { $0.family != .pbes2 }
+        providers.insert(.init(
+            family: .pbes2,
+            encryptor: encryptor,
+            decryptor: PasswordBasedJWEDecryptor(maximumIterationCount: maximum)
+        ))
+        return .init(registeredEncryptions: providers, multiEncryptor: multiEncryptor, multiDecryptor: multiDecryptor)
+    }
+
     /// The default `JWEEncryptionModule` instance with a predefined set of encryption providers.
     public static let `default`: JWEEncryptionModule = .init(
         registeredEncryptions: Set(

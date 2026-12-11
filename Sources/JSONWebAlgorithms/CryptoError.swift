@@ -49,6 +49,9 @@ public enum CryptoError: LocalizedError {
     /// Error indicating that a specified SHA variant for PBES2 is not available or unsupported.
     case unavailablePBES2ShaVariant
 
+    /// Error indicating that a PBES2 iteration count is lower than 1.
+    case invalidPBES2IterationCount(Int)
+
     /// Error indicating that an RSA key is invalid.
     case invalidRSAKey
 
