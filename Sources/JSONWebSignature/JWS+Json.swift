@@ -129,17 +129,20 @@ public struct JWSJson<P: JWSRegisteredFieldsHeader, H: JWSRegisteredFieldsHeader
         try .init(fullJson: self)
     }
     
-    /// Filters and finds the signatures that match a given `JWK`.
+    /// Finds the signatures meant for a given `JWK`.
+    ///
+    /// When the key has a `kid`, these are the signatures with the same `kid`. Otherwise, when the key has an `alg`,
+    /// they are the signatures with the same `alg`. A key with neither matches no signature.
     /// - Parameter jwk: The `JWK` used for filtering.
     /// - Returns: An array of `Signature` instances that match the given `JWK`.
     func findSignaturesForJWK(jwk: JWK) -> [Signature] {
-        signatures.filter {
-            let result = (
-            try? jwk.keyID == $0.getKid()
-            || jwk.algorithm == $0.validateAlg()?.rawValue
-        ) ?? false
-            return result
+        if let keyID = jwk.keyID {
+            return signatures.filter { (try? $0.getKid()) == keyID }
         }
+        if let algorithm = jwk.algorithm {
+            return signatures.filter { (try? $0.validateAlg())??.rawValue == algorithm }
+        }
+        return []
     }
 }
 

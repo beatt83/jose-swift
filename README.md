@@ -280,6 +280,11 @@ documentation explaining the reasons, the best practices and how to use the new 
   `ClaimValidator`s should implement `isValid(_ jwt: JWT)` and read `jwt.payload`. An `aud` claim written as a single
   string is now read as an audience. See
   [Validating Claims](https://beatt83.github.io/jose-swift/documentation/jose-swift/claimvalidation).
+- **`validateAll` is deprecated.** `JWS.verify(jwsJson:key:validateAll:)` returned `true` when any one signature
+  verified. Use `verify(jwsJson:key:)` to check that a key signed the JWS, or
+  `verify(jwsJson:keys:allNeedToVerify: true)` to require a signature from each of several signers. Until then,
+  `validateAll: true` requires every signature to verify. See
+  [Verifying Multiple Signatures](https://beatt83.github.io/jose-swift/documentation/jose-swift/multiplesignatures).
 
 ## Modules
 

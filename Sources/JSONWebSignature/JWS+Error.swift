@@ -50,6 +50,9 @@ extension JWS {
         /// Indicates that no signature with algorithm or kid that matches the provided JSON Web Key (JWK).
         case noSignatureForJWK(jwkAlg: String?, jwkKid: String?)
 
+        /// Indicates that a JWS JSON object has no signatures, so there is nothing to verify.
+        case missingSignatures
+
         /// Represents an error when multiple signatures cannot be flattened into a single signature.
         case multipleSignaturesCantBeFlattened
 
