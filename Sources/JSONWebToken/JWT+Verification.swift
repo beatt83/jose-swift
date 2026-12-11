@@ -109,6 +109,8 @@ extension JWT {
     /// The following types by default extend `KeyRepresentable` and can be used as the Key `JWK`, `SecKey`, `CryptoSwift.RSA`
     /// and CriptoKit EC Keys and Curve25519.
     ///
+    /// Unsecured JWTs (`alg` is `none`) are always refused, whatever `validators` are passed. See the "Unsecured Tokens" article in the jose-swift documentation.
+    ///
     /// - Parameters:
     ///   - jwtString: The JWT string to be verified and decoded.
     ///   - senderKey: An optional `KeyRepresentable` representing the sender's key, used for verifying a JWS.
@@ -198,6 +200,8 @@ extension JWT {
     /// This method supports different types for the `KeyRepresentable`.
     /// The following types by default extend `KeyRepresentable` and can be used as the Key `JWK`, `SecKey`, `CryptoSwift.RSA`
     /// and CriptoKit EC Keys and Curve25519.
+    ///
+    /// Unsecured JWTs (`alg` is `none`) are always refused, whatever `validators` are passed. See the "Unsecured Tokens" article in the jose-swift documentation.
     ///
     /// - Parameters:
     ///   - jwtString: The JWT string to be verified.

@@ -61,5 +61,13 @@ extension JWS {
         /// Indicates a malformed JSON Web Signature that has a signature but algorithm is NONE.
         /// This can indicate a potential attack.
         case algorithmNoneButSignatureFound
+
+        /// Indicates an unsecured JWS (`alg` is `none`) that was not explicitly allowed.
+        ///
+        /// Unsecured tokens carry no integrity protection, so they are refused by default as required by
+        /// RFC 7518 section 3.6. Accept them only when the token never crossed a trust boundary,
+        /// by passing `allowUnsecured: true` to the verify call.
+        /// See the "Unsecured Tokens" article in the jose-swift documentation.
+        case unsecuredJWSNotAllowed
     }
 }
