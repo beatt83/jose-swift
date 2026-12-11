@@ -281,6 +281,13 @@ let outerJWT = try JWT.signedAsNested(
     protectedHeader: DefaultJWSHeaderImpl(algorithm: .RS256),
     key: rsaPrivateKey
 )
+
+// Verify both layers: the outer signature with senderKey, the inner JWT with nestedKeys
+let verifiedJWT = try await JWT.verify(
+    jwtString: outerJWT.compactSerialization,
+    senderKey: rsaPublicKey,
+    nestedKeys: [SymmetricKey(data: Data("your-256-bit-secret".utf8))]
+)
 ```
 
 ## Encryption

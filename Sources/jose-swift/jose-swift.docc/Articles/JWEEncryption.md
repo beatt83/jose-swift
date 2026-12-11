@@ -168,7 +168,7 @@ let nestedJwe = try JWE(
 
 let outerRecipientKey = try RSA(publicKey: Data(base64Encoded: "outer-public-key")!)
 let outerJwe = try JWE(
-    payload: JSONEncoder().encode(nestedJwe.compactSerialization),
+    payload: Data(nestedJwe.compactSerialization.utf8),
     keyManagementAlg: .rsaOAEP,
     encryptionAlgorithm: .a256GCM,
     recipientKey: outerRecipientKey
