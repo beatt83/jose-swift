@@ -263,6 +263,10 @@ documentation explaining the reasons, the best practices and how to use the new 
   `none` unless you pass `allowUnsecured: true`, and `JWT.verify` always refuses them. To read an unsecured JWT without
   verifying it, use `JWT(jwtString:)`.
   See [Unsecured Tokens](https://beatt83.github.io/jose-swift/documentation/jose-swift/unsecuredtokens).
+- **HMAC signatures can't be verified with a raw `Data` key.** `JWS.verify` throws
+  `JWSError.rawDataKeyNotAllowedForHMAC` for `HS256`, `HS384` and `HS512` when the key is `Data`. Pass the secret as
+  `SymmetricKey(data: secret)` or an `oct` JWK. Signing with `Data` is unchanged.
+  See [Providing Keys for HMAC Verification](https://beatt83.github.io/jose-swift/documentation/jose-swift/hmackeys).
 
 ## Modules
 

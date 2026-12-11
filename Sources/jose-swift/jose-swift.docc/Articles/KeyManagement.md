@@ -48,6 +48,8 @@ The **jose-swift** library supports various types of cryptographic keys for sign
 - RSA PublicKey
 
 Note: `Data` key types are available only for signatures and require that the header provides the `alg` being used.
+A raw `Data` key can sign with any algorithm, but it can't verify `HS256`, `HS384` or `HS512`: pass HMAC secrets as a
+`SymmetricKey` or an `oct` JWK. See <doc:HMACKeys>.
 
 ## KeyRepresentable Protocol
 
@@ -89,7 +91,7 @@ Here is an example of how to sign a payload using a `JWK` octet sequence:
 
 ```swift
 let payload = Data("Your payload data".utf8)
-let jwk = JWK(octetSequence: Data("your-octet-sequence".utf8))
+let jwk = JWK(keyType: .octetSequence, key: Data("your-octet-sequence".utf8))
 let header = DefaultJWSHeaderImpl(algorithm: .HS256)
 
 let jws = try JWS(payload: payload, protectedHeader: header, key: jwk)
