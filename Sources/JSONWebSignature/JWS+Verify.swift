@@ -27,7 +27,7 @@ extension JWS {
     /// and CriptoKit EC Keys and Curve25519.
     ///
     /// - Parameters:
-    ///   - key: The cryptographic key used for signing, which can be of type `Data` and `KeyRepresentable`.
+    ///   - key: The cryptographic key used for signing, which can be of type `Data` and `KeyRepresentable`. A raw `Data` key can't verify `HS256`, `HS384` or `HS512`: pass a `SymmetricKey` or an `oct` JWK instead.
     ///   - allowUnsecured: Accept tokens whose `alg` is `none`. Defaults to `false`, which refuses them with `JWSError.unsecuredJWSNotAllowed`. See the "Unsecured Tokens" article in the jose-swift documentation.
     ///
     /// - Throws: An error if the verification process fails due to a missing key, unsupported algorithm, or other issues.
@@ -43,7 +43,14 @@ extension JWS {
             return true
         }
         guard let key else { throw JWSError.missingKey }
+        let hmacAlgorithms: [SigningAlgorithm] = [.HS256, .HS384, .HS512]
+        if key is Data, let algorithm = protectedHeader.algorithm, hmacAlgorithms.contains(algorithm) {
+            throw JWSError.rawDataKeyNotAllowedForHMAC(algorithm: algorithm)
+        }
         let jwkKey = try prepareJWK(header: protectedHeaderData, key: key)
+        if let algorithm = protectedHeader.algorithm, hmacAlgorithms.contains(algorithm), jwkKey.keyType != .octetSequence {
+            throw JWSError.keyAlgorithmAndHeaderAlgorithmAreNotEqual(header: algorithm.rawValue, key: jwkKey.keyType.rawValue)
+        }
         try jwkKey.algorithm.map {
             guard $0 == protectedHeader.algorithm?.rawValue else {
                 throw JWSError.keyAlgorithmAndHeaderAlgorithmAreNotEqual(
@@ -75,7 +82,7 @@ extension JWS {
     ///
     /// - Parameters:
     ///   - jwsJson: The JWS JSON data to be verified.
-    ///   - key: The cryptographic key used for signing, which can be of type `Data` and `KeyRepresentable`.
+    ///   - key: The cryptographic key used for signing, which can be of type `Data` and `KeyRepresentable`. A raw `Data` key can't verify `HS256`, `HS384` or `HS512`: pass a `SymmetricKey` or an `oct` JWK instead.
     ///   - validateAll: If `true`, validates all signatures; otherwise, validates at least one.
     ///   - allowUnsecured: Accept tokens whose `alg` is `none`. Defaults to `false`, which refuses them with `JWSError.unsecuredJWSNotAllowed`. See the "Unsecured Tokens" article in the jose-swift documentation.
     /// - Returns: `true` if the signature(s) are valid according to the provided parameters, `false` otherwise.
@@ -108,7 +115,7 @@ extension JWS {
     ///
     /// - Parameters:
     ///   - jwsJson: The JSON-encoded JWS object as `Data`.
-    ///   - key: The cryptographic key used for signing, which can be of type `Data` and `KeyRepresentable`.
+    ///   - key: The cryptographic key used for signing, which can be of type `Data` and `KeyRepresentable`. A raw `Data` key can't verify `HS256`, `HS384` or `HS512`: pass a `SymmetricKey` or an `oct` JWK instead.
     ///   - allowUnsecured: Accept tokens whose `alg` is `none`. Defaults to `false`, which refuses them with `JWSError.unsecuredJWSNotAllowed`. See the "Unsecured Tokens" article in the jose-swift documentation.
     ///
     /// - Throws: An error if the verification process fails due to an invalid JWS format, missing key, or other issues.
