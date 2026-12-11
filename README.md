@@ -275,6 +275,11 @@ documentation explaining the reasons, the best practices and how to use the new 
   signature with `senderKey` (or `signerKey`), or with one of `nestedKeys` when no key is given, before verifying the
   inner JWT. `JWT.signedAsNested` now produces RFC 7519 nested JWTs; nested JWTs created with it in 6.x must be created
   again. See [Verifying Nested JWTs](https://beatt83.github.io/jose-swift/documentation/jose-swift/nestedjwtverification).
+- **Claims of encrypted JWTs are validated.** `JWT.verify` now runs the validators on the decrypted claims of a JWE, so
+  expired, not-yet-valid or mismatched encrypted JWTs are refused, and `required: true` works for them. Custom
+  `ClaimValidator`s should implement `isValid(_ jwt: JWT)` and read `jwt.payload`. An `aud` claim written as a single
+  string is now read as an audience. See
+  [Validating Claims](https://beatt83.github.io/jose-swift/documentation/jose-swift/claimvalidation).
 
 ## Modules
 

@@ -34,11 +34,23 @@ public struct IssuedAtValidator: ClaimValidator, Sendable {
     
     /// Validates the issued-at claim in the provided JWT string.
     ///
+    /// The claims of an encrypted JWT can't be read from its compact string, so this method throws
+    /// `JWT.JWTError.cannotRetrievePayloadFromJWE` for one. `JWT.verify` validates the decrypted claims instead.
+    ///
     /// - Parameter jwtString: The JWT string to validate.
     /// - Throws: `JWT.JWTError.requiredClaimMissing("iat")` if the claim is missing when required,
     ///           or `JWT.JWTError.issuedInTheFuture` if the issued-at time is in the future.
     public func isValid(_ jwtString: String) throws {
-        guard let iat = try? JWT.getIssuedAt(jwtString: jwtString) else {
+        try isValid(JWT(jwtString: jwtString))
+    }
+
+    /// Validates the issued-at claim in a verified JWT, reading it from the signed or decrypted payload.
+    ///
+    /// - Parameter jwt: The verified JWT to validate.
+    /// - Throws: `JWT.JWTError.requiredClaimMissing("iat")` if the claim is missing when required,
+    ///           or `JWT.JWTError.issuedInTheFuture` if the issued-at time is in the future.
+    public func isValid(_ jwt: JWT) throws {
+        guard let iat = jwt.registeredClaims?.iat else {
             if required {
                 throw JWT.JWTError.requiredClaimMissing("iat")
             }

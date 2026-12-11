@@ -208,3 +208,10 @@ public extension JWT {
         }
     }
 }
+
+extension JWT {
+    /// The registered claims decoded from `payload`, or `nil` if the payload is not a JSON claims set.
+    var registeredClaims: DefaultJWTClaimsImpl? {
+        try? JSONDecoder.jwt.decode(DefaultJWTClaimsImpl.self, from: payload)
+    }
+}
