@@ -11,6 +11,7 @@ practices to follow and how to use the related options.
 - <doc:HMACKeys>: HMAC signatures are verified only with keys that are explicitly symmetric.
 - <doc:PBES2IterationLimits>: password-based JWEs are decrypted only with a password and a bounded iteration count.
 - <doc:NestedJWTVerification>: every layer of a nested JWT is verified.
+- <doc:ClaimValidation>: claims are validated for signed and encrypted JWTs alike.
 
 ## Key Management
 

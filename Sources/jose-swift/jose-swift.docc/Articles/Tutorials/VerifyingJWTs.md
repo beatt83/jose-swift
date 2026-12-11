@@ -94,17 +94,23 @@ let expectedIssuer = "your-issuer"
 let expectedAudience = "your-audience"
 
 let jwk = JWK(keyType: .octetSequence, key: Data(repeating: 0, count: 32))
-// The library verifies automatically iat, nbf and exp but you can pass values for iss, sub and aud
-let jwt = try JWT.verify(
-    jwtString: "your.jwt.here", 
-    senderKey: jwk, 
+// Passing validators replaces the default ones (exp, nbf and iat), so list every claim you want checked
+let jwt = try await JWT.verify(
+    jwtString: "your.jwt.here",
+    senderKey: jwk,
     validators: [
-        .iss(expectedIssuer: expectedIssuer, required: false),
-        .aud(expectedAudience: [expectedAudience], required: false)
+        .iss(expectedIssuer: expectedIssuer),
+        .aud(expectedAudience: [expectedAudience]),
+        .exp(),
+        .nbf(required: false),
+        .iat(required: false)
     ]
 )
 print("No errors so your JWT is verified: \(jwt.jwtString)")
 ```
 Example 6.4
+
+The same validators check the claims of encrypted JWTs: `JWT.verify` validates the decrypted claims. See
+<doc:ClaimValidation>.
 
 That's it! You now know how to verify JWTs using different key types and validate specific claims using the **jose-swift** library.

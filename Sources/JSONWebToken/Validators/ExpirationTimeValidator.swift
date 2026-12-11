@@ -34,11 +34,23 @@ public struct ExpirationTimeValidator: ClaimValidator, Sendable {
     
     /// Validates the expiration time claim in the provided JWT string.
     ///
+    /// The claims of an encrypted JWT can't be read from its compact string, so this method throws
+    /// `JWT.JWTError.cannotRetrievePayloadFromJWE` for one. `JWT.verify` validates the decrypted claims instead.
+    ///
     /// - Parameter jwtString: The JWT string to validate.
     /// - Throws: `JWT.JWTError.requiredClaimMissing("exp")` if the claim is missing when required,
     ///           or `JWT.JWTError.expired` if the JWT has expired.
     public func isValid(_ jwtString: String) throws {
-        guard let exp = try? JWT.getExpirationTime(jwtString: jwtString) else {
+        try isValid(JWT(jwtString: jwtString))
+    }
+
+    /// Validates the expiration time claim in a verified JWT, reading it from the signed or decrypted payload.
+    ///
+    /// - Parameter jwt: The verified JWT to validate.
+    /// - Throws: `JWT.JWTError.requiredClaimMissing("exp")` if the claim is missing when required,
+    ///           or `JWT.JWTError.expired` if the JWT has expired.
+    public func isValid(_ jwt: JWT) throws {
+        guard let exp = jwt.registeredClaims?.exp else {
             if required {
                 throw JWT.JWTError.requiredClaimMissing("exp")
             }
