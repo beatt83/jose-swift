@@ -46,24 +46,34 @@ Ensure that the algorithms and parameters specified in the JWT or JWE headers ar
 
 Always verify the signature of a JWT before trusting its contents. Failure to do so can result in accepting tokens that have been tampered with or forged.
 
-Here's an example of verifying a JWT signature:
+Here's an example of verifying a JWT signature. `JWT.verify` throws if the signature or the default time claims are invalid:
 
 ```swift
-let jwtString = "your.jwt.string"
-let publicKey: SecKey = // Your public key initialization
-let isValid = try JWS.verify(jwtString: jwtString, key: publicKey)
+// publicKey: the issuer's public key, for example a SecKey or P256.Signing.PublicKey
+let jwt = try await JWT.verify(jwtString: jwtString, senderKey: publicKey)
 ```
 
 ### Validate Claims
 
 Ensure that the claims within a JWT are valid and meet your application's requirements. Common claims to validate include `iss` (issuer), `aud` (audience), `exp` (expiration time), and `nbf` (not before).
 
-Here's an example of validating claims:
+Here's an example of validating claims while verifying. Passing `validators` replaces the default checks, so include the time claims:
 
 ```swift
-let jwt = try JWT(jwtString: "your.jwt.string")
-try jwt.validateClaims(expectedIssuer: "your-issuer", expectedAudience: "your-audience")
+let jwt = try await JWT.verify(
+    jwtString: jwtString,
+    senderKey: publicKey,
+    validators: [
+        .iss(expectedIssuer: "your-issuer"),
+        .aud(expectedAudience: ["your-audience"]),
+        .exp(),
+        .nbf(required: false),
+        .iat(required: false)
+    ]
+)
 ```
+
+See <doc:ClaimValidation> for encrypted JWTs and custom validators.
 
 ## Encryption
 
@@ -75,16 +85,15 @@ Here's an example of encrypting data with a strong algorithm:
 
 ```swift
 let payload = Data("Your payload data".utf8)
-let recipientKey = try P256.KeyAgreement.PublicKey()
-let encryptionAlgorithm = ContentEncryptionAlgorithm.A256GCM
-let keyManagementAlgorithm = KeyManagementAlgorithm.ecdhES
+// recipientPublicKey: the recipient's key, for example a P256.KeyAgreement.PublicKey
 
 let jwe = try JWE(
     payload: payload,
-    keyManagementAlg: keyManagementAlgorithm,
-    encryptionAlgorithm: encryptionAlgorithm,
-    recipientKey: recipientKey
+    keyManagementAlg: .ecdhES,
+    encryptionAlgorithm: .a256GCM,
+    recipientKey: recipientPublicKey
 )
+let compact = jwe.compactSerialization
 ```
 
 ### Ensure Proper Initialization Vector (IV) Usage
@@ -105,6 +114,8 @@ Use Transport Layer Security (TLS) to encrypt the communication channels between
 
 When using `Data` key types for signatures, it is essential to specify the `alg` (algorithm) field in the header. This ensures that the correct algorithm is used for signing and verification processes. The **jose-swift** library requires the `alg` field to be set when using `Data` keys.
 
+To verify an HMAC signature (`HS256`, `HS384`, `HS512`), pass a `SymmetricKey` or an `oct` JWK, not raw `Data`. See <doc:HMACKeys>.
+
 ## Key Representable Types
 
 The **jose-swift** library supports various key types through the `KeyRepresentable` protocol. This protocol allows using different key types interchangeably in JWS, JWE, and JWT operations. Supported key types include:
@@ -121,15 +132,20 @@ The **jose-swift** library supports various key types through the `KeyRepresenta
 Here's an example of using a `SecKey` for signature verification:
 
 ```swift
-let jwsString = "your.jws.string"
-let publicKey: SecKey = // Your public key initialization
-let isValid = try JWS.verify(jwsJson: jwsString, key: publicKey)
+// publicKey: a SecKey holding the signer's public key
+let jws = try JWS(jwsString: jwsString)
+let isValid = try jws.verify(key: publicKey)
 ```
 
 And here's an example of using a `JWK` octet sequence for signing:
 
 ```swift
 let payload = Data("Your payload data".utf8)
-let jwkKey = JWK.octetSequence(data: Data("your-octet-key".utf8))
-let jws = try JWS(payload: payload, protectedHeader: header, key: jwkKey)
-```swift
+let secret = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
+let jwk = JWK(keyType: .octetSequence, key: secret)
+let jws = try JWS(
+    payload: payload,
+    protectedHeader: DefaultJWSHeaderImpl(algorithm: .HS256),
+    key: jwk
+)
+```
