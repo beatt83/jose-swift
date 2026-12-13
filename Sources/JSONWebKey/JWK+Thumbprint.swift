@@ -18,6 +18,12 @@ public extension JWK {
         let x: String
         let y: String?
     }
+
+    private struct AKPThumbprintRequiredMembers: Codable {
+        let alg: String
+        let kty: String
+        let pub: String
+    }
     
     /// Calculates the JWK thumbprint as per [RFC 7638](https://www.rfc-editor.org/rfc/rfc7638)
     ///
@@ -28,6 +34,19 @@ public extension JWK {
     func thumbprint<H>(
         with _: H = Crypto.SHA256()
     ) throws -> String where H: HashFunction {
+        if keyType == .algorithmKeyPair {
+            guard let algorithm else { throw JWK.Error.missingAlgComponent }
+            guard let pub else { throw JWK.Error.missingPubComponent }
+            return try Self.thumbprint(
+                of: AKPThumbprintRequiredMembers(
+                    alg: algorithm,
+                    kty: keyType.rawValue,
+                    pub: Base64URL.encode(pub)
+                ),
+                with: H.self
+            )
+        }
+
         // Get required members of JWK
         // See https://www.rfc-editor.org/rfc/rfc7638#section-3.2
         let requiredMembers: ThumbprintRequiredMembers
@@ -56,6 +75,13 @@ public extension JWK {
             throw JWK.Error.notSupported
         }
 
+        return try Self.thumbprint(of: requiredMembers, with: H.self)
+    }
+
+    private static func thumbprint<M: Encodable, H: HashFunction>(
+        of requiredMembers: M,
+        with _: H.Type
+    ) throws -> String {
         // Construct JSON object with sorted keys
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]

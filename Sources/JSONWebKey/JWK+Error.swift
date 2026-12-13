@@ -43,5 +43,11 @@ public extension JWK {
         
         /// Error decoding PEM
         case pemDecodingError
+
+        /// The "pub" parameter of an AKP key is missing.
+        case missingPubComponent
+
+        /// The "alg" parameter is missing from a key that requires it, such as an AKP key.
+        case missingAlgComponent
     }
 }

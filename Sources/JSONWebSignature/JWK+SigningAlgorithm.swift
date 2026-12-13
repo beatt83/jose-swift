@@ -75,6 +75,8 @@ extension JWK {
             default:
                 throw JWS.JWSError.unsupportedAlgorithm(keyType: keyType.rawValue, algorithm: algorithm, curve: curve?.rawValue)
             }
+        case .algorithmKeyPair:
+            throw JWS.JWSError.unsupportedAlgorithm(keyType: keyType.rawValue, algorithm: algorithm)
         }
     }
 }

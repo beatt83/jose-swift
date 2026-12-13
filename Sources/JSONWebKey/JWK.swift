@@ -74,6 +74,14 @@ public struct JWK: Equatable, Hashable, Sendable {
     /// The value of the "d" parameter for an EC or RSA key.
     public var d: Data?
 
+    /// The value of the "pub" parameter for an AKP key, the public key as the algorithm in `alg` defines it.
+    /// See [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html).
+    public var pub: Data?
+
+    /// The value of the "priv" parameter for an AKP key, the private key as the algorithm in `alg` defines it.
+    /// For ML-DSA this is the 32 byte seed. See [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html).
+    public var priv: Data?
+
     // MARK: - Init
 
     public init(
@@ -97,7 +105,9 @@ public struct JWK: Equatable, Hashable, Sendable {
         qi: Data? = nil,
         x: Data? = nil,
         y: Data? = nil,
-        d: Data? = nil
+        d: Data? = nil,
+        pub: Data? = nil,
+        priv: Data? = nil
     ) {
         self.keyType = keyType
         self.publicKeyUse = publicKeyUse
@@ -120,6 +130,8 @@ public struct JWK: Equatable, Hashable, Sendable {
         self.x = x
         self.y = y
         self.d = d
+        self.pub = pub
+        self.priv = priv
     }
 }
 
@@ -134,6 +146,9 @@ public extension JWK {
         case rsa = "RSA"
         case octetSequence = "oct"
         case octetKeyPair = "OKP"
+        /// Algorithm Key Pair, a key for one algorithm that is named in `alg`.
+        /// See [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html).
+        case algorithmKeyPair = "AKP"
     }
 
     /// The intended use of the public key.

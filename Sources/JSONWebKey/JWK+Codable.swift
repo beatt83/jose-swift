@@ -22,7 +22,7 @@ extension JWK: Codable {
         case x509CertificateSHA1Thumbprint = "x5t"
         case x509CertificateSHA256Thumbprint = "x5t#S256"
         case curve = "crv"
-        case e, p, q, n, x, y, d
+        case e, p, q, n, x, y, d, pub, priv
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -61,6 +61,12 @@ extension JWK: Codable {
         if let value = d {
             try container.encodeIfPresent(Base64URL.encode(value), forKey: .d)
         }
+        if let value = pub {
+            try container.encodeIfPresent(Base64URL.encode(value), forKey: .pub)
+        }
+        if let value = priv {
+            try container.encodeIfPresent(Base64URL.encode(value), forKey: .priv)
+        }
     }
 
     public init(from decoder: Decoder) throws {
@@ -98,6 +104,12 @@ extension JWK: Codable {
         }
         if let value = try container.decodeIfPresent(String.self, forKey: .d) {
             d = try Base64URL.decode(value)
+        }
+        if let value = try container.decodeIfPresent(String.self, forKey: .pub) {
+            pub = try Base64URL.decode(value)
+        }
+        if let value = try container.decodeIfPresent(String.self, forKey: .priv) {
+            priv = try Base64URL.decode(value)
         }
     }
 }
