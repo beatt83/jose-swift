@@ -85,13 +85,13 @@ public struct JWS: Sendable {
     ///   - jwsString: The compact serialization string of the JWS.
     ///   - headerType: The type of the header to decode into.
     public init(jwsString: String, headerType: JWSRegisteredFieldsHeader.Type) throws {
-        let components = jwsString.components(separatedBy: ".")
+        let components = jwsString.split(separator: ".", omittingEmptySubsequences: false)
         guard components.count == 3 else {
             throw JWSError.invalidString
         }
-        let headerDecoded = try Base64URL.decode(components[0])
-        self.payload = try Base64URL.decode(components[1])
-        self.signature = try Base64URL.decode(components[2])
+        let headerDecoded = try Base64URL.decode(String(components[0]))
+        self.payload = try Base64URL.decode(String(components[1]))
+        self.signature = try Base64URL.decode(String(components[2]))
         self.protectedHeaderData = headerDecoded
         self.protectedHeader = try JSONDecoder().decode(headerType, from: headerDecoded)
         self.compactSerialization = jwsString

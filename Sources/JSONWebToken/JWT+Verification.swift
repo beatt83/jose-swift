@@ -132,7 +132,7 @@ extension JWT {
         validators: [Validator] = Validator.defaultValidatorCluster,
         hpkeParameters: HPKEParameters? = nil
     ) async throws -> JWT {
-        let components = jwtString.components(separatedBy: ".")
+        let components = jwtString.split(separator: ".", omittingEmptySubsequences: false)
         switch components.count {
         case 3:
             let jws = try JWS(jwsString: jwtString)
@@ -227,7 +227,7 @@ extension JWT {
         validators: [Validator] = Validator.defaultValidatorCluster,
         hpkeParameters: HPKEParameters? = nil
     ) async throws -> JWT {
-        let components = jwtString.components(separatedBy: ".")
+        let components = jwtString.split(separator: ".", omittingEmptySubsequences: false)
         switch components.count {
         case 3:
             let jws = try JWS(jwsString: jwtString)

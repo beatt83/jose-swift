@@ -43,13 +43,26 @@ public struct SigningAlgorithmBlackListValidator: ClaimValidator, Sendable {
     /// - Throws: `throw JWT.JWTError.algorithmIsRequired` if the header alg is missing when required,
     ///           or `JWT.JWTError.algorithmIsBlackListed` if the algorithm is black listed.
     public func isValid(_ jwtString: String) throws {
-        guard case JWT.Format.jws = try JWT.jwtFormat(jwtString: jwtString) else {
+        guard case JWT.Format.jws(let jws) = try JWT.jwtFormat(jwtString: jwtString) else {
             return
         }
-        guard
-            let header: DefaultJWSHeaderImpl = try? JWT.getHeader(jwtString: jwtString),
-            let algorithm = header.algorithm
-        else {
+        try validate(jws.protectedHeader.algorithm)
+    }
+
+    /// Validates the header algorithm of an already parsed JWT, without parsing it again. (Encrypted JWTs will ignore this validator)
+    ///
+    /// - Parameter jwt: The JWT to validate.
+    /// - Throws: `throw JWT.JWTError.algorithmIsRequired` if the header alg is missing when required,
+    ///           or `JWT.JWTError.algorithmIsBlackListed` if the algorithm is black listed.
+    public func isValid(_ jwt: JWT) throws {
+        guard case JWT.Format.jws(let jws) = jwt.format else {
+            return
+        }
+        try validate(jws.protectedHeader.algorithm)
+    }
+
+    private func validate(_ algorithm: SigningAlgorithm?) throws {
+        guard let algorithm else {
             if required {
                 throw JWT.JWTError.algorithmIsRequired
             }
