@@ -15,6 +15,7 @@
 // The tests are skipped when a JDK or Maven are not installed, and on platforms that cannot
 // launch processes. Set the environment variable `JOSE_INTEROP_REQUIRED=1` to fail instead.
 
+import Crypto
 import Foundation
 import JSONWebAlgorithms
 import JSONWebKey
@@ -26,6 +27,8 @@ import XCTest
 final class BouncyCastleInteropTests: XCTestCase {
 
     private static let vectorCount = 50
+    /// ML-DSA signs slower and its vectors are several kilobytes each, half are ML-DSA-65 and half ML-DSA-87.
+    private static let mldsaVectorCount = 20
 
     // MARK: - Tests
 
@@ -99,6 +102,79 @@ final class BouncyCastleInteropTests: XCTestCase {
             XCTAssertTrue(
                 try JWS(jwsString: value("jws")).verify(key: key),
                 "JWS \(index) from Bouncy Castle did not verify"
+            )
+        }
+    }
+
+    // MARK: - ML-DSA
+
+    func testJoseSwiftSignsMLDSABouncyCastleVerifies() throws {
+        guard #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *) else {
+            throw XCTSkip("ML-DSA needs version 26 of the Apple operating systems")
+        }
+        let bouncyCastle = try Self.bouncyCastle()
+
+        var lines = ["count=\(Self.mldsaVectorCount)"]
+        for index in 0..<Self.mldsaVectorCount {
+            let key = index % 2 == 0
+                ? try MLDSA65.PrivateKey().jwkRepresentation
+                : try MLDSA87.PrivateKey().jwkRepresentation
+            let algorithm = try key.signingAlgorithm()
+            let signer = try XCTUnwrap(algorithm.cryptoSigner)
+            let payload = Data("jose-swift vector \(index) \(UUID().uuidString)".utf8)
+
+            lines.append("\(index).alg=\(algorithm.rawValue)")
+            lines.append("\(index).seed=\(base64URLEncode(try XCTUnwrap(key.priv)))")
+            lines.append("\(index).pub=\(base64URLEncode(try XCTUnwrap(key.pub)))")
+            lines.append("\(index).payload=\(base64URLEncode(payload))")
+            lines.append("\(index).raw=\(base64URLEncode(try signer.sign(data: payload, key: key)))")
+            lines.append("\(index).jws=\(try JWS(payload: payload, key: key).compactSerialization)")
+        }
+
+        let vectors = try temporaryFile(named: "jose-swift-signed-mldsa.properties")
+        try (lines.joined(separator: "\n") + "\n").write(to: vectors, atomically: true, encoding: .utf8)
+
+        let result = try bouncyCastle.run(["verify-mldsa", vectors.path])
+        XCTAssertEqual(result.status, 0, "Bouncy Castle rejected ML-DSA from jose-swift:\n\(result.output)")
+    }
+
+    func testBouncyCastleSignsMLDSAJoseSwiftVerifies() throws {
+        guard #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *) else {
+            throw XCTSkip("ML-DSA needs version 26 of the Apple operating systems")
+        }
+        let bouncyCastle = try Self.bouncyCastle()
+
+        let vectorsFile = try temporaryFile(named: "bouncy-castle-signed-mldsa.properties")
+        let result = try bouncyCastle.run(["sign-mldsa", vectorsFile.path, String(Self.mldsaVectorCount)])
+        XCTAssertEqual(result.status, 0, "Bouncy Castle could not sign with ML-DSA:\n\(result.output)")
+
+        let vectors = try readVectors(vectorsFile)
+        XCTAssertEqual(vectors["count"], String(Self.mldsaVectorCount))
+
+        for index in 0..<Self.mldsaVectorCount {
+            func value(_ name: String) throws -> String {
+                try XCTUnwrap(vectors["\(index).\(name)"], "Missing \(index).\(name)")
+            }
+            let algorithm = try XCTUnwrap(SigningAlgorithm(rawValue: value("alg")))
+            let verifier = try XCTUnwrap(algorithm.cryptoVerifier)
+            let seed = try base64URLDecode(value("seed"))
+            let pub = try base64URLDecode(value("pub"))
+            let key = JWK(keyType: .algorithmKeyPair, algorithm: algorithm.rawValue, pub: pub)
+            let payload = try base64URLDecode(value("payload"))
+
+            // The seed of Bouncy Castle has to give the same public key here.
+            let derived = algorithm == .MLDSA65
+                ? try MLDSA65.PrivateKey(seedRepresentation: seed, publicKey: nil).jwkRepresentation
+                : try MLDSA87.PrivateKey(seedRepresentation: seed, publicKey: nil).jwkRepresentation
+            XCTAssertEqual(derived.pub, pub, "Seed \(index) from Bouncy Castle gave another public key")
+
+            XCTAssertTrue(
+                try verifier.verify(data: payload, signature: base64URLDecode(value("raw")), key: key),
+                "\(algorithm.rawValue) signature \(index) from Bouncy Castle did not verify"
+            )
+            XCTAssertTrue(
+                try JWS(jwsString: value("jws")).verify(key: key),
+                "\(algorithm.rawValue) JWS \(index) from Bouncy Castle did not verify"
             )
         }
     }

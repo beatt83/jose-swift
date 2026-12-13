@@ -132,7 +132,12 @@ let package = Package(
         // Signs and verifies against Bouncy Castle, the tests are skipped when Java or Maven are not installed
         .testTarget(
             name: "InteropTests",
-            dependencies: ["JSONWebAlgorithms", "JSONWebKey", "JSONWebSignature"],
+            dependencies: [
+                "JSONWebAlgorithms",
+                "JSONWebKey",
+                "JSONWebSignature",
+                .product(name: "Crypto", package: "swift-crypto")
+            ],
             exclude: ["BouncyCastle"]
         ),
         .target(
