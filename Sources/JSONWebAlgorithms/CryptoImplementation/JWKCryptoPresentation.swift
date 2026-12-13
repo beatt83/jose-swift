@@ -41,21 +41,21 @@ public extension JWK {
             }
             switch type {
             case is P256.Signing.PrivateKey.Type:
-                return try P256.Signing.PrivateKey(rawRepresentation: d) as! T
+                return try ecPrivateKey(P256.Signing.PrivateKey.self, d: d) as! T
             case is P384.Signing.PrivateKey.Type:
-                return try P384.Signing.PrivateKey(rawRepresentation: d) as! T
+                return try ecPrivateKey(P384.Signing.PrivateKey.self, d: d) as! T
             case is P521.Signing.PrivateKey.Type:
-                return try P521.Signing.PrivateKey(rawRepresentation: d) as! T
+                return try ecPrivateKey(P521.Signing.PrivateKey.self, d: d) as! T
             case is P256K.Signing.PrivateKey.Type:
                 return try P256K.Signing.PrivateKey(dataRepresentation: d, format: .uncompressed) as! T
             case is Curve25519.Signing.PrivateKey.Type:
                 return try Curve25519.Signing.PrivateKey(rawRepresentation: d) as! T
             case is P256.KeyAgreement.PrivateKey.Type:
-                return try P256.KeyAgreement.PrivateKey(rawRepresentation: d) as! T
+                return try ecPrivateKey(P256.KeyAgreement.PrivateKey.self, d: d) as! T
             case is P384.KeyAgreement.PrivateKey.Type:
-                return try P384.KeyAgreement.PrivateKey(rawRepresentation: d) as! T
+                return try ecPrivateKey(P384.KeyAgreement.PrivateKey.self, d: d) as! T
             case is P521.KeyAgreement.PrivateKey.Type:
-                return try P521.KeyAgreement.PrivateKey(rawRepresentation: d) as! T
+                return try ecPrivateKey(P521.KeyAgreement.PrivateKey.self, d: d) as! T
             case is P256K.KeyAgreement.PrivateKey.Type:
                 return try P256K.KeyAgreement.PrivateKey(dataRepresentation: d, format: .uncompressed) as! T
             case is Curve25519.KeyAgreement.PrivateKey.Type:
@@ -127,5 +127,50 @@ public extension JWK {
         default:
             throw JWK.Error.notSupported
         }
+    }
+}
+
+/// A NIST curve private key that CryptoKit can build either from the private scalar alone or from
+/// the ANSI X9.63 form, which also carries the public point.
+protocol ECPrivateKeyImportable {
+    /// Size in bytes of one coordinate, and of the private scalar, on this curve.
+    static var coordinateSize: Int { get }
+    init<Bytes: ContiguousBytes>(rawRepresentation: Bytes) throws
+    init<Bytes: ContiguousBytes>(x963Representation: Bytes) throws
+}
+
+extension P256.Signing.PrivateKey: ECPrivateKeyImportable { static var coordinateSize: Int { 32 } }
+extension P384.Signing.PrivateKey: ECPrivateKeyImportable { static var coordinateSize: Int { 48 } }
+extension P521.Signing.PrivateKey: ECPrivateKeyImportable { static var coordinateSize: Int { 66 } }
+extension P256.KeyAgreement.PrivateKey: ECPrivateKeyImportable { static var coordinateSize: Int { 32 } }
+extension P384.KeyAgreement.PrivateKey: ECPrivateKeyImportable { static var coordinateSize: Int { 48 } }
+extension P521.KeyAgreement.PrivateKey: ECPrivateKeyImportable { static var coordinateSize: Int { 66 } }
+
+extension JWK {
+    /// Builds a NIST curve private key from this JWK.
+    ///
+    /// Importing the scalar `d` alone makes CryptoKit derive the public point again, a full scalar
+    /// multiplication that costs about as much as a signature. When the JWK also carries `x` and `y`,
+    /// as RFC 7518 requires of an EC private key, they are passed along in the X9.63 form
+    /// (`0x04 || x || y || d`) and nothing is derived.
+    ///
+    /// If `x` or `y` is missing or of the wrong size, or the X9.63 import is refused, the key is built
+    /// from `d` alone, exactly as before. Only `d` is used to sign or to agree on a secret either way.
+    ///
+    /// - Parameters:
+    ///   - type: The CryptoKit private key type to build.
+    ///   - d: The private scalar of this JWK.
+    /// - Returns: The CryptoKit private key.
+    /// - Throws: The CryptoKit error if `d` is not a valid scalar for the curve.
+    func ecPrivateKey<Key: ECPrivateKeyImportable>(_ type: Key.Type, d: Data) throws -> Key {
+        let size = Key.coordinateSize
+        if
+            let x, let y,
+            x.count == size, y.count == size, d.count == size,
+            let key = try? Key(x963Representation: [0x04] + x + y + d)
+        {
+            return key
+        }
+        return try Key(rawRepresentation: d)
     }
 }

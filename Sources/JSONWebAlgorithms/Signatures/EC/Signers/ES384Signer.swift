@@ -32,7 +32,7 @@ public struct ES384Signer: Signer {
     /// - Returns: The signature as a `Data` object.
     public func sign(data: Data, key: JWK) throws -> Data {
         guard let d = key.d else { throw CryptoError.notValidPrivateKey }
-        let privateKey = try P384.Signing.PrivateKey(rawRepresentation: d)
+        let privateKey = try key.ecPrivateKey(P384.Signing.PrivateKey.self, d: d)
         let hash = SHA384.hash(data: data)
         return try privateKey.signature(for: hash).rawRepresentation
     }
