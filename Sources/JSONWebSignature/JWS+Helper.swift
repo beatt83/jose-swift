@@ -18,8 +18,10 @@ import Foundation
 import Tools
 
 extension JWS {
-    static func buildSigningData(header: Data, data: Data) throws -> Data {
-        if try unencodedBase64Payload(header: header ) {
+    /// - Parameter unencodedPayload: Whether the header sets `b64` to `false` (RFC 7797), when the
+    ///   caller already knows it. When `nil` it is read from `header`, which costs a JSON decode.
+    static func buildSigningData(header: Data, data: Data, unencodedPayload: Bool? = nil) throws -> Data {
+        if try unencodedPayload ?? unencodedBase64Payload(header: header) {
             let headerB64 = Base64URL.encode(header)
             return try [headerB64, data.tryToString()].joined(separator: ".").tryToData()
         }
@@ -33,8 +35,15 @@ extension JWS {
         return signingData
     }
     
-    static func buildJWSString(header: Data, data: Data, signature: Data) throws -> String {
-        if try unencodedBase64Payload(header: header) {
+    /// - Parameter unencodedPayload: Whether the header sets `b64` to `false` (RFC 7797), when the
+    ///   caller already knows it. When `nil` it is read from `header`, which costs a JSON decode.
+    static func buildJWSString(
+        header: Data,
+        data: Data,
+        signature: Data,
+        unencodedPayload: Bool? = nil
+    ) throws -> String {
+        if try unencodedPayload ?? unencodedBase64Payload(header: header) {
             return [header, Data(), signature]
                 .map({ Base64URL.encode($0) })
                 .joined(separator: ".")
@@ -45,12 +54,13 @@ extension JWS {
         }
     }
     
+    /// Whether an already decoded header sets `b64` to `false`.
+    static func unencodedBase64Payload(header: DefaultJWSHeaderImpl) -> Bool {
+        header.base64EncodedUrlPayload == false
+    }
+
     static func unencodedBase64Payload(header: Data) throws -> Bool {
         let headerFields = try JSONDecoder.jwt.decode(DefaultJWSHeaderImpl.self, from: header)
-        guard
-            let hasBase64Header = headerFields.base64EncodedUrlPayload,
-            !hasBase64Header
-        else { return false }
-        return true
+        return unencodedBase64Payload(header: headerFields)
     }
 }

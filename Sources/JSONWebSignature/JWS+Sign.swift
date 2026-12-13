@@ -42,11 +42,16 @@ extension JWS {
             header: protectedHeaderData,
             options: Set(options)
         )
+        let unencodedPayload = JWS.unencodedBase64Payload(header: protectedHeader)
         if let signer = protectedHeader.algorithm?.cryptoSigner {
             guard let key else {
                 throw JWSError.missingKey
             }
-            let signingData = try JWS.buildSigningData(header: protectedHeaderData, data: payload)
+            let signingData = try JWS.buildSigningData(
+                header: protectedHeaderData,
+                data: payload,
+                unencodedPayload: unencodedPayload
+            )
             signature = try signer.sign(data: signingData, key: key)
         } else {
             signature = Data()
@@ -55,7 +60,12 @@ extension JWS {
         self.protectedHeader = protectedHeader
         self.payload = payload
         self.signature = signature
-        self.compactSerialization = try JWS.buildJWSString(header: protectedHeaderData, data: payload, signature: signature)
+        self.compactSerialization = try JWS.buildJWSString(
+            header: protectedHeaderData,
+            data: payload,
+            signature: signature,
+            unencodedPayload: unencodedPayload
+        )
     }
     
     // Initializes a new `JWS` instance using a protected header, payload data, and a cryptographic key.
@@ -78,16 +88,21 @@ extension JWS {
     ) throws {
         let signature: Data
         let headerData = try JSONEncoder.jose.encode(protectedHeader)
-        let (_, protectedHeaderData): (DefaultJWSHeaderImpl, Data) = try setHeaderForOptions(
+        let (finalHeader, protectedHeaderData): (DefaultJWSHeaderImpl, Data) = try setHeaderForOptions(
             header: headerData,
             options: Set(options)
         )
+        let unencodedPayload = JWS.unencodedBase64Payload(header: finalHeader)
         let key = try key.map { try prepareJWK(header: protectedHeaderData, key: $0, isPrivate: true) }
         if let signer = protectedHeader.algorithm?.cryptoSigner {
             guard let key else {
                 throw JWSError.missingKey
             }
-            let signingData = try JWS.buildSigningData(header: protectedHeaderData, data: payload)
+            let signingData = try JWS.buildSigningData(
+                header: protectedHeaderData,
+                data: payload,
+                unencodedPayload: unencodedPayload
+            )
             signature = try signer.sign(data: signingData, key: key)
         } else {
             signature = Data()
@@ -96,7 +111,12 @@ extension JWS {
         self.protectedHeader = protectedHeader
         self.payload = payload
         self.signature = signature
-        self.compactSerialization = try JWS.buildJWSString(header: protectedHeaderData, data: payload, signature: signature)
+        self.compactSerialization = try JWS.buildJWSString(
+            header: protectedHeaderData,
+            data: payload,
+            signature: signature,
+            unencodedPayload: unencodedPayload
+        )
     }
     
     /// Convenience initializer to create a `JWS` instance using payload data and a cryptographic key.
