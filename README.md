@@ -20,10 +20,11 @@ This library provides comprehensive support for the Jose suite of standards, inc
    - [JWE (JSON Web Encryption)](#jwe-json-web-encryption)
    - [JWT (JSON Web Token)](#jwt-json-web-token)
    - [JWA (JSON Web Algorithms)](#jwa-json-web-algorithms)
-6. [Contributing](#contributing)
-7. [References](#references)
-8. [Acknowledgments](#acknowledgments)
-9. [License](#license)
+6. [Benchmarks](#benchmarks)
+7. [Contributing](#contributing)
+8. [References](#references)
+9. [Acknowledgments](#acknowledgments)
+10. [License](#license)
 
 ## Available Features and Algorithms
 
@@ -747,6 +748,28 @@ let verifiedPayload = verifiedJWT.payload
 ### JWA (JSON Web Algorithms)
 JWA specifies cryptographic algorithms used in the context of Jose to perform digital signing and content encryption, as detailed in [RFC 7518](https://datatracker.ietf.org/doc/html/rfc7518). It includes standards for various types of algorithms like RSA, AES, HMAC, and more.
 
+
+## Benchmarks
+
+The `Benchmarks` folder is a separate Swift package, so the benchmark tool is never a dependency of jose-swift itself. It needs macOS 15 or later and measures signing, verification, JWE encryption and decryption, and a few single steps such as Base64URL encoding.
+
+Run every benchmark against the checkout you are in:
+
+```bash
+BENCHMARK_DISABLE_JEMALLOC=true swift package --package-path Benchmarks --disable-sandbox benchmark
+```
+
+To see what a change does, record a baseline before it and compare after it:
+
+```bash
+BENCHMARK_DISABLE_JEMALLOC=true swift package --package-path Benchmarks --disable-sandbox benchmark baseline update before
+```
+
+```bash
+BENCHMARK_DISABLE_JEMALLOC=true swift package --package-path Benchmarks --disable-sandbox benchmark baseline compare before
+```
+
+Set `JOSE_SWIFT_PATH` to the absolute path of another checkout to measure that one without copying the package into it. Timings change with the machine and its load, so only compare runs made on the same machine, one after the other.
 
 ## Contributing
 Contributions to the library are welcome. Please ensure that your contributions adhere to the Jose standards and add value to the existing functionalities.
