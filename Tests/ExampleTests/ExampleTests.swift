@@ -667,5 +667,93 @@ final class ExamplesTests: XCTestCase {
 
         _ = try JWS.verify(jwsString: jwsString, payload: payload, key: key)
     }
+
+    // MARK: - Security Considerations article
+
+    func testSecurityConsiderationsVerifySignaturesAndValidateClaims() async throws {
+        let signingKey = P256.Signing.PrivateKey()
+        let publicKey = signingKey.publicKey
+        let jwtString = try JWT.signed(
+            claims: {
+                IssuerClaim(value: "your-issuer")
+                AudienceClaim(value: "your-audience")
+                ExpirationTimeClaim(value: Date().addingTimeInterval(600))
+                IssuedAtClaim(value: Date())
+            },
+            protectedHeader: DefaultJWSHeaderImpl(algorithm: .ES256),
+            key: signingKey
+        ).jwtString
+
+        // Verify Signatures
+        _ = try await JWT.verify(jwtString: jwtString, senderKey: publicKey)
+
+        // Validate Claims
+        _ = try await JWT.verify(
+            jwtString: jwtString,
+            senderKey: publicKey,
+            validators: [
+                .iss(expectedIssuer: "your-issuer"),
+                .aud(expectedAudience: ["your-audience"]),
+                .exp(),
+                .nbf(required: false),
+                .iat(required: false)
+            ]
+        )
+    }
+
+    func testSecurityConsiderationsEncryption() throws {
+        let recipientPrivateKey = P256.KeyAgreement.PrivateKey()
+        let recipientPublicKey = recipientPrivateKey.publicKey
+
+        let payload = Data("Your payload data".utf8)
+
+        let jwe = try JWE(
+            payload: payload,
+            keyManagementAlg: .ecdhES,
+            encryptionAlgorithm: .a256GCM,
+            recipientKey: recipientPublicKey
+        )
+        let compact = jwe.compactSerialization
+
+        let decrypted = try JWE(compactString: compact).decrypt(recipientKey: recipientPrivateKey)
+        XCTAssertEqual(decrypted, payload)
+    }
+
+#if canImport(Security)
+    func testSecurityConsiderationsSecKeyVerification() throws {
+        let attributes: [String: Any] = [
+            kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+            kSecAttrKeySizeInBits as String: 256
+        ]
+        var error: Unmanaged<CFError>?
+        guard let secPrivateKey = SecKeyCreateRandomKey(attributes as CFDictionary, &error) else {
+            fatalError("Failed to generate private key: \(error!.takeRetainedValue())")
+        }
+        let jwsString = try JWS(
+            payload: Data("Hello JWS!".utf8),
+            protectedHeader: DefaultJWSHeaderImpl(algorithm: .ES256),
+            key: secPrivateKey
+        ).compactSerialization
+        let publicKey = SecKeyCopyPublicKey(secPrivateKey)!
+
+        let jws = try JWS(jwsString: jwsString)
+        let isValid = try jws.verify(key: publicKey)
+
+        XCTAssertTrue(isValid)
+    }
+#endif
+
+    func testSecurityConsiderationsOctetSequenceSigning() throws {
+        let payload = Data("Your payload data".utf8)
+        let secret = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
+        let jwk = JWK(keyType: .octetSequence, key: secret)
+        let jws = try JWS(
+            payload: payload,
+            protectedHeader: DefaultJWSHeaderImpl(algorithm: .HS256),
+            key: jwk
+        )
+
+        XCTAssertTrue(try JWS(jwsString: jws.compactSerialization).verify(key: SymmetricKey(data: secret)))
+    }
 }
 #endif
