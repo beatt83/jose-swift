@@ -755,5 +755,111 @@ final class ExamplesTests: XCTestCase {
 
         XCTAssertTrue(try JWS(jwsString: jws.compactSerialization).verify(key: SymmetricKey(data: secret)))
     }
+
+    // MARK: - Post-Quantum Signatures article
+
+    func testPostQuantumSignaturesSigningAndVerifyingAJWS() throws {
+        guard #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *) else {
+            throw XCTSkip("ML-DSA needs version 26 of the Apple operating systems")
+        }
+        let privateKey = try MLDSA65.PrivateKey()
+        let payload = Data("Hello, World!".utf8)
+
+        let jws = try JWS(
+            payload: payload,
+            protectedHeader: DefaultJWSHeaderImpl(algorithm: .MLDSA65),
+            key: privateKey
+        )
+
+        let isValid = try JWS(jwsString: jws.compactSerialization).verify(key: privateKey.publicKey)
+
+        XCTAssertTrue(isValid)
+    }
+
+    func testPostQuantumSignaturesSigningAJWT() async throws {
+        guard #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *) else {
+            throw XCTSkip("ML-DSA needs version 26 of the Apple operating systems")
+        }
+        let privateKey = try MLDSA87.PrivateKey()
+        let jwt = try JWT.signed(
+            claims: {
+                IssuerClaim(value: "testIssuer")
+                SubjectClaim(value: "testSubject")
+                ExpirationTimeClaim(value: Date().addingTimeInterval(3600))
+            },
+            protectedHeader: DefaultJWSHeaderImpl(algorithm: .MLDSA87),
+            key: privateKey
+        )
+
+        let verified = try await JWT.verify(jwtString: jwt.jwtString, senderKey: privateKey.publicKey)
+
+        XCTAssertFalse(verified.payload.isEmpty)
+    }
+
+    func testPostQuantumSignaturesKeysAsJWK() throws {
+        guard #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *) else {
+            throw XCTSkip("ML-DSA needs version 26 of the Apple operating systems")
+        }
+        let privateKey = try MLDSA65.PrivateKey()
+
+        let jwk = privateKey.jwkRepresentation
+        let publicJWK = jwk.publicKey
+        let thumbprint = try publicJWK.thumbprint()
+
+        XCTAssertEqual(jwk.keyType, .algorithmKeyPair)
+        XCTAssertEqual(jwk.algorithm, "ML-DSA-65")
+        XCTAssertEqual(jwk.priv, privateKey.seedRepresentation)
+        XCTAssertEqual(publicJWK.pub, privateKey.publicKey.rawRepresentation)
+        XCTAssertNil(publicJWK.priv)
+        XCTAssertFalse(thumbprint.isEmpty)
+    }
+
+    func testPostQuantumSignaturesSigningWithOnlyTheSeed() throws {
+        guard #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *) else {
+            throw XCTSkip("ML-DSA needs version 26 of the Apple operating systems")
+        }
+        let privateKey = try MLDSA65.PrivateKey()
+        let seed = privateKey.seedRepresentation
+        let payload = Data("Hello, World!".utf8)
+
+        let jwk = JWK(keyType: .algorithmKeyPair, algorithm: "ML-DSA-65", priv: seed)
+        let jws = try JWS(payload: payload, key: jwk)
+
+        XCTAssertTrue(try jws.verify(key: privateKey.publicKey))
+    }
+
+    func testPostQuantumSignaturesRawKeys() throws {
+        guard #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *) else {
+            throw XCTSkip("ML-DSA needs version 26 of the Apple operating systems")
+        }
+        let privateKey = try MLDSA65.PrivateKey()
+        let payload = Data("Hello, World!".utf8)
+
+        let jws = try JWS(
+            payload: payload,
+            protectedHeader: DefaultJWSHeaderImpl(algorithm: .MLDSA65),
+            key: privateKey.seedRepresentation
+        )
+
+        let isValid = try jws.verify(key: privateKey.publicKey.rawRepresentation)
+
+        XCTAssertTrue(isValid)
+    }
+
+    func testPostQuantumSignaturesPEMKeys() throws {
+        // Made with: openssl genpkey -algorithm ML-DSA-65 -provparam ml-dsa.output_formats=seed-only
+        let pemString = """
+        -----BEGIN PRIVATE KEY-----
+        MDQCAQAwCwYJYIZIAWUDBAMSBCKAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAA
+        -----END PRIVATE KEY-----
+        """
+
+        let jwk = try JWK(pem: pemString)
+
+        XCTAssertEqual(jwk.keyType, .algorithmKeyPair)
+        XCTAssertEqual(jwk.algorithm, "ML-DSA-65")
+        XCTAssertEqual(jwk.priv?.count, 32)
+    }
 }
 #endif

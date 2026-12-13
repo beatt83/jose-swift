@@ -24,6 +24,10 @@ The **jose-swift** library supports a wide range of cryptographic algorithms for
 - **PS384**: RSA PSS with SHA-384
 - **PS512**: RSA PSS with SHA-512
 - **EdDSA**: EdDSA using Ed25519 ([RFC 8037](https://datatracker.ietf.org/doc/html/rfc8037))
+- **ML-DSA-65**: ML-DSA, NIST security category 3 ([RFC 9964](https://datatracker.ietf.org/doc/html/rfc9964))
+- **ML-DSA-87**: ML-DSA, NIST security category 5 ([RFC 9964](https://datatracker.ietf.org/doc/html/rfc9964))
+
+ML-DSA is a post-quantum algorithm and has requirements of its own, see <doc:PostQuantumSignatures>.
 
 These algorithms provide flexibility in choosing the level of security and compatibility with different cryptographic standards. You can specify the algorithm to be used in the `alg` field of the JWS header when creating or verifying a JWS.
 
@@ -201,3 +205,7 @@ JSON Web Signatures (JWS) are a powerful way to ensure the integrity and authent
 - ``PS384Verifier``
 - ``PS512Signer``
 - ``PS512Verifier``
+- ``MLDSA65Signer``
+- ``MLDSA65Verifier``
+- ``MLDSA87Signer``
+- ``MLDSA87Verifier``

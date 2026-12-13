@@ -28,6 +28,14 @@ The **jose-swift** library supports various types of cryptographic keys for sign
 - Curve25519.Signing.PublicKey
 - secp256k1.Signing.PrivateKey
 - secp256k1.Signing.PublicKey
+- MLDSA65.PrivateKey
+- MLDSA65.PublicKey
+- MLDSA87.PrivateKey
+- MLDSA87.PublicKey
+
+The ML-DSA keys are available from iOS 26, macOS 26, Mac Catalyst 26, tvOS 26, watchOS 26 and visionOS 26 on Apple
+platforms. On Linux, Android, Windows and the other platforms of swift-crypto they are always available, with no
+requirement on the version of the operating system. See <doc:PostQuantumSignatures>.
 
 ### Key Agreement Keys
 
@@ -55,7 +63,7 @@ A raw `Data` key can sign with any algorithm, but it can't verify `HS256`, `HS38
 
 The **jose-swift** library introduces the `KeyRepresentable` protocol, which allows various key types to be used interchangeably in the API. The protocol ensures that any key can be represented as a `JWK` (JSON Web Key).
 
-The `KeyRepresentable` protocol is supported by several key types, including `JWK`, `RSA`, `Curve25519`, `P256`, `P384`, `P521`, and `secp256k1` keys. This allows you to use any of these types seamlessly with the **jose-swift** library.
+The `KeyRepresentable` protocol is supported by several key types, including `JWK`, `RSA`, `Curve25519`, `P256`, `P384`, `P521`, `secp256k1`, `MLDSA65` and `MLDSA87` keys. This allows you to use any of these types seamlessly with the **jose-swift** library.
 
 ## Examples
 

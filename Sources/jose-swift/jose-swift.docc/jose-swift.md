@@ -27,6 +27,7 @@ The **jose-swift** library is designed to be a flexible and powerful tool for ha
 
 - ``JWS``
 - <doc:JWSSignatures>
+- <doc:PostQuantumSignatures>
 
 ### JWE
 

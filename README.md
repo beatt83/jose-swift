@@ -150,11 +150,17 @@ Note: JWT supports X.509 validation in conformance with [RFC-7797](https://datat
 | PS384           |:white_check_mark:|
 | PS512           |:white_check_mark:|
 | EdDSA           |:white_check_mark:|
+| ML-DSA-65\*\*   |:white_check_mark:|
+| ML-DSA-87\*\*   |:white_check_mark:|
 
 
 </td></tr> </table>
 
 Note: JWS Unencoded payload as referenced in the [RFC-7797](https://datatracker.ietf.org/doc/html/rfc7797)
+
+\*\* Post-quantum signatures as defined in [RFC 9964](https://datatracker.ietf.org/doc/html/rfc9964). On Apple platforms
+they need iOS 26, macOS 26, Mac Catalyst 26, tvOS 26, watchOS 26 or visionOS 26; on Linux, Android and Windows they are
+always available. ML-DSA-44 is not supported.
 
 ### JWK
 
@@ -168,6 +174,7 @@ Note: JWS Unencoded payload as referenced in the [RFC-7797](https://datatracker.
 | RSA      |:white_check_mark:|
 | OKT      |:white_check_mark:|
 | OCK      |:white_check_mark:|
+| AKP      |:white_check_mark:|
 
 </td><td valign="top">
 
@@ -190,6 +197,9 @@ Note: JWS Unencoded payload as referenced in the [RFC-7797](https://datatracker.
 - tvOS 15.0 or later
 - watchOS 8.0 or later
 - Linux
+- ML-DSA signatures need iOS 26, macOS 26, Mac Catalyst 26, tvOS 26, watchOS 26 or visionOS 26 on Apple platforms.
+  On older versions the library still builds and runs, and signing or verifying with ML-DSA throws
+  `CryptoError.algorithmNotAvailableOnThisOSVersion`. On Linux, Android and Windows they are always available.
 - Dependencies:
     - [swift-crypto](https://github.com/apple/swift-crypto)
     - [CryptoSwift](https://github.com/krzyzanowskim/CryptoSwift)
@@ -285,6 +295,12 @@ documentation explaining the reasons, the best practices and how to use the new 
   `verify(jwsJson:keys:allNeedToVerify: true)` to require a signature from each of several signers. Until then,
   `validateAll: true` requires every signature to verify. See
   [Verifying Multiple Signatures](https://beatt83.github.io/jose-swift/documentation/jose-swift/multiplesignatures).
+- **Post-quantum signatures add cases to public enums.** `SigningAlgorithm` has `MLDSA65` and `MLDSA87`,
+  `JWK.KeyType` has `algorithmKeyPair` (`AKP`), `JWK.Error` has `missingPubComponent`, `missingAlgComponent` and
+  `pemExpandedPrivateKeyNotSupported`, and `CryptoError` has `algorithmNotAvailableOnThisOSVersion` and
+  `keyAlgorithmMismatch`. A `switch` over one of these without a `default` needs the new cases. `JWK` has two new
+  properties, `pub` and `priv`, and its initializer has two new parameters with default values. See
+  [Post-Quantum Signatures](https://beatt83.github.io/jose-swift/documentation/jose-swift/postquantumsignatures).
 
 ## Modules
 
@@ -299,6 +315,9 @@ JWK now also supports initialization from PEM-encoded key strings. This allows y
 - PKCS#1 RSA private keys ("RSA PRIVATE KEY"),
 - SubjectPublicKeyInfo formatted public keys.
 
+ML-DSA-65 and ML-DSA-87 keys in PKCS#8 and SubjectPublicKeyInfo format are read as `AKP` keys. A PKCS#8 private key
+has to contain the seed.
+
 ```swift
 let keyJWK = JWK(keyType: .rsa, algorithm: "A256GCM", keyID: rsaKeyId, e: rsaKeyExponent, n: rsaKeyModulus)
 // ---------------------
@@ -307,6 +326,9 @@ let keyJWK = key.jwkRepresentation
 // ---------------------
 let key = Curve25519.KeyAgreement.PrivateKey()
 let publicKeyJWK = key.jwkRepresentation.publicKey
+// ---------------------
+let key = try MLDSA65.PrivateKey()
+let publicKeyJWK = key.jwkRepresentation.publicKey // {"kty":"AKP","alg":"ML-DSA-65","pub":"..."}
 ```
 
 ### JWS (JSON Web Signature)
@@ -327,6 +349,32 @@ JWS is a standard for digitally signing arbitrary content, as detailed in [RFC 7
 - PS384 (RSA PSS with SHA-384)
 - PS512 (RSA PSS with SHA-512)
 - EdDSA (EdDSA using Ed25519) - [RFC 8037](https://datatracker.ietf.org/doc/html/rfc8037)
+- ML-DSA-65 (ML-DSA, NIST security category 3) - [RFC 9964](https://datatracker.ietf.org/doc/html/rfc9964)
+- ML-DSA-87 (ML-DSA, NIST security category 5) - [RFC 9964](https://datatracker.ietf.org/doc/html/rfc9964)
+
+### Post-quantum signatures (ML-DSA)
+
+ML-DSA is the signature algorithm standardized by NIST in FIPS 204 to resist attacks by quantum computers.
+[RFC 9964](https://datatracker.ietf.org/doc/html/rfc9964) defines how it is used in JWS and how its keys are written as
+JWK. The keys are the `MLDSA65` and `MLDSA87` keys of [swift-crypto](https://github.com/apple/swift-crypto).
+
+```swift
+let privateKey = try MLDSA65.PrivateKey()
+
+let jws = try JWS(
+    payload: Data("Hello, World!".utf8),
+    protectedHeader: DefaultJWSHeaderImpl(algorithm: .MLDSA65),
+    key: privateKey
+)
+
+let isValid = try JWS(jwsString: jws.compactSerialization).verify(key: privateKey.publicKey)
+```
+
+On Apple platforms `MLDSA65` and `MLDSA87` exist from iOS 26 and macOS 26, so this code goes inside an
+`if #available(iOS 26.0, macOS 26.0, *)` check when your app supports older versions. An ML-DSA-65 signature has 3309
+bytes and an ML-DSA-87 signature has 4627 bytes, so these tokens are much larger than the ones signed with ES256 or
+EdDSA. Please check our documentation for more on
+[Post-Quantum Signatures](https://beatt83.github.io/jose-swift/documentation/jose-swift/postquantumsignatures).
 
 ### Bouncy castle secp256k1 failsafe
 
@@ -649,6 +697,7 @@ Contributions to the library are welcome. Please ensure that your contributions 
 - [JSON Web Key (JWK) - RFC 7517](https://datatracker.ietf.org/doc/html/rfc7517)
 - [JSON Web Algorithms (JWA) - RFC 7518](https://datatracker.ietf.org/doc/html/rfc7518)
 - [JSON Web Token (JWT) - RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519)
+- [ML-DSA for JOSE and COSE - RFC 9964](https://datatracker.ietf.org/doc/html/rfc9964)
 
 ## Acknowledgments
 
