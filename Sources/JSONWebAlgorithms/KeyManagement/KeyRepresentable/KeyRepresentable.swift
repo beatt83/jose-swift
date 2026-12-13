@@ -98,6 +98,22 @@ extension P256K.KeyAgreement.PublicKey: KeyRepresentable {
 extension SymmetricKey: KeyRepresentable {
     public var jwk: JWK { self.jwkRepresentation }
 }
+@available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
+extension MLDSA65.PrivateKey: KeyRepresentable {
+    public var jwk: JWK { self.jwkRepresentation }
+}
+@available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
+extension MLDSA65.PublicKey: KeyRepresentable {
+    public var jwk: JWK { self.jwkRepresentation }
+}
+@available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
+extension MLDSA87.PrivateKey: KeyRepresentable {
+    public var jwk: JWK { self.jwkRepresentation }
+}
+@available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
+extension MLDSA87.PublicKey: KeyRepresentable {
+    public var jwk: JWK { self.jwkRepresentation }
+}
 
 #if canImport(Security)
 extension SecKey: KeyRepresentable {

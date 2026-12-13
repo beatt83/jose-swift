@@ -23,6 +23,7 @@ import Foundation
 /// - `ES256`, `ES384`, `ES512`: ECDSA (Elliptic Curve Digital Signature Algorithm) using P-256, P-384, and P-521 curves along with SHA-256, SHA-384, and SHA-512 hash functions, respectively.
 /// - `ES256K`: ECDSA using the secp256k1 curve and SHA-256 hash function.
 /// - `PS256`, `PS384`, `PS512`: RSASSA-PSS (RSA Probabilistic Signature Scheme) using SHA-256, SHA-384, and SHA-512 hash functions, respectively, and MGF1 (Mask Generation Function 1).
+/// - `MLDSA65`, `MLDSA87`: ML-DSA, the post-quantum signature algorithm of FIPS 204, with the parameter sets 65 and 87 as registered by [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html).
 /// - `none`: Represents the absence of a digital signature or MAC.
 /// - `invalid`: A placeholder for an invalid or unsupported algorithm, useful for error handling or invalid state representation.
 public enum SigningAlgorithm: String, Codable, Sendable {
@@ -68,6 +69,18 @@ public enum SigningAlgorithm: String, Codable, Sendable {
     /// EdDSA using Ed25519
     case EdDSA = "EdDSA"
     
+    /// ML-DSA with the parameter set 65, [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html).
+    ///
+    /// On Apple platforms it requires iOS 26, macOS 26, watchOS 26, tvOS 26 or visionOS 26,
+    /// signing and verifying throw ``CryptoError/algorithmNotAvailableOnThisOSVersion(alg:)`` on older versions.
+    case MLDSA65 = "ML-DSA-65"
+    
+    /// ML-DSA with the parameter set 87, [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html).
+    ///
+    /// On Apple platforms it requires iOS 26, macOS 26, watchOS 26, tvOS 26 or visionOS 26,
+    /// signing and verifying throw ``CryptoError/algorithmNotAvailableOnThisOSVersion(alg:)`` on older versions.
+    case MLDSA87 = "ML-DSA-87"
+    
     /// No digital signature or MAC performed
     case none = "none"
     
@@ -104,6 +117,10 @@ public enum SigningAlgorithm: String, Codable, Sendable {
             return PS512Signer()
         case .EdDSA:
             return EdDSASigner()
+        case .MLDSA65:
+            return MLDSA65Signer()
+        case .MLDSA87:
+            return MLDSA87Signer()
         case .none:
             return nil
         case .invalid:
@@ -141,6 +158,10 @@ public enum SigningAlgorithm: String, Codable, Sendable {
             return PS512Verifier()
         case .EdDSA:
             return EdDSAVerifier()
+        case .MLDSA65:
+            return MLDSA65Verifier()
+        case .MLDSA87:
+            return MLDSA87Verifier()
         case .none:
             return nil
         case .invalid:

@@ -85,6 +85,18 @@ public enum CryptoError: LocalizedError {
     case cannotGenerateKeyForTypeAndCurve(type: String, curve: String?)
     
     case keyFormatNotSupported(format: String, supportedFormats: [String])
+
+    /// Error indicating that the algorithm exists in this library but the operating system version running it does not provide it.
+    /// ML-DSA needs iOS 26, macOS 26, watchOS 26, tvOS 26 or visionOS 26 on Apple platforms.
+    /// - Parameter alg: The algorithm that is not available.
+    case algorithmNotAvailableOnThisOSVersion(alg: String)
+
+    /// Error indicating that the key is for a different algorithm than the one it is being used with.
+    /// An AKP key names its algorithm in `alg` and can only be used with that one.
+    /// - Parameters:
+    ///   - expected: The algorithm being used.
+    ///   - found: The algorithm the key names in `alg`, if any.
+    case keyAlgorithmMismatch(expected: String, found: String?)
 #if canImport(CommonCrypto)
     case commonCryptoError(status: CCStatus)
 #endif

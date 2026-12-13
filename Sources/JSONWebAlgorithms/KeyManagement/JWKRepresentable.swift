@@ -32,6 +32,7 @@ public extension JWKRepresentable where Self == JWK {
     var publicKey: JWK {
         var copy = self
         copy.d = nil
+        copy.priv = nil
         return copy
     }
 }
@@ -354,6 +355,56 @@ extension CryptoSwift.RSA: JWKRepresentable {
             q: primes?.q.serialize(),
             n: n.serialize(),
             d: d?.serialize()
+        )
+    }
+}
+
+@available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
+extension MLDSA65.PrivateKey: JWKRepresentable {
+    /// Returns the JWK representation of a `MLDSA65.PrivateKey` instance, an AKP key with the seed in `priv`.
+    public var jwkRepresentation: JWK {
+        JWK(
+            keyType: .algorithmKeyPair,
+            algorithm: SigningAlgorithm.MLDSA65.rawValue,
+            pub: publicKey.rawRepresentation,
+            priv: seedRepresentation
+        )
+    }
+}
+
+@available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
+extension MLDSA65.PublicKey: JWKRepresentable {
+    /// Returns the JWK representation of a `MLDSA65.PublicKey` instance, an AKP key.
+    public var jwkRepresentation: JWK {
+        JWK(
+            keyType: .algorithmKeyPair,
+            algorithm: SigningAlgorithm.MLDSA65.rawValue,
+            pub: rawRepresentation
+        )
+    }
+}
+
+@available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
+extension MLDSA87.PrivateKey: JWKRepresentable {
+    /// Returns the JWK representation of a `MLDSA87.PrivateKey` instance, an AKP key with the seed in `priv`.
+    public var jwkRepresentation: JWK {
+        JWK(
+            keyType: .algorithmKeyPair,
+            algorithm: SigningAlgorithm.MLDSA87.rawValue,
+            pub: publicKey.rawRepresentation,
+            priv: seedRepresentation
+        )
+    }
+}
+
+@available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
+extension MLDSA87.PublicKey: JWKRepresentable {
+    /// Returns the JWK representation of a `MLDSA87.PublicKey` instance, an AKP key.
+    public var jwkRepresentation: JWK {
+        JWK(
+            keyType: .algorithmKeyPair,
+            algorithm: SigningAlgorithm.MLDSA87.rawValue,
+            pub: rawRepresentation
         )
     }
 }
