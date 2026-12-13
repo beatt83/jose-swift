@@ -426,7 +426,9 @@ func prepareJWK<Key>(header: Data?, key: Key, isPrivate: Bool = false) throws ->
         case .EdDSA:
             return try DataKey(type: .curve25519, isPrivate: isPrivate, isKeyAgreement: false, key: value).jwk
         case .MLDSA65, .MLDSA87:
-            throw JWS.JWSError.unsupportedAlgorithm(keyType: nil, algorithm: algStr, curve: nil)
+            return isPrivate
+                ? JWK(keyType: .algorithmKeyPair, algorithm: algStr, priv: value)
+                : JWK(keyType: .algorithmKeyPair, algorithm: algStr, pub: value)
         case .invalid, .none:
             throw JWS.JWSError.unsupportedAlgorithm(keyType: nil, algorithm: algStr, curve: nil)
         }

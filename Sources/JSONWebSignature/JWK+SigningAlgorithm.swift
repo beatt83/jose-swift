@@ -76,7 +76,14 @@ extension JWK {
                 throw JWS.JWSError.unsupportedAlgorithm(keyType: keyType.rawValue, algorithm: algorithm, curve: curve?.rawValue)
             }
         case .algorithmKeyPair:
-            throw JWS.JWSError.unsupportedAlgorithm(keyType: keyType.rawValue, algorithm: algorithm)
+            switch algorithm {
+            case SigningAlgorithm.MLDSA65.rawValue:
+                return SigningAlgorithm.MLDSA65
+            case SigningAlgorithm.MLDSA87.rawValue:
+                return SigningAlgorithm.MLDSA87
+            default:
+                throw JWS.JWSError.unsupportedAlgorithm(keyType: keyType.rawValue, algorithm: algorithm)
+            }
         }
     }
 }
