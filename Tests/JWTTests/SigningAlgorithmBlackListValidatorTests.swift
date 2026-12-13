@@ -88,4 +88,73 @@ final class SigningAlgorithmBlackListValidatorTests: XCTestCase {
 
         XCTAssertNoThrow(try SigningAlgorithmBlackListValidator(blackList: [.none], algorithmRequired: false).isValid(jwt.jwtString))
     }
+
+    // MARK: Already parsed JWT
+
+    private func signedJWT(algorithm: SigningAlgorithm?) throws -> JWT {
+        let header = DefaultJWSHeaderImpl(algorithm: algorithm, type: "JWT")
+        let payload = try #"{"test":"value"}"#.tryToData()
+        return try JWT(payload: payload, format: .jws(.init(protectedHeader: header, data: payload, signature: Data())))
+    }
+
+    func testParsedJWTWithBlackListedAlgorithmFailsValidation() throws {
+        let jwt = try signedJWT(algorithm: .ES256)
+
+        XCTAssertThrowsError(try SigningAlgorithmBlackListValidator(blackList: [.none, .ES256]).isValid(jwt)) { error in
+            guard case JWT.JWTError.algorithmIsBlackListed(algorithm: .ES256) = error else {
+                return XCTFail("Unexpected error \(error)")
+            }
+        }
+    }
+
+    func testParsedJWTWithAllowedAlgorithmValidationSuccess() throws {
+        let jwt = try signedJWT(algorithm: .ES256)
+
+        XCTAssertNoThrow(try SigningAlgorithmBlackListValidator(blackList: [.none]).isValid(jwt))
+    }
+
+    func testParsedJWTWithMissingAlgorithmFailsValidation() throws {
+        let jwt = try signedJWT(algorithm: nil)
+
+        XCTAssertThrowsError(try SigningAlgorithmBlackListValidator(blackList: [.none]).isValid(jwt)) { error in
+            guard case JWT.JWTError.algorithmIsRequired = error else {
+                return XCTFail("Unexpected error \(error)")
+            }
+        }
+    }
+
+    func testParsedJWTWithMissingAlgorithmNotRequiredValidationSuccess() throws {
+        let jwt = try signedJWT(algorithm: nil)
+
+        XCTAssertNoThrow(try SigningAlgorithmBlackListValidator(blackList: [.none], algorithmRequired: false).isValid(jwt))
+    }
+
+    func testParsedEncryptedJWTIsIgnored() throws {
+        let payload = try #"{"test":"value"}"#.tryToData()
+        let jwe = try JWE(
+            payload: payload,
+            keyManagementAlg: .ecdhESA256KW,
+            encryptionAlgorithm: .a256GCM,
+            recipientKey: JWK.testingES256Pair
+        )
+        let jwt = JWT(payload: payload, format: .jwe(jwe))
+        let validator = SigningAlgorithmBlackListValidator(blackList: [.none, .ES256, .HS256, .RS256])
+
+        XCTAssertNoThrow(try validator.isValid(jwt))
+        XCTAssertNoThrow(try validator.isValid(jwt.jwtString))
+    }
+
+    func testStringAndParsedJWTGiveTheSameVerdict() throws {
+        let validator = SigningAlgorithmBlackListValidator(blackList: [.none, .HS256])
+        for algorithm in [SigningAlgorithm.none, .HS256, .ES256, .RS256, nil] {
+            let jwt = try signedJWT(algorithm: algorithm)
+            let fromString = Result { try validator.isValid(jwt.jwtString) }
+            let fromParsed = Result { try validator.isValid(jwt) }
+            XCTAssertEqual(
+                String(describing: fromString),
+                String(describing: fromParsed),
+                "algorithm \(String(describing: algorithm))"
+            )
+        }
+    }
 }
