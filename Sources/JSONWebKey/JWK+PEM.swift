@@ -450,6 +450,14 @@ public extension JWK {
     ///   - "EC PRIVATE KEY" for SEC1 EC private keys.
     ///   - "RSA PRIVATE KEY" for PKCS#1 RSA private keys.
     ///
+    /// ML-DSA-65 and ML-DSA-87 keys ([RFC 9881](https://www.rfc-editor.org/rfc/rfc9881.html)) become AKP keys
+    /// with `alg` set to the parameter set.
+    /// - A private key has to carry the 32 byte seed, alone or next to the expanded key. A private key with
+    ///   only the expanded key throws ``JWK/Error/pemExpandedPrivateKeyNotSupported``, the seed that
+    ///   [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html) requires in `priv` cannot be recovered from it.
+    /// - The `pub` of a private key is derived from the seed. On Apple platforms older than iOS 26, macOS 26,
+    ///   watchOS 26, tvOS 26 and visionOS 26 there is no ML-DSA to derive it with and `pub` is left out.
+    ///
     /// During initialization, the PEM is parsed and the corresponding ASN.1 structure is decoded.
     ///
     /// - Parameter pem: The PEM-encoded key string.
@@ -577,6 +585,14 @@ public extension JWK {
                     qi: Data(rsaPrivateKey.coefficient),
                     d: Data(rsaPrivateKey.privateExponent)
                 )
+            } else if let parameterSet = MLDSAPEMParameterSet(oid: pkcs8.privateKeyAlgorithm.algorithm) {
+                let seed = try parameterSet.seed(privateKey: pkcs8.privateKey)
+                self.init(
+                    keyType: .algorithmKeyPair,
+                    algorithm: parameterSet.rawValue,
+                    pub: try parameterSet.publicKey(seed: seed),
+                    priv: seed
+                )
             } else {
                 throw JWK.Error.pemDecodingError
             }
@@ -619,6 +635,16 @@ public extension JWK {
                     e: Data(rsaPublicKey.exponent),
                     n: Data(rsaPublicKey.modulus)
                 )
+            } else if let parameterSet = MLDSAPEMParameterSet(oid: spki.algorithm.algorithm) {
+                let publicKey = Data(spki.subjectPublicKey.bytes)
+                guard publicKey.count == parameterSet.publicKeySize else {
+                    throw JWK.Error.pemDecodingError
+                }
+                self.init(
+                    keyType: .algorithmKeyPair,
+                    algorithm: parameterSet.rawValue,
+                    pub: publicKey
+                )
             } else {
                 throw JWK.Error.pemDecodingError
             }
@@ -641,6 +667,65 @@ public extension JWK {
             return .secp256k1
         default:
             return nil
+        }
+    }
+}
+
+private enum MLDSAPEMParameterSet: String {
+    case mldsa65 = "ML-DSA-65"
+    case mldsa87 = "ML-DSA-87"
+
+    init?(oid: ASN1ObjectIdentifier) {
+        switch oid {
+        case ASN1ObjectIdentifier("2.16.840.1.101.3.4.3.18"):
+            self = .mldsa65
+        case ASN1ObjectIdentifier("2.16.840.1.101.3.4.3.19"):
+            self = .mldsa87
+        default:
+            return nil
+        }
+    }
+
+    var publicKeySize: Int {
+        switch self {
+        case .mldsa65: return 1952
+        case .mldsa87: return 2592
+        }
+    }
+
+    func seed(privateKey: ASN1OctetString) throws -> Data {
+        let seedOnly = ASN1Identifier(tagWithNumber: 0, tagClass: .contextSpecific)
+        let node = try DER.parse(privateKey.bytes)
+        let seed: Data
+        switch node.identifier {
+        case seedOnly:
+            seed = Data(try ASN1OctetString(derEncoded: node, withIdentifier: seedOnly).bytes)
+        case .sequence:
+            seed = try DER.sequence(node, identifier: .sequence) { nodes in
+                let seed = try ASN1OctetString(derEncoded: &nodes)
+                _ = try ASN1OctetString(derEncoded: &nodes)
+                return Data(seed.bytes)
+            }
+        case .octetString:
+            throw JWK.Error.pemExpandedPrivateKeyNotSupported
+        default:
+            throw JWK.Error.pemDecodingError
+        }
+        guard seed.count == 32 else {
+            throw JWK.Error.pemDecodingError
+        }
+        return seed
+    }
+
+    func publicKey(seed: Data) throws -> Data? {
+        guard #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *) else {
+            return nil
+        }
+        switch self {
+        case .mldsa65:
+            return try MLDSA65.PrivateKey(seedRepresentation: seed, publicKey: nil).publicKey.rawRepresentation
+        case .mldsa87:
+            return try MLDSA87.PrivateKey(seedRepresentation: seed, publicKey: nil).publicKey.rawRepresentation
         }
     }
 }

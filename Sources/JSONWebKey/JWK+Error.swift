@@ -49,5 +49,9 @@ public extension JWK {
 
         /// The "alg" parameter is missing from a key that requires it, such as an AKP key.
         case missingAlgComponent
+
+        /// The PEM holds an ML-DSA private key with only the expanded key and no seed.
+        /// The "priv" parameter of an ML-DSA AKP key is the seed, which cannot be recovered from the expanded key.
+        case pemExpandedPrivateKeyNotSupported
     }
 }
