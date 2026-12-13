@@ -18,6 +18,45 @@ public enum Base64URL {
     /// - Throws: `Base64URLError.invalidBase64` if the input string is not a valid Base64URL-encoded string.
     ///           `Base64URLError.unableToCreateDataFromBase64String` if the input string cannot be converted to a Data object.
     public static func decode(_ value: String) throws -> Data {
+        // One pass over the bytes: swap the two URL-safe characters for their standard Base64
+        // counterparts and check that nothing outside the two alphabets is present.
+        var bytes = Array(value.utf8)
+        for index in bytes.indices {
+            switch bytes[index] {
+            case UInt8(ascii: "-"):
+                bytes[index] = UInt8(ascii: "+")
+            case UInt8(ascii: "_"):
+                bytes[index] = UInt8(ascii: "/")
+            case UInt8(ascii: "A")...UInt8(ascii: "Z"),
+                 UInt8(ascii: "a")...UInt8(ascii: "z"),
+                 UInt8(ascii: "0")...UInt8(ascii: "9"),
+                 UInt8(ascii: "+"), UInt8(ascii: "/"), UInt8(ascii: "="):
+                break
+            default:
+                // Anything else is refused. The string-based route reports it, so the error and
+                // the text it carries stay exactly what they have always been.
+                return try decodeReplacingOccurrences(value)
+            }
+        }
+
+        // Properly pad the string.
+        switch bytes.count % 4 {
+        case 0: break
+        case 2: bytes.append(contentsOf: [UInt8(ascii: "="), UInt8(ascii: "=")])
+        case 3: bytes.append(UInt8(ascii: "="))
+        default: throw Base64URL.Error.invalidBase64
+        }
+
+        guard let data = Data(base64Encoded: Data(bytes)) else {
+            throw Base64URL.Error.unableToCreateDataFromBase64String(String(decoding: bytes, as: UTF8.self))
+        }
+
+        return data
+    }
+
+    /// The original, string-based decoding. Kept for input that holds characters outside the Base64
+    /// alphabets, which is always refused, so that the error thrown for it does not change.
+    private static func decodeReplacingOccurrences(_ value: String) throws -> Data {
         var base64 = value
         base64 = base64.replacingOccurrences(of: "-", with: "+")
         base64 = base64.replacingOccurrences(of: "_", with: "/")
@@ -41,10 +80,24 @@ public enum Base64URL {
     ///
     /// - Parameter value: The Data object to be encoded.
     public static func encode(_ value: Data) -> String {
-        value.base64EncodedString()
-            .replacingOccurrences(of: "=", with: "")
-            .replacingOccurrences(of: "+", with: "-")
-            .replacingOccurrences(of: "/", with: "_")
+        // One pass over the standard Base64 bytes: swap the two characters that differ in the
+        // URL-safe alphabet, and stop before the padding, which only ever comes at the end.
+        var bytes = [UInt8](value.base64EncodedData())
+        var end = bytes.count
+        while end > 0, bytes[end - 1] == UInt8(ascii: "=") {
+            end -= 1
+        }
+        for index in 0 ..< end {
+            switch bytes[index] {
+            case UInt8(ascii: "+"):
+                bytes[index] = UInt8(ascii: "-")
+            case UInt8(ascii: "/"):
+                bytes[index] = UInt8(ascii: "_")
+            default:
+                break
+            }
+        }
+        return String(decoding: bytes[..<end], as: UTF8.self)
     }
 }
 
