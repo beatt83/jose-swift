@@ -56,5 +56,36 @@ final class RSAGeneratedKeyTests: XCTestCase {
         let other = try generateKey()
         XCTAssertThrowsError(try makeRSAKey(n: XCTUnwrap(other.n), e: XCTUnwrap(key.e), d: key.d, p: key.p, q: key.q))
     }
+
+    // CryptoSwift writes some private key integers with a leading zero that DER does not allow.
+    func testNonMinimalDERIntegersAreShortened() throws {
+        let nonMinimal: [UInt8] = [
+            0x30, 0x10,
+            0x02, 0x01, 0x00,
+            0x02, 0x02, 0x00, 0x80,
+            0x02, 0x02, 0x00, 0x4D,
+            0x02, 0x03, 0x00, 0x00, 0x01
+        ]
+        let minimal: [UInt8] = [
+            0x30, 0x0D,
+            0x02, 0x01, 0x00,
+            0x02, 0x02, 0x00, 0x80,
+            0x02, 0x01, 0x4D,
+            0x02, 0x01, 0x01
+        ]
+
+        XCTAssertEqual([UInt8](try RSAKeyDER.minimalIntegers(in: Data(nonMinimal))), minimal)
+        XCTAssertEqual([UInt8](try RSAKeyDER.minimalIntegers(in: Data(minimal))), minimal)
+        XCTAssertThrowsError(try RSAKeyDER.minimalIntegers(in: Data(nonMinimal.dropLast())))
+    }
+
+    func testManyGeneratedKeysAreAcceptedBySwiftCrypto() throws {
+        for _ in 0..<40 {
+            let key = try generateKey()
+            let rsaKey = try makeRSAKey(n: XCTUnwrap(key.n), e: XCTUnwrap(key.e), d: key.d, p: key.p, q: key.q)
+            let der = try RSAKeyDER.externalRepresentation(of: rsaKey)
+            XCTAssertNoThrow(try _RSA.Signing.PrivateKey(derRepresentation: der))
+        }
+    }
 }
 #endif
