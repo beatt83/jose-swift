@@ -88,11 +88,13 @@ public enum CryptoError: LocalizedError {
 
     /// Error indicating that the algorithm exists in this library but the operating system version running it does not provide it.
     /// ML-DSA needs iOS 26, macOS 26, watchOS 26, tvOS 26 or visionOS 26 on Apple platforms.
+    /// HPKE needs iOS 17, macOS 14, watchOS 10, tvOS 17 or visionOS 1 on Apple platforms.
     /// - Parameter alg: The algorithm that is not available.
     case algorithmNotAvailableOnThisOSVersion(alg: String)
 
     /// Error indicating that the key is for a different algorithm than the one it is being used with.
     /// An AKP key names its algorithm in `alg` and can only be used with that one.
+    /// A key used with HPKE that names an algorithm in `alg` can only be used with that one.
     /// - Parameters:
     ///   - expected: The algorithm being used.
     ///   - found: The algorithm the key names in `alg`, if any.
