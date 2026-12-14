@@ -477,6 +477,74 @@ let benchmarks: @Sendable () -> Void = {
         }
     }
 
+    // MARK: HPKE
+
+    // HPKE-0 (P-256) and HPKE-3 (X25519) Integrated Encryption, and HPKE-0-KE wrapping an A128GCM
+    // content key, with JWKs and with CryptoKit keys built outside the timed loop.
+    let hpkeP256Private = nativeAgreementPrivate.jwkRepresentation
+    let hpkeP256Public = nativeAgreementPublic.jwkRepresentation
+    let nativeX25519 = try! Curve25519.KeyAgreement.PrivateKey(rawRepresentation: Data(repeating: 0x2B, count: 32))
+    let hpkeX25519Private = nativeX25519.jwkRepresentation
+    let hpkeX25519Public = nativeX25519.publicKey.jwkRepresentation
+    let encryptedHPKE0 = try! JWE(payload: plaintext, keyManagementAlg: .hpke0, recipientKey: hpkeP256Public).compactSerialization
+    let encryptedHPKE3 = try! JWE(payload: plaintext, keyManagementAlg: .hpke3, recipientKey: hpkeX25519Public).compactSerialization
+    let encryptedHPKE0KE = try! JWE(
+        payload: plaintext,
+        keyManagementAlg: .hpke0KE,
+        encryptionAlgorithm: .a128GCM,
+        recipientKey: hpkeP256Public
+    ).compactSerialization
+    Benchmark("joseswift-jwe-encrypt-HPKE0") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE(payload: plaintext, keyManagementAlg: .hpke0, recipientKey: hpkeP256Public).compactSerialization)
+        }
+    }
+    Benchmark("joseswift-jwe-decrypt-HPKE0") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE.decrypt(compactString: encryptedHPKE0, recipientKey: hpkeP256Private))
+        }
+    }
+    Benchmark("joseswift-jwe-encrypt-HPKE0-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE(payload: plaintext, keyManagementAlg: .hpke0, recipientKey: nativeAgreementPublic).compactSerialization)
+        }
+    }
+    Benchmark("joseswift-jwe-decrypt-HPKE0-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE.decrypt(compactString: encryptedHPKE0, recipientKey: nativeAgreementPrivate))
+        }
+    }
+    Benchmark("joseswift-jwe-encrypt-HPKE3") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE(payload: plaintext, keyManagementAlg: .hpke3, recipientKey: hpkeX25519Public).compactSerialization)
+        }
+    }
+    Benchmark("joseswift-jwe-decrypt-HPKE3") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE.decrypt(compactString: encryptedHPKE3, recipientKey: hpkeX25519Private))
+        }
+    }
+    Benchmark("joseswift-jwe-decrypt-HPKE3-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE.decrypt(compactString: encryptedHPKE3, recipientKey: nativeX25519))
+        }
+    }
+    Benchmark("joseswift-jwe-encrypt-HPKE0KE-A128GCM") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE(
+                payload: plaintext,
+                keyManagementAlg: .hpke0KE,
+                encryptionAlgorithm: .a128GCM,
+                recipientKey: hpkeP256Public
+            ).compactSerialization)
+        }
+    }
+    Benchmark("joseswift-jwe-decrypt-HPKE0KE-A128GCM") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE.decrypt(compactString: encryptedHPKE0KE, recipientKey: hpkeP256Private))
+        }
+    }
+
     // MARK: EdDSA and ML-DSA
 
     // EdDSA with a fixed Ed25519 key, as a JWK and as a CryptoKit key built outside the timed loop.
