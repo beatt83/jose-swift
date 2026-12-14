@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import Crypto
 @preconcurrency import CryptoSwift
 import Foundation
 import JSONWebKey
@@ -32,9 +33,12 @@ public struct RS512Verifier: Verifier {
     /// - Throws: An error if the public key is not valid or if the verification process fails.
     /// - Returns: A boolean value indicating whether the signature is valid.
     public func verify(data: Data, signature: Data, key: JWK?) throws -> Bool {
-        guard let n = key?.n, let e = key?.e else { throw CryptoError.notValidPrivateKey }
-        let publicKey = try makeRSAKey(n: n, e: e, d: key?.d, p: key?.p, q: key?.q)
-        
-        return try publicKey.verify(signature: signature.bytes, for: data.bytes, variant: .message_pkcs1v15_SHA512)
+        try verifyRSAPKCS1(
+            data: data,
+            signature: signature,
+            key: key,
+            hash: SHA512.self,
+            variant: .message_pkcs1v15_SHA512
+        )
     }
 }

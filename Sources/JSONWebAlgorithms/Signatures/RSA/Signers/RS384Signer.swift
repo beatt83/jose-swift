@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import Crypto
 @preconcurrency import CryptoSwift
 import Foundation
 import JSONWebKey
@@ -31,9 +32,6 @@ public struct RS384Signer: Signer {
     /// - Throws: An error if the private key is not valid or if the signing process fails.
     /// - Returns: The signature as a `Data` object.
     public func sign(data: Data, key: JWK) throws -> Data {
-        guard let n = key.n, let e = key.e else { throw CryptoError.notValidPrivateKey }
-        let privateKey = try makeRSAKey(n: n, e: e, d: key.d, p: key.p, q: key.q)
-        
-        return try Data(privateKey.sign(data.bytes, variant: .message_pkcs1v15_SHA384))
+        try signRSAPKCS1(data: data, key: key, hash: SHA384.self, variant: .message_pkcs1v15_SHA384)
     }
 }
