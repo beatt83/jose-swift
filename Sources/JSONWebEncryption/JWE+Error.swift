@@ -53,6 +53,10 @@ extension JWE {
         /// Error indicating that the Content Encryption Key (CEK) is missing.
         case missingCek
 
+        /// Error indicating that direct encryption (`dir`) was given both a Content Encryption Key (CEK)
+        /// and a recipient key, and the two differ.
+        case cekDoesNotMatchRecipientKey
+
         /// Error indicating that the Key Encryption Key (KEK) is missing.
         case missingKek
 
