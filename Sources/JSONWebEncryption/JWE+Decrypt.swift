@@ -73,6 +73,12 @@ extension JWE {
             throw JWEError.missingKeyAlgorithm
         }
         
+        let senderKey = try senderKey.map { try prepareJWK(key: $0) }
+        let recipientKey = try recipientKey.map { try prepareJWK(key: $0) }
+        defer {
+            senderKey?.releaseNativeKey()
+            recipientKey?.releaseNativeKey()
+        }
         return try JWE
             .encryptionModuleContainer
             .encryptionModule
@@ -84,8 +90,8 @@ extension JWE {
                 initializationVector: initializationVector,
                 authenticationTag: authenticationTag,
                 additionalAuthenticationData: additionalAuthenticatedData,
-                senderKey: senderKey.map { try prepareJWK(key: $0) },
-                recipientKey: recipientKey.map { try prepareJWK(key: $0) },
+                senderKey: senderKey,
+                recipientKey: recipientKey,
                 password: password,
                 hpkeParameters: hpkeParameters
             )
@@ -193,6 +199,12 @@ extension JWE {
             aad: jweJson.addtionalAuthenticatedData
         )
         
+        let senderKey = try senderKey.map { try prepareJWK(key: $0) }
+        let recipientKey = try recipientKey.map { try prepareJWK(key: $0) }
+        defer {
+            senderKey?.releaseNativeKey()
+            recipientKey?.releaseNativeKey()
+        }
         return try encryptionModuleContainer.encryptionModule.multiDecryptor.decrypt(
             encodedProtectedHeader: jweJson.protectedData,
             encodedUnprotectedHeaderData: jweJson.sharedProtectedData,
@@ -200,8 +212,8 @@ extension JWE {
             recipients: jweJson.recipients.map { ($0.header, $0.encryptedKey)},
             initializationVector: jweJson.initializationVector,
             authenticationTag: jweJson.authenticationTag,
-            senderKey: senderKey.map { try prepareJWK(key: $0) },
-            recipientKey: recipientKey.map { try prepareJWK(key: $0) },
+            senderKey: senderKey,
+            recipientKey: recipientKey,
             additionalAuthenticationData: aad,
             tryAllRecipients: tryAllRecipients, 
             password: password,

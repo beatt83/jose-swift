@@ -42,11 +42,11 @@ enum RSAPSS {
 
     static func verify<Hash: HashFunction>(data: Data, signature: Data, key: JWK?, hash: Hash.Type) throws -> Bool {
         guard let key, let n = key.n, let e = key.e else { throw CryptoError.notValidPrivateKey }
-        let publicKey = try makeRSAKey(n: n, e: e, d: key.d, p: key.p, q: key.q)
         let verificationKey: _RSA.Signing.PublicKey
-        if let directKey = SwiftCryptoRSAKey.signingPublicKey(key) {
+        if let directKey = try SwiftCryptoRSAKey.signingPublicKey(key) {
             verificationKey = directKey
         } else {
+            let publicKey = try makeRSAKey(n: n, e: e, d: key.d, p: key.p, q: key.q)
             let derEncodedRSAPublicKey = try publicKey.publicKeyExternalRepresentation()
             guard let derKey = try? _RSA.Signing.PublicKey(derRepresentation: derEncodedRSAPublicKey) else {
                 throw CryptoError.securityLayerError(internalStatus: nil, internalError: nil)

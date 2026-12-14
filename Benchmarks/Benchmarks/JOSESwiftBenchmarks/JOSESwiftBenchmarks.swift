@@ -3,12 +3,13 @@
 // Copyright (c) 2023 Amir Abbas Mousavian, MIT License. The payload, static keys and
 // benchmark names are kept identical so results can be set beside the figures
 // published there. Additions of this repository: the `-nativeKey` rows pass an already-built
-// CryptoKit key instead of a `JWK`; `sign-ES384` and `sign-ES512` cover the other NIST curves;
+// CryptoKit or swift-crypto key instead of a `JWK`; `sign-ES384` and `sign-ES512` cover the other NIST curves;
 // `validate-algorithm`, `parse-jws-compact` and the `base64url-*` rows isolate single steps of
 // signing and verification.
 
 import Benchmark
 import Crypto
+import _CryptoExtras
 import Foundation
 import JSONWebEncryption
 import JSONWebKey
@@ -165,6 +166,26 @@ let benchmarks: @Sendable () -> Void = {
         }
     }
 
+    // The same RSA key, built once as a swift-crypto key and passed in place of the JWK.
+    let nativeRSAPrivate = try! _RSA.Signing.PrivateKey(
+        n: rsaKey.n!, e: rsaKey.e!, d: rsaKey.d!, p: rsaKey.p!, q: rsaKey.q!
+    )
+    let nativeRSAPublic = UncheckedBox(nativeRSAPrivate.publicKey)
+    Benchmark("joseswift-sign-RS256-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWT.signed(
+                payload: payload,
+                protectedHeader: DefaultJWSHeaderImpl(algorithm: .RS256),
+                key: nativeRSAPrivate
+            ).jwtString)
+        }
+    }
+    Benchmark("joseswift-verify-RS256-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try await blackHole(JWT.verify(jwtString: signedRS256, senderKey: nativeRSAPublic.value).payload)
+        }
+    }
+
     // PS256 — the same RSA-2048 key with PSS padding.
     let signedPS256 = try! JWT.signed(
         payload: payload,
@@ -184,6 +205,21 @@ let benchmarks: @Sendable () -> Void = {
     Benchmark("joseswift-verify-PS256") { b in
         for _ in b.scaledIterations {
             try await blackHole(JWT.verify(jwtString: signedPS256, senderKey: rsaVerifyKey.value).payload)
+        }
+    }
+
+    Benchmark("joseswift-sign-PS256-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWT.signed(
+                payload: payload,
+                protectedHeader: DefaultJWSHeaderImpl(algorithm: .PS256),
+                key: nativeRSAPrivate
+            ).jwtString)
+        }
+    }
+    Benchmark("joseswift-verify-PS256-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try await blackHole(JWT.verify(jwtString: signedPS256, senderKey: nativeRSAPublic.value).payload)
         }
     }
 
@@ -294,6 +330,47 @@ let benchmarks: @Sendable () -> Void = {
     Benchmark("joseswift-jwe-decrypt-RSAOAEP-A256GCM") { b in
         for _ in b.scaledIterations {
             try blackHole(JWE.decrypt(compactString: encryptedRSA, recipientKey: rsaKey))
+        }
+    }
+
+    // The same keys built once as native keys and passed in place of the JWKs.
+    let nativeAgreementPrivate = try! P256.KeyAgreement.PrivateKey(
+        rawRepresentation: nativePrivate.rawRepresentation
+    )
+    let nativeAgreementPublic = nativeAgreementPrivate.publicKey
+    Benchmark("joseswift-jwe-encrypt-ECDHES-A256GCM-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE(
+                payload: plaintext,
+                keyManagementAlg: .ecdhES,
+                encryptionAlgorithm: .a256GCM,
+                recipientKey: nativeAgreementPublic
+            ).compactSerialization)
+        }
+    }
+    Benchmark("joseswift-jwe-decrypt-ECDHES-A256GCM-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE.decrypt(compactString: encryptedECDH, recipientKey: nativeAgreementPrivate))
+        }
+    }
+
+    let nativeRSADecryptionKey = try! _RSA.Encryption.PrivateKey(
+        n: rsaKey.n!, e: rsaKey.e!, d: rsaKey.d!, p: rsaKey.p!, q: rsaKey.q!
+    )
+    let nativeRSAEncryptionKey = nativeRSADecryptionKey.publicKey
+    Benchmark("joseswift-jwe-encrypt-RSAOAEP-A256GCM-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE(
+                payload: plaintext,
+                keyManagementAlg: .rsaOAEP256,
+                encryptionAlgorithm: .a256GCM,
+                recipientKey: nativeRSAEncryptionKey
+            ).compactSerialization)
+        }
+    }
+    Benchmark("joseswift-jwe-decrypt-RSAOAEP-A256GCM-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE.decrypt(compactString: encryptedRSA, recipientKey: nativeRSADecryptionKey))
         }
     }
 }

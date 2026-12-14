@@ -43,15 +43,15 @@ enum RSAPKCS1 {
         variant: RSA.SignatureVariant
     ) throws -> Bool {
         guard let key, let n = key.n, let e = key.e else { throw CryptoError.notValidPrivateKey }
-        let cryptoSwiftKey = try makeRSAKey(n: n, e: e, d: key.d, p: key.p, q: key.q)
-        if let publicKey = SwiftCryptoRSAKey.signingPublicKey(key) {
-            guard signature.count == cryptoSwiftKey.keySizeBytes else { throw RSA.Error.invalidSignatureLength }
+        if let publicKey = try SwiftCryptoRSAKey.signingPublicKey(key) {
+            guard signature.count == (publicKey.keySizeInBits + 7) / 8 else { throw RSA.Error.invalidSignatureLength }
             return publicKey.isValidSignature(
                 _RSA.Signing.RSASignature(rawRepresentation: signature),
                 for: Hash.hash(data: data),
                 padding: .insecurePKCS1v1_5
             )
         }
+        let cryptoSwiftKey = try makeRSAKey(n: n, e: e, d: key.d, p: key.p, q: key.q)
         return try cryptoSwiftKey.verify(signature: signature.bytes, for: data.bytes, variant: variant)
     }
 }

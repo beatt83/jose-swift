@@ -30,6 +30,7 @@ let package = Package(
             dependencies: [
                 .product(name: "jose-swift", package: joseSwiftPackage),
                 .product(name: "Crypto", package: "swift-crypto"),
+                .product(name: "_CryptoExtras", package: "swift-crypto"),
                 .product(name: "Benchmark", package: "benchmark"),
             ],
             path: "Benchmarks/JOSESwiftBenchmarks",
