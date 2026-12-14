@@ -70,7 +70,11 @@ extension JWS {
                 curve: protectedHeader.jwk?.curve?.rawValue
             )
         }
-        let signingData = try JWS.buildSigningData(header: protectedHeaderData, data: payload)
+        let signingData = try JWS.buildSigningData(
+            header: protectedHeaderData,
+            data: payload,
+            unencodedPayload: (protectedHeader as? DefaultJWSHeaderImpl).map(JWS.unencodedBase64Payload(header:))
+        )
         return try verifier.verify(data: signingData, signature: signature, key: jwkKey)
     }
     
