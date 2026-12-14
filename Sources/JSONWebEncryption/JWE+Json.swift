@@ -144,6 +144,8 @@ extension JWEJson: Codable {
         case initializationVector = "iv"
         case authenticationTag = "tag"
         case addtionalAuthenticatedData = "aad"
+        case header
+        case encryptedKey = "encrypted_key"
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -181,6 +183,18 @@ extension JWEJson: Codable {
         let aadBase64 = try container.decodeIfPresent(String.self, forKey: .addtionalAuthenticatedData)
         self.addtionalAuthenticatedData = try aadBase64.map { try Base64URL.decode($0) }
         
-        self.recipients = try container.decodeIfPresent([Recipient].self, forKey: .recipients) ?? []
+        if let recipients = try container.decodeIfPresent([Recipient].self, forKey: .recipients) {
+            self.recipients = recipients
+        } else if container.contains(.header) || container.contains(.encryptedKey) {
+            let encryptedKeyBase64 = try container.decodeIfPresent(String.self, forKey: .encryptedKey)
+            self.recipients = [
+                try Recipient(
+                    header: try container.decodeIfPresent(R.self, forKey: .header),
+                    encryptedKey: try encryptedKeyBase64.map { try Base64URL.decode($0) } ?? Data()
+                )
+            ]
+        } else {
+            self.recipients = []
+        }
     }
 }
