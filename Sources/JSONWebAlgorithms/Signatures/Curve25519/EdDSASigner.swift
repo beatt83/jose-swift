@@ -42,6 +42,9 @@ public struct EdDSASigner: Signer {
     /// - Returns: The signature as a `Data` object.
     public func sign(data: Data, key: JWK) throws -> Data {
         guard Ed25519KeyCheck.isEd25519(key), let d = key.d else { throw CryptoError.notValidPrivateKey }
+        if let cached = key.nativeKeys.get(Curve25519.Signing.PrivateKey.self) {
+            return try cached.signature(for: data)
+        }
         let privateKey = try Curve25519.Signing.PrivateKey(rawRepresentation: d)
         return try privateKey.signature(for: data)
     }

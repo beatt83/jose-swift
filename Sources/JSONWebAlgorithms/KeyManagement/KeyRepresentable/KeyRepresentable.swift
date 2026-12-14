@@ -34,6 +34,32 @@ extension JWK {
     }
 }
 
+package protocol SigningOperationKey {
+    var signingOperationJWK: JWK { get }
+}
+
+extension Curve25519.Signing.PrivateKey: SigningOperationKey {
+    package var signingOperationJWK: JWK {
+        JWK(keyType: .octetKeyPair, curve: .ed25519, d: rawRepresentation).holding(nativeKey: self)
+    }
+}
+
+@available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
+extension MLDSA65.PrivateKey: SigningOperationKey {
+    package var signingOperationJWK: JWK {
+        JWK(keyType: .algorithmKeyPair, algorithm: SigningAlgorithm.MLDSA65.rawValue, priv: seedRepresentation)
+            .holding(nativeKey: self)
+    }
+}
+
+@available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
+extension MLDSA87.PrivateKey: SigningOperationKey {
+    package var signingOperationJWK: JWK {
+        JWK(keyType: .algorithmKeyPair, algorithm: SigningAlgorithm.MLDSA87.rawValue, priv: seedRepresentation)
+            .holding(nativeKey: self)
+    }
+}
+
 extension JWK: KeyRepresentable {
     public var jwk: JWK { self }
 }
@@ -107,7 +133,7 @@ extension SymmetricKey: KeyRepresentable {
 }
 @available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
 extension MLDSA65.PrivateKey: KeyRepresentable {
-    public var jwk: JWK { self.jwkRepresentation }
+    public var jwk: JWK { jwkRepresentation.caching(self) }
 }
 @available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
 extension MLDSA65.PublicKey: KeyRepresentable {
@@ -115,7 +141,7 @@ extension MLDSA65.PublicKey: KeyRepresentable {
 }
 @available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
 extension MLDSA87.PrivateKey: KeyRepresentable {
-    public var jwk: JWK { self.jwkRepresentation }
+    public var jwk: JWK { jwkRepresentation.caching(self) }
 }
 @available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
 extension MLDSA87.PublicKey: KeyRepresentable {
