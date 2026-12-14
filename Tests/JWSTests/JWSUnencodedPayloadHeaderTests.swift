@@ -97,4 +97,23 @@ final class JWSUnencodedPayloadHeaderTests: XCTestCase {
         XCTAssertEqual(parts(jws.compactSerialization)[1], "")
         XCTAssertTrue(try JWS.verify(jwsString: jws.compactSerialization, payload: payload, key: key))
     }
+
+    func testVerifyReadsB64FromTheParsedHeader() throws {
+        let key = JWK.testingES256Pair
+        let jws = try JWS(
+            payload: payload,
+            protectedHeaderData: Data(#"{"alg":"ES256"}"#.utf8),
+            key: key,
+            options: [.unencodedPayload]
+        )
+
+        XCTAssertEqual(jws.protectedHeader.base64EncodedUrlPayload, false)
+        XCTAssertTrue(try jws.verify(key: key))
+        let tampered = try JWS(
+            protectedHeaderData: jws.protectedHeaderData,
+            data: Data("$.03".utf8),
+            signature: jws.signature
+        )
+        XCTAssertFalse(try tampered.verify(key: key))
+    }
 }
