@@ -204,7 +204,7 @@ public extension JWT {
         case 3:
             return try .jws(JWS(jwsString: jwtString, parts: components, headerType: DefaultJWSHeaderImpl.self))
         case 5:
-            return try .jwe(.init(compactString: jwtString))
+            return try .jwe(JWE(compactParts: components))
         default:
             throw JWTError.somethingWentWrong
         }
