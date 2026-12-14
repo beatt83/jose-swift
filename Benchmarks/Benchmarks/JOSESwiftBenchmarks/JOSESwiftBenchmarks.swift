@@ -376,6 +376,32 @@ let benchmarks: @Sendable () -> Void = {
         }
     }
 
+    // Direct encryption with a fixed 256-bit key: no key management, so the rows show the cost of
+    // parsing, headers and AAD around the content encryption.
+    let directKey = Data(repeating: 0x11, count: 32)
+    let directJWK = JWK(keyType: .octetSequence, key: directKey)
+    let encryptedDirect = try! JWE(
+        payload: plaintext,
+        keyManagementAlg: .direct,
+        encryptionAlgorithm: .a256GCM,
+        cek: directKey
+    ).compactSerialization
+    Benchmark("joseswift-jwe-encrypt-dir-A256GCM") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE(
+                payload: plaintext,
+                keyManagementAlg: .direct,
+                encryptionAlgorithm: .a256GCM,
+                cek: directKey
+            ).compactSerialization)
+        }
+    }
+    Benchmark("joseswift-jwe-decrypt-dir-A256GCM") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE.decrypt(compactString: encryptedDirect, recipientKey: directJWK))
+        }
+    }
+
     // MARK: EdDSA and ML-DSA
 
     // EdDSA with a fixed Ed25519 key, as a JWK and as a CryptoKit key built outside the timed loop.

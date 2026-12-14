@@ -155,7 +155,7 @@ extension JWT {
             try await validateClaimsCluster(jwt, validators: validators.map(\.validator))
             return jwt
         case 5:
-            let jwe = try JWE(compactString: jwtString)
+            let jwe = try JWE(compactParts: components)
             
             let decryptedPayload = try jwe.decrypt(
                 senderKey: senderKey,
@@ -251,7 +251,7 @@ extension JWT {
             try await validateClaimsCluster(jwt, validators: validators.map(\.validator))
             return jwt
         case 5:
-            let jwe = try JWE(compactString: jwtString)
+            let jwe = try JWE(compactParts: components)
             
             let decryptedPayload = try jwe.decrypt(
                 senderKey: senderKey,

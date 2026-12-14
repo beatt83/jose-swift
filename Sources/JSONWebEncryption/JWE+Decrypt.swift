@@ -29,7 +29,10 @@ extension JWE {
     public init(
         compactString: String
     ) throws {
-        let components = compactString.components(separatedBy: ".")
+        try self.init(compactParts: CompactSerialization.parts(of: compactString))
+    }
+
+    package init(compactParts components: [Substring]) throws {
         guard components.count == 5 else {
             throw JWEError.invalidJWECompactString
         }
