@@ -42,6 +42,8 @@ extension DefaultJWEHeaderImpl: Codable {
         case pbes2SaltInput = "p2s"
         case pbes2Count = "p2c"
         case senderKeyID = "skid"
+        case encapsulatedKey = "ek"
+        case presharedKeyID = "psk_id"
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -77,6 +79,12 @@ extension DefaultJWEHeaderImpl: Codable {
         }
         try container.encodeIfPresent(pbes2SaltCount, forKey: .pbes2Count)
         try container.encodeIfPresent(senderKeyID, forKey: .senderKeyID)
+        try encapsulatedKey.map {
+            try container.encodeIfPresent(Base64URL.encode($0), forKey: .encapsulatedKey)
+        }
+        try presharedKeyID.map {
+            try container.encodeIfPresent(Base64URL.encode($0), forKey: .presharedKeyID)
+        }
     }
 
     public init(from decoder: Decoder) throws {
@@ -107,5 +115,9 @@ extension DefaultJWEHeaderImpl: Codable {
         let pbes2SaltInputBase64Url = try container.decodeIfPresent(String.self, forKey: .pbes2SaltInput)
         pbes2SaltInput = try pbes2SaltInputBase64Url.map { try Base64URL.decode($0) }
         pbes2SaltCount = try container.decodeIfPresent(Int.self, forKey: .pbes2Count)
+        let encapsulatedKeyBase64Url = try container.decodeIfPresent(String.self, forKey: .encapsulatedKey)
+        encapsulatedKey = try encapsulatedKeyBase64Url.map { try Base64URL.decode($0) }
+        let presharedKeyIDBase64Url = try container.decodeIfPresent(String.self, forKey: .presharedKeyID)
+        presharedKeyID = try presharedKeyIDBase64Url.map { try Base64URL.decode($0) }
     }
 }
