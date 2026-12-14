@@ -861,5 +861,147 @@ final class ExamplesTests: XCTestCase {
         XCTAssertEqual(jwk.algorithm, "ML-DSA-65")
         XCTAssertEqual(jwk.priv?.count, 32)
     }
+
+    // MARK: - Encrypting with HPKE article
+
+    func testHPKEIntegratedEncryption() throws {
+        guard #available(iOS 17.0, macOS 14.0, watchOS 10.0, tvOS 17.0, macCatalyst 17.0, visionOS 1.0, *) else {
+            throw XCTSkip("HPKE needs iOS 17, macOS 14, watchOS 10 or tvOS 17")
+        }
+        let recipientKey = P256.KeyAgreement.PrivateKey()
+        let payload = Data("Hello, World!".utf8)
+
+        let jwe = try JWE(
+            payload: payload,
+            keyManagementAlg: .hpke0,
+            recipientKey: recipientKey.publicKey
+        )
+        let compact = jwe.compactSerialization
+
+        let decrypted = try JWE(compactString: compact).decrypt(recipientKey: recipientKey)
+
+        XCTAssertEqual(decrypted, payload)
+        let parts = compact.split(separator: ".", omittingEmptySubsequences: false)
+        XCTAssertEqual(String(parts[0]), "eyJhbGciOiJIUEtFLTAifQ")
+        XCTAssertTrue(parts[2].isEmpty)
+        XCTAssertTrue(parts[4].isEmpty)
+    }
+
+    func testHPKEKeyEncryption() throws {
+        guard #available(iOS 17.0, macOS 14.0, watchOS 10.0, tvOS 17.0, macCatalyst 17.0, visionOS 1.0, *) else {
+            throw XCTSkip("HPKE needs iOS 17, macOS 14, watchOS 10 or tvOS 17")
+        }
+        let recipientKey = Curve25519.KeyAgreement.PrivateKey()
+        let payload = Data("Hello, World!".utf8)
+
+        let jwe = try JWE(
+            payload: payload,
+            keyManagementAlg: .hpke3KE,
+            encryptionAlgorithm: .a256GCM,
+            recipientKey: recipientKey.publicKey
+        )
+
+        let decrypted = try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: recipientKey)
+
+        XCTAssertEqual(decrypted, payload)
+        XCTAssertNotNil(jwe.protectedHeader.encapsulatedKey)
+    }
+
+    func testHPKESeveralRecipients() throws {
+        guard #available(iOS 17.0, macOS 14.0, watchOS 10.0, tvOS 17.0, macCatalyst 17.0, visionOS 1.0, *) else {
+            throw XCTSkip("HPKE needs iOS 17, macOS 14, watchOS 10 or tvOS 17")
+        }
+        let payload = Data("Hello, World!".utf8)
+        var aliceKey = try P256.KeyAgreement.PrivateKey().jwk
+        aliceKey.keyID = "alice"
+        var bobKey = try Curve25519.KeyAgreement.PrivateKey().jwk
+        bobKey.keyID = "bob"
+
+        let json = try JWE.jsonSerialization(
+            payload: payload,
+            protectedHeader: DefaultJWEHeaderImpl(encodingAlgorithm: .a256GCM),
+            recipients: [
+                (DefaultJWEHeaderImpl(keyManagementAlgorithm: .hpke0KE, keyID: "alice"), aliceKey.publicKey),
+                (DefaultJWEHeaderImpl(keyManagementAlgorithm: .hpke3KE, keyID: "bob"), bobKey.publicKey)
+            ]
+        )
+        let data = try JSONEncoder.jose.encode(json)
+
+        let decryptedByBob = try JWE.decrypt(jweJson: data, recipientKey: bobKey)
+
+        XCTAssertEqual(decryptedByBob, payload)
+        XCTAssertEqual(try JWE.decrypt(jweJson: data, recipientKey: aliceKey), payload)
+    }
+
+    func testHPKEJWT() async throws {
+        guard #available(iOS 17.0, macOS 14.0, watchOS 10.0, tvOS 17.0, macCatalyst 17.0, visionOS 1.0, *) else {
+            throw XCTSkip("HPKE needs iOS 17, macOS 14, watchOS 10 or tvOS 17")
+        }
+        let recipientKey = P256.KeyAgreement.PrivateKey()
+
+        let jwt = try JWT.encrypt(
+            claims: {
+                IssuerClaim(value: "issuer")
+                ExpirationTimeClaim(value: Date().addingTimeInterval(3600))
+            },
+            keyManagementAlg: .hpke0,
+            recipientKey: recipientKey.publicKey
+        )
+
+        let verified = try await JWT.verify(jwtString: jwt.jwtString, recipientKey: recipientKey)
+
+        XCTAssertEqual(verified.payload, jwt.payload)
+    }
+
+    func testHPKEPresharedKey() throws {
+        guard #available(iOS 17.0, macOS 14.0, watchOS 10.0, tvOS 17.0, macCatalyst 17.0, visionOS 1.0, *) else {
+            throw XCTSkip("HPKE needs iOS 17, macOS 14, watchOS 10 or tvOS 17")
+        }
+        let recipientKey = P256.KeyAgreement.PrivateKey()
+        let payload = Data("Hello, World!".utf8)
+        let presharedKey = HPKEParameters(presharedKey: Data(SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }))
+
+        let jwe = try JWE(
+            payload: payload,
+            protectedHeader: DefaultJWEHeaderImpl(
+                keyManagementAlgorithm: .hpke0,
+                presharedKeyID: Data("key-2026".utf8)
+            ),
+            recipientKey: recipientKey.publicKey,
+            hpkeParameters: presharedKey
+        )
+
+        let decrypted = try JWE(compactString: jwe.compactSerialization).decrypt(
+            recipientKey: recipientKey,
+            hpkeParameters: presharedKey
+        )
+
+        XCTAssertEqual(decrypted, payload)
+        XCTAssertThrowsError(try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: recipientKey))
+    }
+
+    func testHPKEApplicationInfo() throws {
+        guard #available(iOS 17.0, macOS 14.0, watchOS 10.0, tvOS 17.0, macCatalyst 17.0, visionOS 1.0, *) else {
+            throw XCTSkip("HPKE needs iOS 17, macOS 14, watchOS 10 or tvOS 17")
+        }
+        let recipientKey = P256.KeyAgreement.PrivateKey()
+        let payload = Data("Hello, World!".utf8)
+        let parameters = HPKEParameters(info: Data("tenant 7".utf8))
+
+        let jwe = try JWE(
+            payload: payload,
+            keyManagementAlg: .hpke0,
+            recipientKey: recipientKey.publicKey,
+            hpkeParameters: parameters
+        )
+
+        let decrypted = try JWE(compactString: jwe.compactSerialization).decrypt(
+            recipientKey: recipientKey,
+            hpkeParameters: parameters
+        )
+
+        XCTAssertEqual(decrypted, payload)
+        XCTAssertThrowsError(try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: recipientKey))
+    }
 }
 #endif

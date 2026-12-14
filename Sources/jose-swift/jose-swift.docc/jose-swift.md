@@ -33,6 +33,7 @@ The **jose-swift** library is designed to be a flexible and powerful tool for ha
 
 - ``JWE``
 - <doc:JWEEncryption>
+- <doc:HPKEEncryption>
 
 ### JWT
 

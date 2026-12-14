@@ -39,6 +39,7 @@ public protocol JWEDecryptor: Sendable {
     ///   - senderKey: Optional sender's key.
     ///   - recipientKey: Optional recipient's key.
     ///   - password: Optional password for key derivation.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. Other algorithms ignore it.
     /// - Returns: Decrypted data as `Data`.
     /// - Throws: Encryption related errors.
     func decrypt<P: JWERegisteredFieldsHeader, U: JWERegisteredFieldsHeader, R: JWERegisteredFieldsHeader>(
@@ -73,6 +74,7 @@ public protocol JWEMultiDecryptor: Sendable {
     ///   - tryAllRecipients: Flag to attempt decryption with all provided recipient keys.
     ///   - password: Optional password for key derivation.
     ///   - encryptionModule: The encryption module to use.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. Other algorithms ignore it.
     /// - Returns: Decrypted data as `Data`.
     /// - Throws: Encryption related errors.
     func decrypt<P: JWERegisteredFieldsHeader, U: JWERegisteredFieldsHeader, R: JWERegisteredFieldsHeader>(
@@ -108,6 +110,7 @@ public extension JWEDecryptor {
     ///   - senderKey: Sender's key (optional).
     ///   - recipientKey: Recipient's key (optional).
     ///   - password: Password for key derivation (optional).
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. Other algorithms ignore it.
     /// - Returns: Decrypted data as `Data`.
     /// - Throws: Encryption related errors.
     func decrypt<
@@ -157,6 +160,7 @@ public extension JWEDecryptor {
     ///   - senderKey: Sender's key (optional).
     ///   - recipientKey: Recipient's key (optional).
     ///   - password: Password for key derivation (optional).
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. Other algorithms ignore it.
     /// - Returns: Decrypted data as `Data`.
     /// - Throws: Encryption related errors.
     func decrypt<
@@ -213,6 +217,7 @@ public extension JWEMultiDecryptor {
     ///   - tryAllRecipients: Flag to attempt decryption with all provided recipient keys (optional).
     ///   - password: Password for key derivation (optional).
     ///   - encryptionModule: Encryption module (optional).
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. Other algorithms ignore it.
     /// - Returns: Decrypted data as `Data`.
     /// - Throws: Encryption related errors.
     func decrypt<
@@ -265,6 +270,7 @@ public extension JWEMultiDecryptor {
     ///   - tryAllRecipients: Flag to attempt decryption with all provided recipient keys (optional).
     ///   - password: Password for key derivation (optional).
     ///   - encryptionModule: Encryption module (optional).
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. Other algorithms ignore it.
     /// - Returns: Decrypted data as `Data`.
     /// - Throws: Encryption related errors.
     func decrypt<
