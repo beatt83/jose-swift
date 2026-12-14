@@ -136,9 +136,10 @@ let package = Package(
                 "JSONWebAlgorithms",
                 "JSONWebKey",
                 "JSONWebSignature",
+                "JSONWebToken",
                 .product(name: "Crypto", package: "swift-crypto")
             ],
-            exclude: ["BouncyCastle"]
+            exclude: ["BouncyCastle", "NodeJose"]
         ),
         .target(
             name: "Tools"

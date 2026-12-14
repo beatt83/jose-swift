@@ -283,29 +283,4 @@ final class BouncyCastleInteropTests: XCTestCase {
     }
 }
 
-/// Looks for an executable in `PATH` and in the usual installation directories, test runners
-/// started from Xcode do not inherit the shell `PATH`.
-private func findExecutable(_ name: String) -> URL? {
-    let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
-    let directories = path.split(separator: ":").map(String.init)
-        + ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"]
-    return directories
-        .map { URL(fileURLWithPath: $0).appendingPathComponent(name) }
-        .first { FileManager.default.isExecutableFile(atPath: $0.path) }
-}
-
-/// Runs an executable and returns its exit status with the standard output and error together.
-private func runProcess(_ executable: URL, _ arguments: [String]) throws -> (status: Int32, output: String) {
-    let process = Process()
-    let pipe = Pipe()
-    process.executableURL = executable
-    process.arguments = arguments
-    process.standardOutput = pipe
-    process.standardError = pipe
-    try process.run()
-    let output = pipe.fileHandleForReading.readDataToEndOfFile()
-    process.waitUntilExit()
-    return (process.terminationStatus, String(decoding: output, as: UTF8.self))
-}
-
 #endif

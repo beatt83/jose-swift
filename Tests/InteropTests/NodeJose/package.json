@@ -1,0 +1,11 @@
+{
+  "name": "jose-swift-interop-node-jose",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Signs and verifies ML-DSA JWS and JWT with the jose library, so they can be exchanged with jose-swift.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "jose": "6.3.1"
+  }
+}

@@ -21,10 +21,14 @@ jobs:
       with:
         distribution: temurin
         java-version: '21'
+    # Node.js is used by InteropTests to sign and verify ML-DSA with the jose library, which needs Node.js 24.7 or later
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24'
     - name: Build
       run: swift test
       env:
-        # Fail instead of skipping the Bouncy Castle interoperability tests when Java or Maven are missing
+        # Fail instead of skipping the interoperability tests when Java, Maven or Node.js are missing
         JOSE_INTEROP_REQUIRED: '1'
   build_android:
     runs-on: macos-15-intel
