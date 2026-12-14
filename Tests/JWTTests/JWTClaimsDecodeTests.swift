@@ -96,10 +96,19 @@ final class JWTClaimsDecodeTests: XCTestCase {
     }
 
     func testConcurrentReadsDecodeOnce() throws {
-        let token = try jwt(DefaultJWTClaimsImpl(iss: "issuer"))
+        let shared = SharedToken(token: try jwt(DefaultJWTClaimsImpl(iss: "issuer")))
         DispatchQueue.concurrentPerform(iterations: 64) { _ in
-            XCTAssertEqual(token.registeredClaims?.iss, "issuer")
+            XCTAssertEqual(shared.token.registeredClaims?.iss, "issuer")
         }
-        XCTAssertEqual(token.claimsCache.decodeCount, 1)
+        XCTAssertEqual(shared.token.claimsCache.decodeCount, 1)
+    }
+}
+
+// JWT is not Sendable; the claims cache it reads through is locked, which is what this test checks.
+private final class SharedToken: @unchecked Sendable {
+    let token: JWT
+
+    init(token: JWT) {
+        self.token = token
     }
 }
