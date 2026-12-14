@@ -729,3 +729,29 @@ private enum MLDSAPEMParameterSet: String {
         }
     }
 }
+
+extension JWK {
+    package init(rsaPrivateKeyPKCS1DER der: Data) throws {
+        let rsaPrivateKey = try RSAPrivateKey(derEncoded: ArraySlice(der), withIdentifier: .sequence)
+        self.init(
+            keyType: .rsa,
+            e: Data(rsaPrivateKey.publicExponent),
+            p: Data(rsaPrivateKey.prime1),
+            q: Data(rsaPrivateKey.prime2),
+            n: Data(rsaPrivateKey.modulus),
+            dp: Data(rsaPrivateKey.exponent1),
+            dq: Data(rsaPrivateKey.exponent2),
+            qi: Data(rsaPrivateKey.coefficient),
+            d: Data(rsaPrivateKey.privateExponent)
+        )
+    }
+
+    package init(rsaPublicKeyPKCS1DER der: Data) throws {
+        let rsaPublicKey = try RSAPublicKey(derEncoded: ArraySlice(der), withIdentifier: .sequence)
+        self.init(
+            keyType: .rsa,
+            e: Data(rsaPublicKey.exponent),
+            n: Data(rsaPublicKey.modulus)
+        )
+    }
+}

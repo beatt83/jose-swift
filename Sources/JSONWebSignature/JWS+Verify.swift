@@ -48,6 +48,7 @@ extension JWS {
             throw JWSError.rawDataKeyNotAllowedForHMAC(algorithm: algorithm)
         }
         let jwkKey = try prepareJWK(header: protectedHeaderData, key: key)
+        defer { jwkKey.releaseNativeKey() }
         if let algorithm = protectedHeader.algorithm, hmacAlgorithms.contains(algorithm), jwkKey.keyType != .octetSequence {
             throw JWSError.keyAlgorithmAndHeaderAlgorithmAreNotEqual(header: algorithm.rawValue, key: jwkKey.keyType.rawValue)
         }
@@ -101,6 +102,7 @@ extension JWS {
     public static func verify<Key>(jwsJson: Data, key: Key, validateAll: Bool, allowUnsecured: Bool = false) throws -> Bool {
         let json: JWSJson<DefaultJWSHeaderImpl, DefaultJWSHeaderImpl> = try decodeFullOrFlattenedJson(json: jwsJson)
         let jwkKey = try prepareJWK(header: JSONEncoder.jose.encode(json), key: key)
+        defer { jwkKey.releaseNativeKey() }
         if validateAll {
             guard !json.signatures.isEmpty else {
                 throw JWSError.missingSignatures

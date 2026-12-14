@@ -38,6 +38,7 @@ extension JWS {
     public init<Key>(payload: Data, protectedHeaderData: Data, key: Key?, options: [JWSSignOptions] = []) throws {
         let signature: Data
         let key = try key.map { try prepareJWK(header: protectedHeaderData, key: $0, isPrivate: true) }
+        defer { key?.releaseNativeKey() }
         let (protectedHeader, protectedHeaderData): (DefaultJWSHeaderImpl, Data) = try setHeaderForOptions(
             header: protectedHeaderData,
             options: Set(options)
@@ -94,6 +95,7 @@ extension JWS {
         )
         let unencodedPayload = JWS.unencodedBase64Payload(header: finalHeader)
         let key = try key.map { try prepareJWK(header: protectedHeaderData, key: $0, isPrivate: true) }
+        defer { key?.releaseNativeKey() }
         if let signer = protectedHeader.algorithm?.cryptoSigner {
             guard let key else {
                 throw JWSError.missingKey
@@ -136,6 +138,7 @@ extension JWS {
         options: [JWSSignOptions] = []
     ) throws {
         let jwkKey = try prepareJWK(header: nil, key: key)
+        defer { jwkKey.releaseNativeKey() }
         let algorithm = try jwkKey.signingAlgorithm()
         let header = DefaultJWSHeaderImpl(algorithm: algorithm)
         try self.init(payload: payload, protectedHeader: header, key: key, options: options)
@@ -452,6 +455,8 @@ func prepareJWK<Key>(header: Data?, key: Key, isPrivate: Bool = false) throws ->
         case .invalid, .none:
             throw JWS.JWSError.unsupportedAlgorithm(keyType: nil, algorithm: algStr, curve: nil)
         }
+    case let value as JWK:
+        return value.preparedForOperation()
     case let value as KeyRepresentable:
         return try value.jwk
     default:

@@ -60,14 +60,14 @@ final class RSAPKCS1SignatureTests: XCTestCase {
         for bits in [2048, 3072, 4096] {
             let key = try key(bits)
             XCTAssertNotNil(try SwiftCryptoRSAKey.signingPrivateKey(key), "\(bits)")
-            XCTAssertNotNil(SwiftCryptoRSAKey.signingPublicKey(key), "\(bits)")
-            XCTAssertNotNil(SwiftCryptoRSAKey.signingPublicKey(publicKey(of: key)), "\(bits)")
+            XCTAssertNotNil(try SwiftCryptoRSAKey.signingPublicKey(key), "\(bits)")
+            XCTAssertNotNil(try SwiftCryptoRSAKey.signingPublicKey(publicKey(of: key)), "\(bits)")
         }
     }
 
     func testKeysBelow2048BitsUseCryptoSwift() throws {
         XCTAssertNil(try SwiftCryptoRSAKey.signingPrivateKey(Self.smallKey))
-        XCTAssertNil(SwiftCryptoRSAKey.signingPublicKey(Self.smallKey))
+        XCTAssertNil(try SwiftCryptoRSAKey.signingPublicKey(Self.smallKey))
     }
 
     func testPrivateKeyWithoutPrimesUsesCryptoSwift() throws {
