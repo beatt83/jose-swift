@@ -132,9 +132,9 @@ struct ECDHJWEEncryptor: JWEEncryptor {
             throw JWE.JWEError.internalErrorAgreementNotAvailableFor(alg: alg)
         }
         
-        let aad = try AAD.computeAAD(header: finalProtectedHeader, aad: additionalAuthenticationData)
+        let (protectedHeaderData, aad) = try AAD.encodedHeaderAndAAD(header: finalProtectedHeader, aad: additionalAuthenticationData)
         
-        return try encryptWithZ(
+        var parts = try encryptWithZ(
             payload: payload,
             keyZ: secretKeyZ,
             protectedHeader: finalProtectedHeader,
@@ -144,6 +144,8 @@ struct ECDHJWEEncryptor: JWEEncryptor {
             initializationVector: initializationVector,
             additionalAuthenticationData: aad
         )
+        parts.protectedHeaderData = protectedHeaderData
+        return parts
     }
     
     private func encryptWithZ<

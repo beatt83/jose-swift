@@ -149,7 +149,7 @@ struct AESJWEEncryptor: JWEEncryptor {
         
         let contentIv = try initializationVector
         ?? enc.encryptor.generateInitializationVector()
-        let aad = try AAD.computeAAD(header: finalProtectedHeader, aad: additionalAuthenticationData)
+        let (protectedHeaderData, aad) = try AAD.encodedHeaderAndAAD(header: finalProtectedHeader, aad: additionalAuthenticationData)
         
         let finalPayload: Data
         if let compressAlg = getContentCompressionAlg(
@@ -171,7 +171,7 @@ struct AESJWEEncryptor: JWEEncryptor {
             ]
         )
 
-        return .init(
+        var parts: JWEParts<P, R> = .init(
             protectedHeader: finalProtectedHeader,
             recipientHeader: finalRecipientHeader,
             cipherText: encryption.cipher,
@@ -180,5 +180,7 @@ struct AESJWEEncryptor: JWEEncryptor {
             initializationVector: contentIv,
             authenticationTag: encryption.authenticationData
         )
+        parts.protectedHeaderData = protectedHeaderData
+        return parts
     }
 }
