@@ -90,4 +90,33 @@ final class JWSCompactParsingTests: XCTestCase {
         XCTAssertTrue(try JWS.verify(jwsString: compact, payload: payload, key: key))
         XCTAssertFalse(try JWS.verify(jwsString: compact, payload: Data("another payload".utf8), key: key))
     }
+
+    func testLongCompactStringIsParsedBackIntoItsParts() throws {
+        let key = JWK.testingES256Pair
+        let longPayload = Data((0 ..< 200_000).map { UInt8(truncatingIfNeeded: $0) })
+        let signed = try JWS(payload: longPayload, key: key)
+
+        let parsed = try JWS(jwsString: signed.compactSerialization)
+
+        XCTAssertEqual(parsed.payload, longPayload)
+        XCTAssertTrue(try parsed.verify(key: key))
+    }
+
+    func testNonASCIICharactersAreRefused() throws {
+        let compact = try JWS(payload: payload, key: JWK.testingES256Pair).compactSerialization
+        let parts = compact.split(separator: ".").map(String.init)
+
+        XCTAssertThrowsError(try JWS(jwsString: parts[0] + ".é" + parts[1] + "." + parts[2]))
+        XCTAssertThrowsError(try JWS(jwsString: parts[0] + ".\u{301}" + parts[1] + "." + parts[2]))
+        XCTAssertThrowsError(try JWS(jwsString: "🔑." + parts[1] + "." + parts[2]))
+    }
+
+    func testSubstringDecodingMatchesStringDecoding() throws {
+        let encoded = Base64URL.encode(Data((0 ..< 255).map { UInt8($0) }))
+        let token = "x." + encoded + ".y"
+        let middle = token.split(separator: ".")[1]
+
+        XCTAssertEqual(try Base64URL.decode(middle), try Base64URL.decode(encoded))
+        XCTAssertThrowsError(try Base64URL.decode("ab$d".split(separator: ".")[0]))
+    }
 }
