@@ -22,16 +22,26 @@ import JSONWebKey
 public struct EdDSASigner: Signer {
     
     /// The algorithm used for signing.
-    public var algorithm: String { SigningAlgorithm.EdDSA.rawValue }
+    public let algorithm: String
+
+    /// Creates the signer for the `EdDSA` algorithm name.
+    public init() {
+        self.init(algorithm: .EdDSA)
+    }
+
+    init(algorithm: SigningAlgorithm) {
+        self.algorithm = algorithm.rawValue
+    }
     
     /// Signs the given data using the provided private key.
     /// - Parameters:
     ///   - data: The data to be signed.
     ///   - key: The `JWK` containing the private key to use for signing.
-    /// - Throws: An error if the private key is not valid or if the signing process fails.
+    /// - Throws: `CryptoError.notValidPrivateKey` if the key is not an `OKP` key on the `Ed25519` curve or has no
+    ///   private part, or an error if the signing process fails.
     /// - Returns: The signature as a `Data` object.
     public func sign(data: Data, key: JWK) throws -> Data {
-        guard let d = key.d else { throw CryptoError.notValidPrivateKey }
+        guard Ed25519KeyCheck.isEd25519(key), let d = key.d else { throw CryptoError.notValidPrivateKey }
         let privateKey = try Curve25519.Signing.PrivateKey(rawRepresentation: d)
         return try privateKey.signature(for: data)
     }

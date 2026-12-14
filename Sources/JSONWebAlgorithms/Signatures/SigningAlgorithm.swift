@@ -66,8 +66,16 @@ public enum SigningAlgorithm: String, Codable, Sendable {
     /// RSASSA-PSS using SHA-512 and MGF1 with SHA-512
     case PS512 = "PS512"
     
-    /// EdDSA using Ed25519
+    /// EdDSA using Ed25519, [RFC 8037](https://www.rfc-editor.org/rfc/rfc8037.html).
+    ///
+    /// RFC 9864 deprecates this name, because it does not say which curve is used. ``Ed25519`` is the same
+    /// algorithm under its exact name.
     case EdDSA = "EdDSA"
+
+    /// EdDSA using the Ed25519 curve, [RFC 9864](https://www.rfc-editor.org/rfc/rfc9864.html).
+    ///
+    /// The signature is the same as the one of ``EdDSA``, only the `alg` value differs.
+    case Ed25519 = "Ed25519"
     
     /// ML-DSA with the parameter set 65, [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html).
     ///
@@ -117,6 +125,8 @@ public enum SigningAlgorithm: String, Codable, Sendable {
             return PS512Signer()
         case .EdDSA:
             return EdDSASigner()
+        case .Ed25519:
+            return EdDSASigner(algorithm: .Ed25519)
         case .MLDSA65:
             return MLDSA65Signer()
         case .MLDSA87:
@@ -158,6 +168,8 @@ public enum SigningAlgorithm: String, Codable, Sendable {
             return PS512Verifier()
         case .EdDSA:
             return EdDSAVerifier()
+        case .Ed25519:
+            return EdDSAVerifier(algorithm: .Ed25519)
         case .MLDSA65:
             return MLDSA65Verifier()
         case .MLDSA87:
