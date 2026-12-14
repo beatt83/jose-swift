@@ -121,6 +121,7 @@ extension JWT {
     ///   - recipientKey: An optional `KeyRepresentable` representing the recipient's key, used for decrypting a JWE.
     ///   - nestedKeys: An array of `KeyRepresentable` used for verifying nested JWTs.
     ///   - validators: An array of `ClaimValidator` used to validate the JWT claims, if not set as default the `ExpirationTimeValidator`, `NotBeforeTimeValidator` and `IssuedAtValidator` will be used.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. In a nested JWT they apply to every encrypted layer.
     /// - Returns: A `JWT` instance containing the payload and format.
     /// - Throws: `JWTError` if verification fails, the signature is invalid, claims validation fails, the JWT format is incorrect, or if nested JWT keys are missing.
     public static func verify(
@@ -128,7 +129,8 @@ extension JWT {
         senderKey: KeyRepresentable? = nil,
         recipientKey: KeyRepresentable? = nil,
         nestedKeys: [KeyRepresentable] = [],
-        validators: [Validator] = Validator.defaultValidatorCluster
+        validators: [Validator] = Validator.defaultValidatorCluster,
+        hpkeParameters: HPKEParameters? = nil
     ) async throws -> JWT {
         let components = jwtString.components(separatedBy: ".")
         switch components.count {
@@ -141,7 +143,8 @@ extension JWT {
                     senderKey: senderKey,
                     recipientKey: recipientKey,
                     nestedKeys: nestedKeys,
-                    validators: validators
+                    validators: validators,
+                    hpkeParameters: hpkeParameters
                 )
             }
             guard try jws.verify(key: senderKey) else {
@@ -155,7 +158,8 @@ extension JWT {
             
             let decryptedPayload = try jwe.decrypt(
                 senderKey: senderKey,
-                recipientKey: recipientKey
+                recipientKey: recipientKey,
+                hpkeParameters: hpkeParameters
             )
             
             if jwe.protectedHeader.contentType == "JWT" {
@@ -168,7 +172,8 @@ extension JWT {
                         senderKey: senderKey,
                         recipientKey: recipientKey,
                         nestedKeys: nestedKeys,
-                        validators: validators
+                        validators: validators,
+                        hpkeParameters: hpkeParameters
                     )
                 }
                 
@@ -177,7 +182,8 @@ extension JWT {
                     senderKey: senderKey,
                     recipientKey: key,
                     nestedKeys: nestedKeys,
-                    validators: validators
+                    validators: validators,
+                    hpkeParameters: hpkeParameters
                 )
             }
             
@@ -208,6 +214,7 @@ extension JWT {
     ///   - recipientKey: The cryptographic key used for verifying the JWS, which can be of type `KeyRepresentable`.
     ///   - nestedKeys: An array of `KeyRepresentable` used for verifying nested JWTs, if applicable.
     ///   - validators: An array of `ClaimValidator` used to validate the JWT claims, if not set as default the `ExpirationTimeValidator`, `NotBeforeTimeValidator` and `IssuedAtValidator` will be used.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. In a nested JWT they apply to every encrypted layer.
     ///
     /// - Throws: An error if the verification process fails.
     /// - Returns: A `JWT` instance representing the verified JWT.
@@ -217,7 +224,8 @@ extension JWT {
         senderKey: KeyRepresentable? = nil,
         recipientKey: KeyRepresentable? = nil,
         nestedKeys: [KeyRepresentable] = [],
-        validators: [Validator] = Validator.defaultValidatorCluster
+        validators: [Validator] = Validator.defaultValidatorCluster,
+        hpkeParameters: HPKEParameters? = nil
     ) async throws -> JWT {
         let components = jwtString.components(separatedBy: ".")
         switch components.count {
@@ -230,7 +238,8 @@ extension JWT {
                     senderKey: senderKey,
                     recipientKey: recipientKey,
                     nestedKeys: nestedKeys,
-                    validators: validators
+                    validators: validators,
+                    hpkeParameters: hpkeParameters
                 )
             }
             
@@ -245,7 +254,8 @@ extension JWT {
             
             let decryptedPayload = try jwe.decrypt(
                 senderKey: senderKey,
-                recipientKey: recipientKey
+                recipientKey: recipientKey,
+                hpkeParameters: hpkeParameters
             )
             
             if jwe.protectedHeader.contentType == "JWT" {
@@ -258,7 +268,8 @@ extension JWT {
                         senderKey: senderKey,
                         recipientKey: recipientKey,
                         nestedKeys: nestedKeys,
-                        validators: validators
+                        validators: validators,
+                        hpkeParameters: hpkeParameters
                     )
                 }
                 
@@ -267,7 +278,8 @@ extension JWT {
                     senderKey: senderKey,
                     recipientKey: key,
                     nestedKeys: nestedKeys,
-                    validators: validators
+                    validators: validators,
+                    hpkeParameters: hpkeParameters
                 )
             }
             let jwt = JWT(payload: decryptedPayload, format: .jwe(jwe))
@@ -311,7 +323,8 @@ extension JWT {
         senderKey: KeyRepresentable?,
         recipientKey: KeyRepresentable?,
         nestedKeys: [KeyRepresentable],
-        validators: [Validator]
+        validators: [Validator],
+        hpkeParameters: HPKEParameters?
     ) async throws -> JWT {
         var errors = [Error]()
         for key in nestedKeys {
@@ -323,7 +336,8 @@ extension JWT {
                         senderKey: key,
                         recipientKey: recipientKey,
                         nestedKeys: nestedKeys,
-                        validators: validators
+                        validators: validators,
+                        hpkeParameters: hpkeParameters
                     )
                 case .jwe:
                     return try await verify(
@@ -331,7 +345,8 @@ extension JWT {
                         senderKey: senderKey,
                         recipientKey: key,
                         nestedKeys: nestedKeys,
-                        validators: validators
+                        validators: validators,
+                        hpkeParameters: hpkeParameters
                     )
                 }
                 
