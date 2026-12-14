@@ -11,9 +11,12 @@ protects its header or payload: anyone who can see or produce the token can chan
 
 Starting with version 7.0.0, jose-swift refuses unsecured tokens by default:
 
-- Every `JWS.verify` function throws `JWS.JWSError.unsecuredJWSNotAllowed` when the token's `alg` is
-  `none`, whether or not a key is provided, and in compact, general JSON and flattened JSON serializations.
-- A JSON serialization entry that has no `signature` member is treated the same way.
+- The compact `JWS.verify` functions, `verify(key:)` and `verify(jwsString:payload:key:)`, throw
+  `JWS.JWSError.unsecuredJWSNotAllowed` when the token's `alg` is `none`, whether or not a key is provided.
+- The JSON functions, for general and flattened JSON serializations, never count an unsecured signature entry as
+  verified. `verify(jwsJson:key:)` and `verify(jwsJson:keys:allNeedToVerify:)` return `false` unless another entry
+  verifies with the key, so a token whose only entry is unsecured returns `false` instead of throwing.
+- A JSON serialization entry that has no `signature` member is treated as unsecured.
 - `JWT.verify` always refuses unsecured JWTs. This does not depend on the `validators` you pass, so a custom validator
   list cannot turn the protection off.
 - A token with `alg` set to `none` and a non-empty signature is always refused with

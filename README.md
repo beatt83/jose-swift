@@ -269,8 +269,9 @@ For more examples on how to use this library please try to check the unit tests,
 Version 7.0.0 makes the library's verification stricter by default. Each change has its own article in the
 documentation explaining the reasons, the best practices and how to use the new options.
 
-- **Unsecured tokens are refused.** `JWS.verify` throws `JWSError.unsecuredJWSNotAllowed` for tokens whose `alg` is
-  `none` unless you pass `allowUnsecured: true`, and `JWT.verify` always refuses them. To read an unsecured JWT without
+- **Unsecured tokens are refused.** `JWS.verify` throws `JWSError.unsecuredJWSNotAllowed` for compact tokens whose
+  `alg` is `none` unless you pass `allowUnsecured: true`, the JSON functions never count such a signature as verified,
+  and `JWT.verify` always refuses them. To read an unsecured JWT without
   verifying it, use `JWT(jwtString:)`.
   See [Unsecured Tokens](https://beatt83.github.io/jose-swift/documentation/jose-swift/unsecuredtokens).
 - **HMAC signatures can't be verified with a raw `Data` key.** `JWS.verify` throws

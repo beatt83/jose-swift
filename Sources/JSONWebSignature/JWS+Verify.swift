@@ -94,7 +94,7 @@ extension JWS {
     ///   - jwsJson: The JWS JSON data to be verified.
     ///   - key: The cryptographic key used for signing, which can be of type `Data` and `KeyRepresentable`. A raw `Data` key can't verify `HS256`, `HS384` or `HS512`: pass a `SymmetricKey` or an `oct` JWK instead.
     ///   - validateAll: If `true`, every signature must verify with `key`; otherwise, the signatures whose `kid` (or, when the key has no `kid`, `alg`) matches the key must verify.
-    ///   - allowUnsecured: Accept tokens whose `alg` is `none`. Defaults to `false`, which refuses them with `JWSError.unsecuredJWSNotAllowed`. See the "Unsecured Tokens" article in the jose-swift documentation.
+    ///   - allowUnsecured: Accept tokens whose `alg` is `none`. Defaults to `false`, which refuses them: with `validateAll` set to `true` an unsecured entry makes the result `false`, otherwise it throws `JWSError.unsecuredJWSNotAllowed`. See the "Unsecured Tokens" article in the jose-swift documentation.
     /// - Returns: `true` if the signature(s) are valid according to the provided parameters, `false` otherwise.
     /// - Throws: `JWSError` for errors encountered during verification.
     @available(*, deprecated, message: "Use verify(jwsJson:key:) to check that the key signed the JWS, or verify(jwsJson:keys:allNeedToVerify: true) to require a signature from each of several signers.")
@@ -126,7 +126,7 @@ extension JWS {
     /// - Parameters:
     ///   - jwsJson: The JSON-encoded JWS object as `Data`.
     ///   - key: The cryptographic key used for signing, which can be of type `Data` and `KeyRepresentable`. A raw `Data` key can't verify `HS256`, `HS384` or `HS512`: pass a `SymmetricKey` or an `oct` JWK instead.
-    ///   - allowUnsecured: Accept tokens whose `alg` is `none`. Defaults to `false`, which refuses them with `JWSError.unsecuredJWSNotAllowed`. See the "Unsecured Tokens" article in the jose-swift documentation.
+    ///   - allowUnsecured: Accept tokens whose `alg` is `none`. Defaults to `false`, which never counts an unsecured signature entry as verified. See the "Unsecured Tokens" article in the jose-swift documentation.
     ///
     /// - Throws: An error if the verification process fails due to an invalid JWS format, missing key, or other issues.
     /// - Returns: A Boolean value indicating whether at least one signature in the JWS is valid (`true`) or not (`false`).
@@ -157,7 +157,7 @@ extension JWS {
     ///   - jwsJson: The JWS JSON data to be verified.
     ///   - keys: An array of cryptographic keys used for signing, each of which can be of type `KeyRepresentable`.
     ///   - allNeedToVerify: If `true`, every key must verify at least one signature; otherwise, at least one key must.
-    ///   - allowUnsecured: Accept tokens whose `alg` is `none`. Defaults to `false`, which refuses them with `JWSError.unsecuredJWSNotAllowed`. See the "Unsecured Tokens" article in the jose-swift documentation.
+    ///   - allowUnsecured: Accept tokens whose `alg` is `none`. Defaults to `false`, which never counts an unsecured signature entry as verified. See the "Unsecured Tokens" article in the jose-swift documentation.
     /// - Returns: `true` if the signature(s) are valid according to the provided parameters, `false` otherwise.
     /// - Throws: `JWSError` for errors encountered during verification.
     public static func verify(jwsJson: Data, keys: [KeyRepresentable], allNeedToVerify: Bool = false, allowUnsecured: Bool = false) throws -> Bool {
@@ -185,7 +185,7 @@ extension JWS {
     ///   - jwsJson: The JSON-encoded JWS object as `Data`.
     ///   - keys: An array of cryptographic keys used for signing, each of which can be of type `KeyRepresentable`.
     ///   - allNeedToVerify: If `true`, every key must verify at least one signature; otherwise, at least one key must. Default is `false`.
-    ///   - allowUnsecured: Accept tokens whose `alg` is `none`. Defaults to `false`, which refuses them with `JWSError.unsecuredJWSNotAllowed`. See the "Unsecured Tokens" article in the jose-swift documentation.
+    ///   - allowUnsecured: Accept tokens whose `alg` is `none`. Defaults to `false`, which never counts an unsecured signature entry as verified. See the "Unsecured Tokens" article in the jose-swift documentation.
     ///
     /// - Throws: An error if the verification process fails due to an invalid JWS format, missing key, or other issues.
     /// - Returns: `true` if every key (`allNeedToVerify` is `true`) or at least one key (`false`) verifies a signature.
