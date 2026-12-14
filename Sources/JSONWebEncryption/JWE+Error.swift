@@ -63,6 +63,29 @@ extension JWE {
         /// The HPKE Key Encryption algorithms require it.
         case missingEncapsulatedKey
 
+        /// Error indicating that a header parameter is present that the algorithm does not allow.
+        /// The HPKE Integrated Encryption algorithms encrypt the payload themselves, so they allow
+        /// neither `enc` nor `ek`.
+        /// - Parameters:
+        ///   - name: The name of the header parameter.
+        ///   - alg: The key management algorithm.
+        case headerParameterNotAllowed(name: String, alg: KeyManagementAlgorithm)
+
+        /// Error indicating that the algorithm was found outside the protected header.
+        /// The HPKE Integrated Encryption algorithms must be named in the protected header.
+        /// - Parameter alg: The key management algorithm.
+        case algorithmMustBeInProtectedHeader(alg: KeyManagementAlgorithm)
+
+        /// Error indicating that the algorithm was used with more than one recipient.
+        /// The HPKE Integrated Encryption algorithms encrypt the payload to exactly one recipient.
+        /// - Parameter alg: The key management algorithm.
+        case algorithmSupportsOnlyOneRecipient(alg: KeyManagementAlgorithm)
+
+        /// Error indicating that the JWE has an initialization vector or an authentication tag and the
+        /// algorithm requires both to be empty, as the HPKE Integrated Encryption algorithms do.
+        /// - Parameter alg: The key management algorithm.
+        case unexpectedInitializationVectorOrAuthenticationTag(alg: KeyManagementAlgorithm)
+
         /// Error indicating that the Initialization Vector (IV) for content encryption is missing.
         case missingContentIV
 

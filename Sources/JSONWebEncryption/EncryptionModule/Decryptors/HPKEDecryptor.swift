@@ -21,6 +21,12 @@ import JSONWebKey
 struct HPKEJWEDecryptor: JWEDecryptor {
 
     let supportedKeyManagementAlgorithms: [KeyManagementAlgorithm] = [
+        .hpke0,
+        .hpke1,
+        .hpke2,
+        .hpke3,
+        .hpke4,
+        .hpke7,
         .hpke0KE,
         .hpke1KE,
         .hpke2KE,
@@ -65,7 +71,18 @@ struct HPKEJWEDecryptor: JWEDecryptor {
         }
 
         guard !alg.isIntegratedEncryption else {
-            throw JWE.JWEError.unsupportedEncryption(alg: alg)
+            return try decryptIntegrated(
+                alg: alg,
+                protectedHeader: protectedHeader,
+                unprotectedHeader: unprotectedHeader,
+                cipher: cipher,
+                recipientHeader: recipientHeader,
+                encryptedKey: encryptedKey,
+                initializationVector: initializationVector,
+                authenticationTag: authenticationTag,
+                additionalAuthenticationData: additionalAuthenticationData,
+                recipientKey: recipientKey
+            )
         }
 
         guard let enc = getEncoding(
@@ -131,6 +148,60 @@ struct HPKEJWEDecryptor: JWEDecryptor {
                 .authenticationTag(contentTag),
                 .additionalAuthenticationData(aad)
             ]
+        )
+
+        return try getContentCompressionAlg(
+            protectedHeader: protectedHeader,
+            unprotectedHeader: unprotectedHeader,
+            recipientHeader: recipientHeader
+        )?.decompressor.decompress(input: payload) ?? payload
+    }
+
+    private func decryptIntegrated<
+        P: JWERegisteredFieldsHeader,
+        U: JWERegisteredFieldsHeader,
+        R: JWERegisteredFieldsHeader
+    >(
+        alg: KeyManagementAlgorithm,
+        protectedHeader: P?,
+        unprotectedHeader: U?,
+        cipher: Data,
+        recipientHeader: R?,
+        encryptedKey: Data?,
+        initializationVector: Data?,
+        authenticationTag: Data?,
+        additionalAuthenticationData: Data?,
+        recipientKey: JWK?
+    ) throws -> Data {
+        guard protectedHeader?.keyManagementAlgorithm == alg else {
+            throw JWE.JWEError.algorithmMustBeInProtectedHeader(alg: alg)
+        }
+
+        try checkIntegratedEncryptionHeaders(
+            alg: alg,
+            protectedHeader: protectedHeader,
+            unprotectedHeader: unprotectedHeader,
+            recipientHeader: recipientHeader
+        )
+
+        guard (initializationVector ?? Data()).isEmpty, (authenticationTag ?? Data()).isEmpty else {
+            throw JWE.JWEError.unexpectedInitializationVectorOrAuthenticationTag(alg: alg)
+        }
+
+        guard let encapsulatedKey = encryptedKey, !encapsulatedKey.isEmpty else {
+            throw JWE.JWEError.missingEncryptedKey
+        }
+
+        guard let recipientKey else {
+            throw JWE.JWEError.missingRecipientKey
+        }
+
+        let aad = try AAD.computeAAD(header: protectedHeader, aad: additionalAuthenticationData)
+        let payload = try HPKEEncryption(algorithm: alg).open(
+            cipher,
+            encapsulatedKey: encapsulatedKey,
+            using: recipientKey,
+            additionalAuthenticatedData: aad
         )
 
         return try getContentCompressionAlg(
