@@ -89,11 +89,19 @@ extension JWS {
     ) throws {
         let signature: Data
         let headerData = try JSONEncoder.jose.encode(protectedHeader)
-        let (finalHeader, protectedHeaderData): (DefaultJWSHeaderImpl, Data) = try setHeaderForOptions(
-            header: headerData,
-            options: Set(options)
-        )
-        let unencodedPayload = JWS.unencodedBase64Payload(header: finalHeader)
+        let protectedHeaderData: Data
+        let unencodedPayload: Bool
+        if options.isEmpty, let header = protectedHeader as? DefaultJWSHeaderImpl {
+            protectedHeaderData = headerData
+            unencodedPayload = JWS.unencodedBase64Payload(header: header)
+        } else {
+            let (finalHeader, finalHeaderData): (DefaultJWSHeaderImpl, Data) = try setHeaderForOptions(
+                header: headerData,
+                options: Set(options)
+            )
+            protectedHeaderData = finalHeaderData
+            unencodedPayload = JWS.unencodedBase64Payload(header: finalHeader)
+        }
         let key = try key.map { try prepareJWK(header: protectedHeaderData, key: $0, isPrivate: true) }
         defer { key?.releaseNativeKey() }
         if let signer = protectedHeader.algorithm?.cryptoSigner {

@@ -116,4 +116,30 @@ final class JWSUnencodedPayloadHeaderTests: XCTestCase {
         )
         XCTAssertFalse(try tampered.verify(key: key))
     }
+
+    func testSigningAHeaderWithoutOptionsGivesTheSameTokenAsItsEncodedData() throws {
+        let key = JWK(keyType: .octetSequence, key: Data(repeating: 7, count: 32))
+        let header = DefaultJWSHeaderImpl(algorithm: .HS256, keyID: "key-1", type: "JWT")
+        let headerData = try JSONEncoder.jose.encode(header)
+
+        let fromHeader = try JWS(payload: payload, protectedHeader: header, key: key)
+        let fromData = try JWS(payload: payload, protectedHeaderData: headerData, key: key)
+
+        XCTAssertEqual(fromHeader.compactSerialization, fromData.compactSerialization)
+        XCTAssertEqual(fromHeader.protectedHeaderData, headerData)
+        XCTAssertTrue(try JWS(jwsString: fromHeader.compactSerialization).verify(key: key))
+    }
+
+    func testSigningAHeaderWithTheUnencodedOptionStillSetsB64() throws {
+        let key = JWK(keyType: .octetSequence, key: Data(repeating: 7, count: 32))
+        let header = DefaultJWSHeaderImpl(algorithm: .HS256)
+        let headerData = try JSONEncoder.jose.encode(header)
+
+        let fromHeader = try JWS(payload: payload, protectedHeader: header, key: key, options: [.unencodedPayload])
+        let fromData = try JWS(payload: payload, protectedHeaderData: headerData, key: key, options: [.unencodedPayload])
+
+        XCTAssertEqual(fromHeader.compactSerialization, fromData.compactSerialization)
+        XCTAssertEqual(parts(fromHeader.compactSerialization)[1], "")
+        XCTAssertTrue(try JWS.verify(jwsString: fromHeader.compactSerialization, payload: payload, key: key))
+    }
 }
