@@ -82,22 +82,44 @@ extension JWE {
             senderKey?.releaseNativeKey()
             recipientKey?.releaseNativeKey()
         }
-        return try JWE
+        let decryptor = try JWE
             .encryptionModuleContainer
             .encryptionModule
-            .decryptor(alg: alg).decrypt(
-                encodedProtectedHeader: protectedHeaderData,
-                encodedUnprotectedHeaderData: unprotectedHeaderData,
+            .decryptor(alg: alg)
+        if
+            let header = protectedHeader as? DefaultJWEHeaderImpl,
+            unprotectedHeaderData == nil || unprotectedHeader is DefaultJWEHeaderImpl
+        {
+            return try decryptor.decrypt(
+                protectedHeader: header,
+                unprotectedHeader: unprotectedHeader as? DefaultJWEHeaderImpl,
                 cipher: cipher,
+                recipientHeader: nil as DefaultJWEHeaderImpl?,
                 encryptedKey: encryptedKey,
                 initializationVector: initializationVector,
                 authenticationTag: authenticationTag,
-                additionalAuthenticationData: additionalAuthenticatedData,
+                additionalAuthenticationData: AAD.computeAAD(
+                    header: protectedHeaderData,
+                    aad: additionalAuthenticatedData
+                ),
                 senderKey: senderKey,
                 recipientKey: recipientKey,
                 password: password,
                 hpkeParameters: hpkeParameters
             )
+        }
+        return try decryptor.decrypt(
+            encodedProtectedHeader: protectedHeaderData,
+            encodedUnprotectedHeaderData: unprotectedHeaderData,
+            cipher: cipher,
+            encryptedKey: encryptedKey,
+            initializationVector: initializationVector,
+            authenticationTag: authenticationTag,
+            additionalAuthenticationData: additionalAuthenticatedData,
+            senderKey: senderKey,
+            recipientKey: recipientKey,
+            password: password
+        )
     }
     
     /// Static method to decrypt a JWE from a compact serialization string.

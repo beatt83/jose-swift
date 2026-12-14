@@ -81,4 +81,15 @@ final class JWECompactParsingTests: XCTestCase {
 
         XCTAssertThrowsError(try JWE(compactString: [parts[0], parts[1], "é" + parts[2], parts[3], parts[4]].joined(separator: ".")))
     }
+
+    func testHeaderBytesAreAuthenticatedAsReceived() throws {
+        var parts = try compact().split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+        let header = try Base64URL.decode(parts[0])
+        parts[0] = Base64URL.encode(header + Data(" ".utf8))
+
+        let changed = try JWE(compactString: parts.joined(separator: "."))
+
+        XCTAssertEqual(changed.protectedHeaderData, header + Data(" ".utf8))
+        XCTAssertThrowsError(try changed.decrypt(recipientKey: recipient))
+    }
 }
