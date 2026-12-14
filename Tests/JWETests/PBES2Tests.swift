@@ -41,7 +41,8 @@ final class PBES2Tests: XCTestCase {
             saltLength: 16,
             iterationCount: 8192,
             ephemeralKey: nil,
-            hasMultiRecipients: false
+            hasMultiRecipients: false,
+            hpkeParameters: nil
         )
         
         let decryption = try PasswordBasedJWEDecryptor().decrypt(
@@ -82,7 +83,8 @@ final class PBES2Tests: XCTestCase {
             saltLength: 16,
             iterationCount: 8192,
             ephemeralKey: nil,
-            hasMultiRecipients: false
+            hasMultiRecipients: false,
+            hpkeParameters: nil
         )
         
         let decryption = try PasswordBasedJWEDecryptor().decrypt(
@@ -123,7 +125,8 @@ final class PBES2Tests: XCTestCase {
             saltLength: 16,
             iterationCount: 8192,
             ephemeralKey: nil,
-            hasMultiRecipients: false
+            hasMultiRecipients: false,
+            hpkeParameters: nil
         )
         
         let decryption = try PasswordBasedJWEDecryptor().decrypt(

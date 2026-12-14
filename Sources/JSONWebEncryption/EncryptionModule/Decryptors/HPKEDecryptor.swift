@@ -60,7 +60,8 @@ struct HPKEJWEDecryptor: JWEDecryptor {
         additionalAuthenticationData: Data?,
         senderKey: JWK?,
         recipientKey: JWK?,
-        password: Data?
+        password: Data?,
+        hpkeParameters: HPKEParameters?
     ) throws -> Data {
         guard let alg = getKeyAlgorithm(
             protectedHeader: protectedHeader,
@@ -81,7 +82,8 @@ struct HPKEJWEDecryptor: JWEDecryptor {
                 initializationVector: initializationVector,
                 authenticationTag: authenticationTag,
                 additionalAuthenticationData: additionalAuthenticationData,
-                recipientKey: recipientKey
+                recipientKey: recipientKey,
+                hpkeParameters: hpkeParameters
             )
         }
 
@@ -108,7 +110,7 @@ struct HPKEJWEDecryptor: JWEDecryptor {
             )
         }
 
-        guard let encapsulatedKey = getEncapsulatedKey(
+        guard let encapsulatedKey = HPKEInputs.encapsulatedKey(
             protectedHeader: protectedHeader,
             unprotectedHeader: unprotectedHeader,
             recipientHeader: recipientHeader
@@ -132,11 +134,22 @@ struct HPKEJWEDecryptor: JWEDecryptor {
             throw JWE.JWEError.missingRecipientKey
         }
 
+        let presharedKey = try HPKEInputs.presharedKey(
+            parameters: hpkeParameters,
+            presharedKeyID: HPKEInputs.presharedKeyID(
+                protectedHeader: protectedHeader,
+                unprotectedHeader: unprotectedHeader,
+                recipientHeader: recipientHeader
+            )
+        )
+
         let cek = try HPKEEncryption(algorithm: alg).open(
             encryptedKey,
             encapsulatedKey: encapsulatedKey,
             using: recipientKey,
-            info: HPKERecipientInfo.keyEncryption(enc: enc)
+            info: HPKEInputs.keyEncryptionInfo(enc: enc, recipientExtraInfo: hpkeParameters?.info ?? Data()),
+            presharedKey: presharedKey?.key,
+            presharedKeyID: presharedKey?.id
         )
 
         let aad = try AAD.computeAAD(header: protectedHeader, aad: additionalAuthenticationData)
@@ -171,13 +184,24 @@ struct HPKEJWEDecryptor: JWEDecryptor {
         initializationVector: Data?,
         authenticationTag: Data?,
         additionalAuthenticationData: Data?,
-        recipientKey: JWK?
+        recipientKey: JWK?,
+        hpkeParameters: HPKEParameters?
     ) throws -> Data {
         guard protectedHeader?.keyManagementAlgorithm == alg else {
-            throw JWE.JWEError.algorithmMustBeInProtectedHeader(alg: alg)
+            throw JWE.JWEError.headerParameterMustBeProtected(name: "alg", alg: alg)
         }
 
-        try checkIntegratedEncryptionHeaders(
+        let presharedKeyID = HPKEInputs.presharedKeyID(
+            protectedHeader: protectedHeader,
+            unprotectedHeader: unprotectedHeader,
+            recipientHeader: recipientHeader
+        )
+        guard protectedHeader?.presharedKeyID == presharedKeyID else {
+            throw JWE.JWEError.headerParameterMustBeProtected(name: "psk_id", alg: alg)
+        }
+        let presharedKey = try HPKEInputs.presharedKey(parameters: hpkeParameters, presharedKeyID: presharedKeyID)
+
+        try IntegratedEncryption.checkHeaders(
             alg: alg,
             protectedHeader: protectedHeader,
             unprotectedHeader: unprotectedHeader,
@@ -201,7 +225,10 @@ struct HPKEJWEDecryptor: JWEDecryptor {
             cipher,
             encapsulatedKey: encapsulatedKey,
             using: recipientKey,
-            additionalAuthenticatedData: aad
+            info: hpkeParameters?.info ?? Data(),
+            additionalAuthenticatedData: aad,
+            presharedKey: presharedKey?.key,
+            presharedKeyID: presharedKey?.id
         )
 
         return try getContentCompressionAlg(

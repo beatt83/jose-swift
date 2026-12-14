@@ -17,57 +17,59 @@
 import Foundation
 import JSONWebAlgorithms
 
-func checkIntegratedEncryptionHeaders(
-    alg: KeyManagementAlgorithm,
-    protectedHeader: JWERegisteredFieldsHeader?,
-    unprotectedHeader: JWERegisteredFieldsHeader?,
-    recipientHeader: JWERegisteredFieldsHeader?
-) throws {
-    guard getEncoding(
-        protectedHeader: protectedHeader,
-        unprotectedHeader: unprotectedHeader,
-        recipientHeader: recipientHeader
-    ) == nil else {
-        throw JWE.JWEError.headerParameterNotAllowed(name: "enc", alg: alg)
-    }
-
-    guard getEncapsulatedKey(
-        protectedHeader: protectedHeader,
-        unprotectedHeader: unprotectedHeader,
-        recipientHeader: recipientHeader
-    ) == nil else {
-        throw JWE.JWEError.headerParameterNotAllowed(name: "ek", alg: alg)
-    }
-}
-
-func checkIntegratedEncryptionHasOneRecipient<R: JWERegisteredFieldsHeader>(
-    recipientHeaders: [R?],
-    protectedHeader: JWERegisteredFieldsHeader?,
-    unprotectedHeader: JWERegisteredFieldsHeader?
-) throws {
-    _ = try integratedEncryptionAlgorithm(
-        recipientHeaders: recipientHeaders,
-        protectedHeader: protectedHeader,
-        unprotectedHeader: unprotectedHeader
-    )
-}
-
-func integratedEncryptionAlgorithm<R: JWERegisteredFieldsHeader>(
-    recipientHeaders: [R?],
-    protectedHeader: JWERegisteredFieldsHeader?,
-    unprotectedHeader: JWERegisteredFieldsHeader?
-) throws -> KeyManagementAlgorithm? {
-    let integrated = recipientHeaders.compactMap {
-        getKeyAlgorithm(
+enum IntegratedEncryption {
+    static func checkHeaders(
+        alg: KeyManagementAlgorithm,
+        protectedHeader: JWERegisteredFieldsHeader?,
+        unprotectedHeader: JWERegisteredFieldsHeader?,
+        recipientHeader: JWERegisteredFieldsHeader?
+    ) throws {
+        guard getEncoding(
             protectedHeader: protectedHeader,
             unprotectedHeader: unprotectedHeader,
-            recipientHeader: $0
-        )
-    }.first { $0.isIntegratedEncryption }
+            recipientHeader: recipientHeader
+        ) == nil else {
+            throw JWE.JWEError.headerParameterNotAllowed(name: "enc", alg: alg)
+        }
 
-    guard let integrated else { return nil }
-    guard recipientHeaders.count == 1 else {
-        throw JWE.JWEError.algorithmSupportsOnlyOneRecipient(alg: integrated)
+        guard HPKEInputs.encapsulatedKey(
+            protectedHeader: protectedHeader,
+            unprotectedHeader: unprotectedHeader,
+            recipientHeader: recipientHeader
+        ) == nil else {
+            throw JWE.JWEError.headerParameterNotAllowed(name: "ek", alg: alg)
+        }
     }
-    return integrated
+
+    static func checkHasOneRecipient<R: JWERegisteredFieldsHeader>(
+        recipientHeaders: [R?],
+        protectedHeader: JWERegisteredFieldsHeader?,
+        unprotectedHeader: JWERegisteredFieldsHeader?
+    ) throws {
+        _ = try algorithm(
+            recipientHeaders: recipientHeaders,
+            protectedHeader: protectedHeader,
+            unprotectedHeader: unprotectedHeader
+        )
+    }
+
+    static func algorithm<R: JWERegisteredFieldsHeader>(
+        recipientHeaders: [R?],
+        protectedHeader: JWERegisteredFieldsHeader?,
+        unprotectedHeader: JWERegisteredFieldsHeader?
+    ) throws -> KeyManagementAlgorithm? {
+        let integrated = recipientHeaders.compactMap {
+            getKeyAlgorithm(
+                protectedHeader: protectedHeader,
+                unprotectedHeader: unprotectedHeader,
+                recipientHeader: $0
+            )
+        }.first { $0.isIntegratedEncryption }
+
+        guard let integrated else { return nil }
+        guard recipientHeaders.count == 1 else {
+            throw JWE.JWEError.algorithmSupportsOnlyOneRecipient(alg: integrated)
+        }
+        return integrated
+    }
 }

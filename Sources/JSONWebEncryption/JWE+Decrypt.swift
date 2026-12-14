@@ -56,12 +56,14 @@ extension JWE {
     ///   - senderKey: The sender's key, if applicable. Used in certain key agreement protocols.
     ///   - recipientKey: The recipient's key, if applicable. Typically used for asymmetric decryption.
     ///   - password: An optional password for decryption algorithms that require it.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms.
     /// - Returns: The decrypted data as `Data`.
     /// - Throws: `JWEError` for errors related to missing algorithms, keys, or failed decryption.
     public func decrypt(
         senderKey: KeyRepresentable? = nil,
         recipientKey: KeyRepresentable? = nil,
-        password: Data? = nil
+        password: Data? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> Data {
         guard let alg = getKeyAlgorithm(
             protectedHeader: protectedHeader,
@@ -84,7 +86,8 @@ extension JWE {
                 additionalAuthenticationData: additionalAuthenticatedData,
                 senderKey: senderKey.map { try prepareJWK(key: $0) },
                 recipientKey: recipientKey.map { try prepareJWK(key: $0) },
-                password: password
+                password: password,
+                hpkeParameters: hpkeParameters
             )
     }
     
@@ -101,19 +104,22 @@ extension JWE {
     ///   - senderKey: The sender's key, if applicable.
     ///   - recipientKey: The recipient's key, if applicable.
     ///   - password: An optional password for decryption algorithms that require it.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms.
     /// - Returns: The decrypted data as `Data`.
     /// - Throws: `JWEError` for errors related to parsing the compact string, missing algorithms, keys, or failed decryption.
     public static func decrypt(
         compactString: String,
         senderKey: KeyRepresentable? = nil,
         recipientKey: KeyRepresentable? = nil,
-        password: Data? = nil
+        password: Data? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> Data {
         try JWE(compactString: compactString)
             .decrypt(
                 senderKey: senderKey,
                 recipientKey: recipientKey,
-                password: password
+                password: password,
+                hpkeParameters: hpkeParameters
             )
     }
     
@@ -131,6 +137,7 @@ extension JWE {
     ///   - recipientKey: The recipient's key, if applicable.
     ///   - password: An optional password for decryption algorithms that require it.
     ///   - tryAllRecipients: A flag to try all recipient keys in the JSON data for decryption.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms.
     /// - Returns: The decrypted data as `Data`.
     /// - Throws: `JWEError` for errors related to parsing the JSON data, missing algorithms, keys, or failed decryption.
     public static func decrypt(
@@ -138,7 +145,8 @@ extension JWE {
         senderKey: KeyRepresentable? = nil,
         recipientKey: KeyRepresentable? = nil,
         password: Data? = nil,
-        tryAllRecipients: Bool = false
+        tryAllRecipients: Bool = false,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> Data {
         let jsonObj = try JSONDecoder().decode(JWEJson<DefaultJWEHeaderImpl, DefaultJWEHeaderImpl, DefaultJWEHeaderImpl>.self, from: jweJson)
         return try decrypt(
@@ -146,7 +154,8 @@ extension JWE {
             senderKey: senderKey,
             recipientKey: recipientKey,
             password: password,
-            tryAllRecipients: tryAllRecipients
+            tryAllRecipients: tryAllRecipients,
+            hpkeParameters: hpkeParameters
         )
     }
     
@@ -164,6 +173,7 @@ extension JWE {
     ///   - recipientKey: The recipient's key, if applicable.
     ///   - password: An optional password for decryption algorithms that require it.
     ///   - tryAllRecipients: A flag to try all recipient keys in the `JWEJson` object for decryption.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms.
     /// - Returns: The decrypted data as `Data`.
     /// - Throws: `JWEError` for errors related to missing algorithms, keys, or failed decryption.
     public static func decrypt<
@@ -175,7 +185,8 @@ extension JWE {
         senderKey: KeyRepresentable? = nil,
         recipientKey: KeyRepresentable? = nil,
         password: Data? = nil,
-        tryAllRecipients: Bool = false
+        tryAllRecipients: Bool = false,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> Data {
         let aad = try AAD.computeAAD(
             header: jweJson.protectedData,
@@ -193,7 +204,8 @@ extension JWE {
             recipientKey: recipientKey.map { try prepareJWK(key: $0) },
             additionalAuthenticationData: aad,
             tryAllRecipients: tryAllRecipients, 
-            password: password
+            password: password,
+            hpkeParameters: hpkeParameters
         )
     }
 }

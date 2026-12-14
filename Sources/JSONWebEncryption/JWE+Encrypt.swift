@@ -41,6 +41,7 @@ extension JWE {
     ///   - password: Optional password used in key derivation for certain algorithms.
     ///   - saltLength: Optional salt length for key derivation in algorithms like PBES2.
     ///   - iterationCount: Optional iteration count for key derivation in algorithms like PBES2.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms.
     /// - Throws: Errors related to encryption parameter configuration or the encryption process itself.
     public init(
         payload: Data,
@@ -54,7 +55,8 @@ extension JWE {
         additionalAuthenticationData: Data? = nil,
         password: Data? = nil,
         saltLength: Int? = nil,
-        iterationCount: Int? = nil
+        iterationCount: Int? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws {
         let protectedHeader = DefaultJWEHeaderImpl(
             keyManagementAlgorithm: keyManagementAlg,
@@ -76,7 +78,8 @@ extension JWE {
                 additionalAuthenticationData: additionalAuthenticationData,
                 password: password,
                 saltLength: saltLength,
-                iterationCount: iterationCount
+                iterationCount: iterationCount,
+                hpkeParameters: hpkeParameters
             )
         let finalProtectedHeader = parts.protectedHeader ?? protectedHeader
         self.protectedHeader = finalProtectedHeader
@@ -110,6 +113,7 @@ extension JWE {
     ///   - password: Optional password used in key derivation.
     ///   - saltLength: Optional salt length for key derivation.
     ///   - iterationCount: Optional iteration count for key derivation.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms.
     /// - Throws: Errors related to encryption parameter configuration or the encryption process.
     public init<P: JWERegisteredFieldsHeader, U: JWERegisteredFieldsHeader>(
         payload: Data,
@@ -122,7 +126,8 @@ extension JWE {
         additionalAuthenticationData: Data? = nil,
         password: Data? = nil,
         saltLength: Int? = nil,
-        iterationCount: Int? = nil
+        iterationCount: Int? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws {
         guard
             let alg = getKeyAlgorithm(
@@ -149,7 +154,8 @@ extension JWE {
                 additionalAuthenticationData: additionalAuthenticationData,
                 password: password,
                 saltLength: saltLength,
-                iterationCount: iterationCount
+                iterationCount: iterationCount,
+                hpkeParameters: hpkeParameters
             )
         
         let finalProtectedHeader = parts.protectedHeader.map { P.init(from: $0) }
@@ -189,6 +195,7 @@ extension JWE {
     ///   - password: Optional password for key derivation.
     ///   - saltLength: Optional salt length for key derivation.
     ///   - iterationCount: Optional iteration count for key derivation.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms.
     /// - Throws: Errors related to encryption parameter configuration or the encryption process.
     public init<U: JWERegisteredFieldsHeader>(
         payload: Data,
@@ -202,7 +209,8 @@ extension JWE {
         additionalAuthenticationData: Data? = nil,
         password: Data? = nil,
         saltLength: Int? = nil,
-        iterationCount: Int? = nil
+        iterationCount: Int? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws {
         let protectedHeader = DefaultJWEHeaderImpl(
             keyManagementAlgorithm: keyManagementAlg,
@@ -220,7 +228,8 @@ extension JWE {
             additionalAuthenticationData: additionalAuthenticationData,
             password: password,
             saltLength: saltLength,
-            iterationCount: iterationCount
+            iterationCount: iterationCount,
+            hpkeParameters: hpkeParameters
         )
     }
     
@@ -243,6 +252,7 @@ extension JWE {
     ///   - recipientKey: The recipient's key.
     ///   - additionalAuthenticationData: Optional additional data authenticated along with the payload.
     ///     It is carried only by the JSON serialization.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms.
     /// - Throws: `JWE.JWEError.missingContentEncryptionAlgorithm` if the algorithm is not an Integrated
     ///   Encryption algorithm, and encryption related errors.
     public init(
@@ -250,7 +260,8 @@ extension JWE {
         keyManagementAlg: KeyManagementAlgorithm,
         compressionAlgorithm: ContentCompressionAlgorithm? = nil,
         recipientKey: KeyRepresentable,
-        additionalAuthenticationData: Data? = nil
+        additionalAuthenticationData: Data? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws {
         guard keyManagementAlg.isIntegratedEncryption else {
             throw JWE.JWEError.missingContentEncryptionAlgorithm
@@ -263,7 +274,8 @@ extension JWE {
                 compressionAlgorithm: compressionAlgorithm
             ),
             recipientKey: recipientKey,
-            additionalAuthenticationData: additionalAuthenticationData
+            additionalAuthenticationData: additionalAuthenticationData,
+            hpkeParameters: hpkeParameters
         )
     }
 
@@ -287,6 +299,7 @@ extension JWE {
     ///   - password: Optional password for key derivation.
     ///   - saltLength: Optional salt length for key derivation.
     ///   - iterationCount: Optional iteration count for key derivation.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms.
     /// - Returns: A `JWEJson<P, U, R>` object representing the serialized JWE.
     /// - Throws: Errors related to encryption parameter configuration or the encryption process.
     public static func jsonSerialization<
@@ -304,7 +317,8 @@ extension JWE {
         additionalAuthenticationData: Data? = nil,
         password: Data? = nil,
         saltLength: Int? = nil,
-        iterationCount: Int? = nil
+        iterationCount: Int? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> JWEJson<P, U, R> {
         let recipientParts = try encryptionModuleContainer.encryptionModule.multiEncryptor.encrypt(
             payload: payload,
@@ -317,7 +331,8 @@ extension JWE {
             additionalAuthenticationData: additionalAuthenticationData,
             password: password,
             saltLength: saltLength,
-            iterationCount: iterationCount
+            iterationCount: iterationCount,
+            hpkeParameters: hpkeParameters
         )
         
         guard let firstRecipient = recipientParts.first else {
@@ -364,6 +379,7 @@ extension JWE {
     ///   - password: Optional password for key derivation.
     ///   - saltLength: Optional salt length for key derivation.
     ///   - iterationCount: Optional iteration count for key derivation.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms.
     /// - Returns: A `JWEJson<DefaultJWEHeaderImpl, U, DefaultJWEHeaderImpl>` object representing the serialized JWE.
     /// - Throws: Errors related to encryption parameter configuration or the encryption process.
     public static func jsonSerialization<U: JWERegisteredFieldsHeader>(
@@ -378,7 +394,8 @@ extension JWE {
         additionalAuthenticationData: Data? = nil,
         password: Data? = nil,
         saltLength: Int? = nil,
-        iterationCount: Int? = nil
+        iterationCount: Int? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> JWEJson<DefaultJWEHeaderImpl, U, DefaultJWEHeaderImpl> {
         let protectedHeader = DefaultJWEHeaderImpl(
             encodingAlgorithm: encryptionAlgorithm,
@@ -398,7 +415,8 @@ extension JWE {
             additionalAuthenticationData: additionalAuthenticationData,
             password: password,
             saltLength: saltLength,
-            iterationCount: iterationCount
+            iterationCount: iterationCount,
+            hpkeParameters: hpkeParameters
         )
     }
     
@@ -422,6 +440,7 @@ extension JWE {
     ///   - password: Optional password for key derivation.
     ///   - saltLength: Optional salt length for key derivation.
     ///   - iterationCount: Optional iteration count for key derivation.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms.
     /// - Returns: A `JWEJson<DefaultJWEHeaderImpl, DefaultJWEHeaderImpl, DefaultJWEHeaderImpl>` object representing the serialized JWE.
     /// - Throws: Errors related to encryption
     public static func jsonSerialization(
@@ -435,7 +454,8 @@ extension JWE {
         additionalAuthenticationData: Data? = nil,
         password: Data? = nil,
         saltLength: Int? = nil,
-        iterationCount: Int? = nil
+        iterationCount: Int? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> JWEJson<DefaultJWEHeaderImpl, DefaultJWEHeaderImpl, DefaultJWEHeaderImpl> {
         return try jsonSerialization(
             payload: payload,
@@ -449,7 +469,8 @@ extension JWE {
             additionalAuthenticationData: additionalAuthenticationData,
             password: password,
             saltLength: saltLength,
-            iterationCount: iterationCount
+            iterationCount: iterationCount,
+            hpkeParameters: hpkeParameters
         )
     }
     
@@ -473,6 +494,7 @@ extension JWE {
     ///   - password: Optional password for key derivation.
     ///   - saltLength: Optional salt length for key derivation.
     ///   - iterationCount: Optional iteration count for key derivation.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms.
     /// - Returns: A `JWEJson<P, U, DefaultJWEHeaderImpl>` object representing the serialized JWE.
     /// - Throws: Serialization related errors, typically arising from encryption or encoding failures. Throws `JWE.JWEError.noRecipients` if there are no recipients provided.
     public static func jsonSerialization<
@@ -489,7 +511,8 @@ extension JWE {
         additionalAuthenticationData: Data? = nil,
         password: Data? = nil,
         saltLength: Int? = nil,
-        iterationCount: Int? = nil
+        iterationCount: Int? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> JWEJson<P, U, DefaultJWEHeaderImpl> {
         return try jsonSerialization(
             payload: payload,
@@ -502,7 +525,8 @@ extension JWE {
             additionalAuthenticationData: additionalAuthenticationData,
             password: password,
             saltLength: saltLength,
-            iterationCount: iterationCount
+            iterationCount: iterationCount,
+            hpkeParameters: hpkeParameters
         )
     }
 }

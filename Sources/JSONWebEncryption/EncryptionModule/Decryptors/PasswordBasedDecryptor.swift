@@ -52,7 +52,8 @@ struct PasswordBasedJWEDecryptor: JWEDecryptor {
         additionalAuthenticationData: Data?,
         senderKey: JWK?,
         recipientKey: JWK?,
-        password: Data?
+        password: Data?,
+        hpkeParameters: HPKEParameters?
     ) throws -> Data {
         guard let iterationCount = getSaltCount(
             protectedHeader: protectedHeader,

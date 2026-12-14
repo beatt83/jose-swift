@@ -89,26 +89,6 @@ func getPartyVInfo(
     ?? unprotectedHeader?.agreementPartyVInfo
 }
 
-func getEncapsulatedKey(
-    protectedHeader: JWERegisteredFieldsHeader?,
-    unprotectedHeader: JWERegisteredFieldsHeader?,
-    recipientHeader: JWERegisteredFieldsHeader?
-) -> Data? {
-    recipientHeader?.encapsulatedKey
-    ?? protectedHeader?.encapsulatedKey
-    ?? unprotectedHeader?.encapsulatedKey
-}
-
-func getPresharedKeyID(
-    protectedHeader: JWERegisteredFieldsHeader?,
-    unprotectedHeader: JWERegisteredFieldsHeader?,
-    recipientHeader: JWERegisteredFieldsHeader?
-) -> Data? {
-    recipientHeader?.presharedKeyID
-    ?? protectedHeader?.presharedKeyID
-    ?? unprotectedHeader?.presharedKeyID
-}
-
 func getEphemeralKey(
     protectedHeader: JWERegisteredFieldsHeader?,
     unprotectedHeader: JWERegisteredFieldsHeader?,

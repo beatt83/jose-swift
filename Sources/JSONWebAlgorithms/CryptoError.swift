@@ -99,6 +99,10 @@ public enum CryptoError: LocalizedError {
     ///   - expected: The algorithm being used.
     ///   - found: The algorithm the key names in `alg`, if any.
     case keyAlgorithmMismatch(expected: String, found: String?)
+
+    /// Error indicating that the pre-shared key for HPKE cannot be used: the key and its identifier
+    /// were not both given, the identifier is empty or the key is shorter than 32 bytes.
+    case invalidPresharedKey
 #if canImport(CommonCrypto)
     case commonCryptoError(status: CCStatus)
 #endif

@@ -137,18 +137,18 @@ final class HPKEHeaderTests: XCTestCase {
         let recipient = Header(encapsulatedKey: Data([3]), presharedKeyID: Data([3]))
 
         XCTAssertEqual(
-            getEncapsulatedKey(protectedHeader: protected, unprotectedHeader: unprotected, recipientHeader: recipient),
+            HPKEInputs.encapsulatedKey(protectedHeader: protected, unprotectedHeader: unprotected, recipientHeader: recipient),
             Data([3])
         )
         XCTAssertEqual(
-            getEncapsulatedKey(protectedHeader: protected, unprotectedHeader: unprotected, recipientHeader: nil),
+            HPKEInputs.encapsulatedKey(protectedHeader: protected, unprotectedHeader: unprotected, recipientHeader: nil),
             Data([1])
         )
         XCTAssertEqual(
-            getPresharedKeyID(protectedHeader: nil, unprotectedHeader: unprotected, recipientHeader: nil),
+            HPKEInputs.presharedKeyID(protectedHeader: nil, unprotectedHeader: unprotected, recipientHeader: nil),
             Data([2])
         )
-        XCTAssertNil(getPresharedKeyID(protectedHeader: Header(), unprotectedHeader: nil, recipientHeader: nil))
+        XCTAssertNil(HPKEInputs.presharedKeyID(protectedHeader: Header(), unprotectedHeader: nil, recipientHeader: nil))
     }
 
     // MARK: - Draft examples
