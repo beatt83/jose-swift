@@ -59,22 +59,22 @@ final class RSAPKCS1SignatureTests: XCTestCase {
     func testKeysOf2048BitsOrMoreWithPrimesUseSwiftCrypto() throws {
         for bits in [2048, 3072, 4096] {
             let key = try key(bits)
-            XCTAssertNotNil(try swiftCryptoRSASigningPrivateKey(key), "\(bits)")
-            XCTAssertNotNil(swiftCryptoRSASigningPublicKey(key), "\(bits)")
-            XCTAssertNotNil(swiftCryptoRSASigningPublicKey(publicKey(of: key)), "\(bits)")
+            XCTAssertNotNil(try SwiftCryptoRSAKey.signingPrivateKey(key), "\(bits)")
+            XCTAssertNotNil(SwiftCryptoRSAKey.signingPublicKey(key), "\(bits)")
+            XCTAssertNotNil(SwiftCryptoRSAKey.signingPublicKey(publicKey(of: key)), "\(bits)")
         }
     }
 
     func testKeysBelow2048BitsUseCryptoSwift() throws {
-        XCTAssertNil(try swiftCryptoRSASigningPrivateKey(Self.smallKey))
-        XCTAssertNil(swiftCryptoRSASigningPublicKey(Self.smallKey))
+        XCTAssertNil(try SwiftCryptoRSAKey.signingPrivateKey(Self.smallKey))
+        XCTAssertNil(SwiftCryptoRSAKey.signingPublicKey(Self.smallKey))
     }
 
     func testPrivateKeyWithoutPrimesUsesCryptoSwift() throws {
         var key = try key(2048)
         key.p = nil
         key.q = nil
-        XCTAssertNil(try swiftCryptoRSASigningPrivateKey(key))
+        XCTAssertNil(try SwiftCryptoRSAKey.signingPrivateKey(key))
     }
 
     // MARK: Same signatures as CryptoSwift

@@ -41,22 +41,6 @@ public struct RSAOAEPKeyWrapper: KeyWrapping {
         using: JWK,
         arguments: [KeyEncryptionArguments]
     ) throws -> KeyEncriptionResultMetadata {
-        guard let n = using.n else {
-            throw JWK.Error.missingNComponent
-        }
-        guard let e = using.e else {
-            throw JWK.Error.missingEComponent
-        }
-        let rsaPublicKey = CryptoSwift.RSA(n: BigUInteger(n), e: BigUInteger(e))
-        let derEncodedRSAPublicKey = try rsaPublicKey.publicKeyExternalRepresentation()
-
-        guard let encryptionKey = try? _RSA.Encryption.PublicKey(unsafeDERRepresentation: derEncodedRSAPublicKey) else {
-            throw CryptoError.invalidRSAKey
-        }
-        
-        guard let encryptedData = try? Data(encryptionKey.encrypt(cek, padding: _RSA.Encryption.Padding.PKCS1_OAEP)) else {
-            throw CryptoError.securityLayerError(internalStatus: nil, internalError: nil)
-        }
-        return .init(encryptedKey: encryptedData)
+        try .init(encryptedKey: RSAOAEP.encrypt(cek: cek, using: using, padding: .PKCS1_OAEP))
     }
 }

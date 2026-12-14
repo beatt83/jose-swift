@@ -34,23 +34,6 @@ public struct RSAOAEPKeyUnwrap: KeyUnwrapping {
         using: JWK,
         arguments: [KeyEncryptionArguments]
     ) throws -> Data {
-        guard let n = using.n else {
-            throw JWK.Error.missingNComponent
-        }
-        guard let e = using.e else {
-            throw JWK.Error.missingEComponent
-        }
-        let rsaPrivateKey = try makeRSAKey(n: n, e: e, d: using.d, p: using.p, q: using.q)
-        
-        let derEncodedRSAPrivateKey = try RSAKeyDER.externalRepresentation(of: rsaPrivateKey)
-        guard let decryptionKey = try? _RSA.Encryption.PrivateKey(unsafeDERRepresentation: derEncodedRSAPrivateKey) else {
-            throw CryptoError.securityLayerError(internalStatus: nil, internalError: nil)
-        }
-        
-        guard let decryptedData = try? Data(decryptionKey.decrypt(encryptedKey, padding: _RSA.Encryption.Padding.PKCS1_OAEP)) else {
-            throw CryptoError.failedRSAKeyUnwrap
-
-        }
-        return decryptedData
+        try RSAOAEP.decrypt(encryptedKey: encryptedKey, using: using, padding: .PKCS1_OAEP)
     }
 }

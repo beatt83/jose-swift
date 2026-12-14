@@ -165,6 +165,28 @@ let benchmarks: @Sendable () -> Void = {
         }
     }
 
+    // PS256 — the same RSA-2048 key with PSS padding.
+    let signedPS256 = try! JWT.signed(
+        payload: payload,
+        protectedHeader: DefaultJWSHeaderImpl(algorithm: .PS256),
+        key: rsaKey
+    ).jwtString
+
+    Benchmark("joseswift-sign-PS256") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWT.signed(
+                payload: payload,
+                protectedHeader: DefaultJWSHeaderImpl(algorithm: .PS256),
+                key: rsaKey
+            ).jwtString)
+        }
+    }
+    Benchmark("joseswift-verify-PS256") { b in
+        for _ in b.scaledIterations {
+            try await blackHole(JWT.verify(jwtString: signedPS256, senderKey: rsaVerifyKey.value).payload)
+        }
+    }
+
     // HS256 — symmetric key from fixed bytes.
     let hmacKey = SymmetricKey(data: StaticKeys.hmac)
     let signedHS256 = try! JWT.signed(

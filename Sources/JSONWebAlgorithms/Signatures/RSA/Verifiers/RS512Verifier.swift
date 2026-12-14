@@ -33,7 +33,7 @@ public struct RS512Verifier: Verifier {
     /// - Throws: An error if the public key is not valid or if the verification process fails.
     /// - Returns: A boolean value indicating whether the signature is valid.
     public func verify(data: Data, signature: Data, key: JWK?) throws -> Bool {
-        try verifyRSAPKCS1(
+        try RSAPKCS1.verify(
             data: data,
             signature: signature,
             key: key,
