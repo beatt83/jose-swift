@@ -77,7 +77,7 @@ struct DirectJWEEncryptor: JWEEncryptor {
             )
         }
         
-        let cek = try cek ?? enc.encryptor.generateCEK()
+        let cek = try directKey(cek: cek, recipientKey: recipientKey)
         let contentIv = try initializationVector
         ?? enc.encryptor.generateInitializationVector()
         let (protectedHeaderData, aad) = try AAD.encodedHeaderAndAAD(
@@ -116,5 +116,19 @@ struct DirectJWEEncryptor: JWEEncryptor {
         )
         parts.protectedHeaderData = protectedHeaderData
         return parts
+    }
+
+    private func directKey(cek: Data?, recipientKey: JWK?) throws -> Data {
+        switch (cek, recipientKey?.key) {
+        case let (cek?, key?):
+            guard cek == key else { throw JWE.JWEError.cekDoesNotMatchRecipientKey }
+            return cek
+        case let (cek?, nil):
+            return cek
+        case let (nil, key?):
+            return key
+        case (nil, nil):
+            throw JWE.JWEError.missingCek
+        }
     }
 }

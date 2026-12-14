@@ -38,6 +38,11 @@ print(encryptedJWT.jwtString)
 ```
 Example 7.1
 
+With `dir` the shared key encrypts the content directly. It can be given as `cek`, as above, or as the
+`recipientKey`, for example a `SymmetricKey` or an `oct` `JWK`. Encryption throws
+`JWE.JWEError.missingCek` when neither is given, and `JWE.JWEError.cekDoesNotMatchRecipientKey` when both
+are given and differ.
+
 ## Encrypting a JWT with an Asymmetric Key
 
 This example demonstrates how to encrypt a JWT using an asymmetric key (e.g., RSA).

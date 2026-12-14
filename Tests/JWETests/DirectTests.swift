@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import Crypto
 import XCTest
 @testable import JSONWebEncryption
 import JSONWebAlgorithms
@@ -51,5 +52,55 @@ final class DirectTests: XCTestCase {
         )
         
         XCTAssertEqual(payload, decrypted)
+    }
+
+    private let key = Data(repeating: 0x2A, count: 32)
+    private let payload = Data("Test".utf8)
+
+    func testRecipientKeyAloneEncrypts() throws {
+        let jwe = try JWE(
+            payload: payload,
+            keyManagementAlg: .direct,
+            encryptionAlgorithm: .a256GCM,
+            recipientKey: SymmetricKey(data: key)
+        )
+
+        XCTAssertEqual(try JWE.decrypt(compactString: jwe.compactSerialization, recipientKey: SymmetricKey(data: key)), payload)
+    }
+
+    func testCEKAloneEncrypts() throws {
+        let jwe = try JWE(payload: payload, keyManagementAlg: .direct, encryptionAlgorithm: .a256GCM, cek: key)
+
+        XCTAssertEqual(try JWE.decrypt(compactString: jwe.compactSerialization, recipientKey: JWK(keyType: .octetSequence, key: key)), payload)
+    }
+
+    func testEqualCEKAndRecipientKeyEncrypt() throws {
+        let jwe = try JWE(
+            payload: payload,
+            keyManagementAlg: .direct,
+            encryptionAlgorithm: .a256GCM,
+            recipientKey: JWK(keyType: .octetSequence, key: key),
+            cek: key
+        )
+
+        XCTAssertEqual(try JWE.decrypt(compactString: jwe.compactSerialization, recipientKey: SymmetricKey(data: key)), payload)
+    }
+
+    func testDifferentCEKAndRecipientKeyAreRefused() {
+        XCTAssertThrowsError(try JWE(
+            payload: payload,
+            keyManagementAlg: .direct,
+            encryptionAlgorithm: .a256GCM,
+            recipientKey: JWK(keyType: .octetSequence, key: key),
+            cek: Data(repeating: 0x2B, count: 32)
+        )) {
+            guard case JWE.JWEError.cekDoesNotMatchRecipientKey = $0 else { return XCTFail("\($0)") }
+        }
+    }
+
+    func testNoKeyIsRefused() {
+        XCTAssertThrowsError(try JWE(payload: payload, keyManagementAlg: .direct, encryptionAlgorithm: .a256GCM)) {
+            guard case JWE.JWEError.missingCek = $0 else { return XCTFail("\($0)") }
+        }
     }
 }
