@@ -165,6 +165,7 @@ Windows it is always available. HPKE-5, HPKE-6 and HPKE-5-KE (X448) are not supp
 | PS384           |:white_check_mark:|
 | PS512           |:white_check_mark:|
 | EdDSA           |:white_check_mark:|
+| Ed25519         |:white_check_mark:|
 | ML-DSA-65\*\*   |:white_check_mark:|
 | ML-DSA-87\*\*   |:white_check_mark:|
 
@@ -326,6 +327,9 @@ documentation explaining the reasons, the best practices and how to use the new 
   (`ek`) and `presharedKeyID` (`psk_id`), so a custom header type must add them. `KeyManagementAlgorithm` has the
   `hpke` cases, and `JWEError` and `CryptoError` have new cases; a `switch` over one of these without a `default` needs
   them. See [Encrypting with HPKE](https://beatt83.github.io/jose-swift/documentation/jose-swift/hpkeencryption).
+- **`Ed25519` adds a case to `SigningAlgorithm`.** `SigningAlgorithm.Ed25519` is the fully-specified name that
+  RFC 9864 gives to EdDSA with the Ed25519 curve. A `switch` over `SigningAlgorithm` without a `default` needs the new
+  case. `EdDSA` still works and is still the algorithm chosen for an Ed25519 key that has no `alg`.
 
 ## Modules
 
@@ -374,6 +378,7 @@ JWS is a standard for digitally signing arbitrary content, as detailed in [RFC 7
 - PS384 (RSA PSS with SHA-384)
 - PS512 (RSA PSS with SHA-512)
 - EdDSA (EdDSA using Ed25519) - [RFC 8037](https://datatracker.ietf.org/doc/html/rfc8037)
+- Ed25519 (EdDSA using Ed25519, the fully-specified name of EdDSA) - [RFC 9864](https://datatracker.ietf.org/doc/html/rfc9864)
 - ML-DSA-65 (ML-DSA, NIST security category 3) - [RFC 9964](https://datatracker.ietf.org/doc/html/rfc9964)
 - ML-DSA-87 (ML-DSA, NIST security category 5) - [RFC 9964](https://datatracker.ietf.org/doc/html/rfc9964)
 
@@ -755,6 +760,7 @@ Contributions to the library are welcome. Please ensure that your contributions 
 - [ML-DSA for JOSE and COSE - RFC 9964](https://datatracker.ietf.org/doc/html/rfc9964)
 - [Hybrid Public Key Encryption (HPKE) - RFC 9180](https://datatracker.ietf.org/doc/html/rfc9180)
 - [Use of HPKE with JOSE - draft-ietf-jose-hpke-encrypt-22](https://datatracker.ietf.org/doc/draft-ietf-jose-hpke-encrypt/22/)
+- [Fully-Specified Algorithms for JOSE and COSE - RFC 9864](https://datatracker.ietf.org/doc/html/rfc9864)
 
 ## Acknowledgments
 

@@ -56,7 +56,7 @@ extension JWK {
             guard let curve else { throw JWS.JWSError.missingCurve }
             switch curve {
             case .ed25519:
-                return SigningAlgorithm.EdDSA
+                return algorithm == SigningAlgorithm.Ed25519.rawValue ? SigningAlgorithm.Ed25519 : SigningAlgorithm.EdDSA
             default:
                 throw JWS.JWSError.unsupportedAlgorithm(
                     keyType: keyType.rawValue,

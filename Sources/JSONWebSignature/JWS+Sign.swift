@@ -423,7 +423,7 @@ func prepareJWK<Key>(header: Data?, key: Key, isPrivate: Bool = false) throws ->
             return try DataKey(type: .rsa, isPrivate: isPrivate, isKeyAgreement: false, key: value).jwk
         case .PS512:
             return try DataKey(type: .rsa, isPrivate: isPrivate, isKeyAgreement: false, key: value).jwk
-        case .EdDSA:
+        case .EdDSA, .Ed25519:
             return try DataKey(type: .curve25519, isPrivate: isPrivate, isKeyAgreement: false, key: value).jwk
         case .MLDSA65, .MLDSA87:
             return isPrivate

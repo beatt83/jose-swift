@@ -24,6 +24,9 @@ The **jose-swift** library supports a wide range of cryptographic algorithms for
 - **PS384**: RSA PSS with SHA-384
 - **PS512**: RSA PSS with SHA-512
 - **EdDSA**: EdDSA using Ed25519 ([RFC 8037](https://datatracker.ietf.org/doc/html/rfc8037))
+- **Ed25519**: EdDSA using Ed25519, the fully-specified name that replaces `EdDSA`
+  ([RFC 9864](https://datatracker.ietf.org/doc/html/rfc9864)). The signature is the same; only the `alg` value differs.
+  The library uses `EdDSA` for an Ed25519 key unless the header or the `alg` of the JWK says `Ed25519`.
 - **ML-DSA-65**: ML-DSA, NIST security category 3 ([RFC 9964](https://datatracker.ietf.org/doc/html/rfc9964))
 - **ML-DSA-87**: ML-DSA, NIST security category 5 ([RFC 9964](https://datatracker.ietf.org/doc/html/rfc9964))
 
