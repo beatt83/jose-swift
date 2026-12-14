@@ -63,6 +63,16 @@ public protocol JWERegisteredFieldsHeader: JWARegisteredFieldsHeader, Sendable {
     /// Key ID of the sender's key, used in the `ECDH-1PU` key agreement algorithm.
     var senderKeyID: String? { get set }
 
+    /// The HPKE encapsulated secret (`ek`), used by the HPKE Key Encryption algorithms.
+    ///
+    /// With HPKE Integrated Encryption this parameter must be absent, the encapsulated secret is the
+    /// JWE Encrypted Key.
+    var encapsulatedKey: Data? { get set }
+
+    /// The identifier of the pre-shared key (`psk_id`) for HPKE. When it is present HPKE runs in its
+    /// pre-shared key mode.
+    var presharedKeyID: Data? { get set }
+
     /// Initializes a new header with the specified parameters.
     /// - Parameters:
     ///   - keyManagementAlgorithm: Algorithm used for key management.
@@ -133,7 +143,9 @@ extension JWERegisteredFieldsHeader {
         authenticationTag: Data? = nil,
         pbes2SaltInput: Data? = nil,
         pbes2SaltCount: Int? = nil,
-        senderKeyId: String? = nil
+        senderKeyId: String? = nil,
+        encapsulatedKey: Data? = nil,
+        presharedKeyID: Data? = nil
     ) {
         self.init(
             keyManagementAlgorithm: keyManagementAlgorithm,
@@ -158,6 +170,8 @@ extension JWERegisteredFieldsHeader {
             pbes2SaltCount: pbes2SaltCount,
             senderKeyId: senderKeyId
         )
+        self.encapsulatedKey = encapsulatedKey
+        self.presharedKeyID = presharedKeyID
     }
     
     init(from: JWERegisteredFieldsHeader) {
@@ -182,7 +196,9 @@ extension JWERegisteredFieldsHeader {
             authenticationTag: from.authenticationTag,
             pbes2SaltInput: from.pbes2SaltInput,
             pbes2SaltCount: from.pbes2SaltCount,
-            senderKeyId: from.senderKeyID
+            senderKeyId: from.senderKeyID,
+            encapsulatedKey: from.encapsulatedKey,
+            presharedKeyID: from.presharedKeyID
         )
     }
     
@@ -214,7 +230,9 @@ extension JWERegisteredFieldsHeader {
             authenticationTag: header.authenticationTag,
             pbes2SaltInput: header.pbes2SaltInput,
             pbes2SaltCount: header.pbes2SaltCount,
-            senderKeyId: header.senderKeyID
+            senderKeyId: header.senderKeyID,
+            encapsulatedKey: header.encapsulatedKey,
+            presharedKeyID: header.presharedKeyID
         )
     }
 }
@@ -243,6 +261,8 @@ public struct DefaultJWEHeaderImpl: JWERegisteredFieldsHeader {
     public var pbes2SaltInput: Data?
     public var pbes2SaltCount: Int?
     public var senderKeyID: String?
+    public var encapsulatedKey: Data?
+    public var presharedKeyID: Data?
     
     /// Initializes a new `DefaultJWSHeaderImpl` instance with the specified parameters.
     ///

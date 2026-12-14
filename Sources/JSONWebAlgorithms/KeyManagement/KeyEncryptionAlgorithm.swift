@@ -10,7 +10,8 @@ import Foundation
 
 /// Supported JWE cryptographic algorithms for key management.
 ///
-/// For more information, see [RFC7518 Section 4.1](https://www.rfc-editor.org/rfc/rfc7518#section-4.1)
+/// For more information, see [RFC7518 Section 4.1](https://www.rfc-editor.org/rfc/rfc7518#section-4.1).
+/// The HPKE algorithms are defined in [Use of HPKE with JWE](https://datatracker.ietf.org/doc/draft-ietf-jose-hpke-encrypt/).
 public enum KeyManagementAlgorithm: String, Sendable, Equatable, Codable {
     /// RSA algorithm with PKCS #1 v1.5 padding.
     case rsa1_5 = "RSA1_5"
@@ -75,6 +76,77 @@ public enum KeyManagementAlgorithm: String, Sendable, Equatable, Codable {
     /// ECDH-1PU followed by AES key wrap with a 256-bit key.
     case ecdh1PUA256KW = "ECDH-1PU+A256KW"
 
+    /// HPKE Integrated Encryption with DHKEM(P-256, HKDF-SHA256), HKDF-SHA256 and AES-128-GCM.
+    ///
+    /// HPKE encrypts the payload itself, so the JWE has no `enc`, initialization vector or authentication tag.
+    case hpke0 = "HPKE-0"
+
+    /// HPKE Integrated Encryption with DHKEM(P-384, HKDF-SHA384), HKDF-SHA384 and AES-256-GCM.
+    ///
+    /// HPKE encrypts the payload itself, so the JWE has no `enc`, initialization vector or authentication tag.
+    case hpke1 = "HPKE-1"
+
+    /// HPKE Integrated Encryption with DHKEM(P-521, HKDF-SHA512), HKDF-SHA512 and AES-256-GCM.
+    ///
+    /// HPKE encrypts the payload itself, so the JWE has no `enc`, initialization vector or authentication tag.
+    case hpke2 = "HPKE-2"
+
+    /// HPKE Integrated Encryption with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and AES-128-GCM.
+    ///
+    /// HPKE encrypts the payload itself, so the JWE has no `enc`, initialization vector or authentication tag.
+    case hpke3 = "HPKE-3"
+
+    /// HPKE Integrated Encryption with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and ChaCha20Poly1305.
+    ///
+    /// HPKE encrypts the payload itself, so the JWE has no `enc`, initialization vector or authentication tag.
+    case hpke4 = "HPKE-4"
+
+    /// HPKE Integrated Encryption with DHKEM(P-256, HKDF-SHA256), HKDF-SHA256 and AES-256-GCM.
+    ///
+    /// HPKE encrypts the payload itself, so the JWE has no `enc`, initialization vector or authentication tag.
+    case hpke7 = "HPKE-7"
+
+    /// HPKE Key Encryption with DHKEM(P-256, HKDF-SHA256), HKDF-SHA256 and AES-128-GCM.
+    ///
+    /// HPKE encrypts the content encryption key, and the content is encrypted with the `enc` algorithm.
+    case hpke0KE = "HPKE-0-KE"
+
+    /// HPKE Key Encryption with DHKEM(P-384, HKDF-SHA384), HKDF-SHA384 and AES-256-GCM.
+    ///
+    /// HPKE encrypts the content encryption key, and the content is encrypted with the `enc` algorithm.
+    case hpke1KE = "HPKE-1-KE"
+
+    /// HPKE Key Encryption with DHKEM(P-521, HKDF-SHA512), HKDF-SHA512 and AES-256-GCM.
+    ///
+    /// HPKE encrypts the content encryption key, and the content is encrypted with the `enc` algorithm.
+    case hpke2KE = "HPKE-2-KE"
+
+    /// HPKE Key Encryption with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and AES-128-GCM.
+    ///
+    /// HPKE encrypts the content encryption key, and the content is encrypted with the `enc` algorithm.
+    case hpke3KE = "HPKE-3-KE"
+
+    /// HPKE Key Encryption with DHKEM(P-256, HKDF-SHA256), HKDF-SHA256 and AES-256-GCM.
+    ///
+    /// HPKE encrypts the content encryption key, and the content is encrypted with the `enc` algorithm.
+    case hpke7KE = "HPKE-7-KE"
+
+    /// Whether the algorithm uses Integrated Encryption, the key management mode where the algorithm encrypts the
+    /// payload itself and no content encryption algorithm is involved.
+    ///
+    /// A JWE with one of these algorithms must not have the `enc` header parameter, has exactly one recipient, and
+    /// its initialization vector and authentication tag are empty. Every other algorithm requires `enc`.
+    ///
+    /// For more information, see [Use of HPKE with JWE](https://datatracker.ietf.org/doc/draft-ietf-jose-hpke-encrypt/).
+    public var isIntegratedEncryption: Bool {
+        switch self {
+        case .hpke0, .hpke1, .hpke2, .hpke3, .hpke4, .hpke7:
+            return true
+        default:
+            return false
+        }
+    }
+
     /// Provides a `KeyWrapping` instance suitable for the key management algorithm.
     /// - Returns: An instance conforming to the `KeyWrapping` protocol, or `nil` if wrapping is not supported for the algorithm.
     public var wrapper: KeyWrapping? {
@@ -121,6 +193,9 @@ public enum KeyManagementAlgorithm: String, Sendable, Equatable, Codable {
             return AESKeyWrap()
         case .ecdh1PUA256KW:
             return AESKeyWrap()
+        case .hpke0, .hpke1, .hpke2, .hpke3, .hpke4, .hpke7,
+             .hpke0KE, .hpke1KE, .hpke2KE, .hpke3KE, .hpke7KE:
+            return nil
         }
     }
     
@@ -170,6 +245,9 @@ public enum KeyManagementAlgorithm: String, Sendable, Equatable, Codable {
             return AESKeyUnwrap()
         case .ecdh1PUA256KW:
             return AESKeyUnwrap()
+        case .hpke0, .hpke1, .hpke2, .hpke3, .hpke4, .hpke7,
+             .hpke0KE, .hpke1KE, .hpke2KE, .hpke3KE, .hpke7KE:
+            return nil
         }
     }
     

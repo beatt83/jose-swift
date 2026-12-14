@@ -37,6 +37,9 @@ extension KeyManagementAlgorithm {
 
         /// Direct use of a shared symmetric key.
         case direct = "DIRECT"
+
+        /// HPKE (Hybrid Public Key Encryption) family of algorithms, both Integrated Encryption and Key Encryption.
+        case hpke = "HPKE"
     }
 
     /// Property to determine the family of the cryptographic algorithm.
@@ -55,6 +58,9 @@ extension KeyManagementAlgorithm {
             return .pbes2
         case .ecdh1PU, .ecdh1PUA128KW, .ecdh1PUA192KW, .ecdh1PUA256KW:
             return .ecdh1pu
+        case .hpke0, .hpke1, .hpke2, .hpke3, .hpke4, .hpke7,
+             .hpke0KE, .hpke1KE, .hpke2KE, .hpke3KE, .hpke7KE:
+            return .hpke
         }
     }
 }
