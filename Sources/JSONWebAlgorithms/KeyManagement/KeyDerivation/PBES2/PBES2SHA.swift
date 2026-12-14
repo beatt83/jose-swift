@@ -15,6 +15,7 @@
  */
 
 import Crypto
+import _CryptoExtras
 @preconcurrency import CryptoSwift
 import Foundation
 import JSONWebKey
@@ -50,23 +51,27 @@ struct PBES2SHAKeyDerivation {
             throw CryptoError.invalidPBES2IterationCount(saltCount)
         }
         let keyLength: Int
+        let hashFunction: KDF.Insecure.PBKDF2.HashFunction
         switch variant {
         case .sha2(.sha256):
             keyLength = 16
+            hashFunction = .sha256
         case .sha2(.sha384):
             keyLength = 24
+            hashFunction = .sha384
         case .sha2(.sha512):
             keyLength = 32
+            hashFunction = .sha512
         default:
             throw CryptoError.unavailablePBES2ShaVariant
         }
-        let derivedKey = try Data(PKCS5.PBKDF2(
-            password: password.bytes,
-            salt: saltInput.bytes,
-            iterations: saltCount,
-            keyLength: keyLength,
-            variant: variant
-        ).calculate())
+        let derivedKey = try KDF.Insecure.PBKDF2.deriveKey(
+            from: password,
+            salt: saltInput,
+            using: hashFunction,
+            outputByteCount: keyLength,
+            unsafeUncheckedRounds: saltCount
+        ).withUnsafeBytes { Data($0) }
         
         return .init(
             derivedKey: derivedKey,
