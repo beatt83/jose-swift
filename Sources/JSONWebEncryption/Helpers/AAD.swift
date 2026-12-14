@@ -20,19 +20,25 @@ import Tools
 struct AAD {
     static func computeAAD<H: JWERegisteredFieldsHeader>(header: H?, aad: Data?) throws -> Data {
         guard let header else { return .init() }
+        if let aad, isAADAlreadyComputed(aad: aad) {
+            return aad
+        }
         let jsonData = try JSONEncoder.jose.encode(header)
         return try computeAAD(header: jsonData, aad: aad)
+    }
+
+    static func encodedHeaderAndAAD<H: JWERegisteredFieldsHeader>(
+        header: H?,
+        aad: Data?
+    ) throws -> (header: Data?, aad: Data) {
+        guard let header else { return (nil, .init()) }
+        let jsonData = try JSONEncoder.jose.encode(header)
+        return (jsonData, try computeAAD(header: jsonData, aad: aad))
     }
     
     static func computeAAD(header: Data?, aad: Data?) throws -> Data {
         if let aad {
-            if 
-                let aadStr = String(data: aad, encoding: .ascii),
-                (try? Base64URL.decode(aadStr)) != nil
-            {
-                return aad
-            }
-            guard !isAADAlreadyComposed(aad: aad) else {
+            guard !isAADAlreadyComputed(aad: aad) else {
                 return aad
             }
             let encodedHeader = Base64URL.encode(header ?? .init())
@@ -46,6 +52,16 @@ struct AAD {
         return Base64URL.encode(header ?? .init()).data(using: .ascii) ?? .init()
     }
     
+    private static func isAADAlreadyComputed(aad: Data) -> Bool {
+        if
+            let aadStr = String(data: aad, encoding: .ascii),
+            (try? Base64URL.decode(aadStr)) != nil
+        {
+            return true
+        }
+        return isAADAlreadyComposed(aad: aad)
+    }
+
     private static func isAADAlreadyComposed(aad: Data) -> Bool {
         guard
             let str = String(data: aad, encoding: .ascii)

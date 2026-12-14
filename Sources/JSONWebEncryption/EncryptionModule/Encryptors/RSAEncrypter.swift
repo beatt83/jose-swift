@@ -100,7 +100,7 @@ struct RSAJWEEncryptor: JWEEncryptor {
         
         let contentIv = try initializationVector
         ?? enc.encryptor.generateInitializationVector()
-        let aad =  try AAD.computeAAD(header: protectedHeader, aad: additionalAuthenticationData)
+        let (protectedHeaderData, aad) = try AAD.encodedHeaderAndAAD(header: protectedHeader, aad: additionalAuthenticationData)
         
         let finalPayload: Data
         if let compressAlg = getContentCompressionAlg(
@@ -126,7 +126,7 @@ struct RSAJWEEncryptor: JWEEncryptor {
         ?? protectedHeader.map { R.init(from: $0) }
         ?? R.init()
         
-        return .init(
+        var parts: JWEParts<P, R> = .init(
             protectedHeader: protectedHeader,
             recipientHeader: finalHeader,
             cipherText: encryption.cipher,
@@ -135,5 +135,7 @@ struct RSAJWEEncryptor: JWEEncryptor {
             initializationVector: contentIv,
             authenticationTag: encryption.authenticationData
         )
+        parts.protectedHeaderData = protectedHeaderData
+        return parts
     }
 }

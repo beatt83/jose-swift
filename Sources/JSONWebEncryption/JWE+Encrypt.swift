@@ -89,7 +89,7 @@ extension JWE {
             )
         let finalProtectedHeader = parts.protectedHeader ?? protectedHeader
         self.protectedHeader = finalProtectedHeader
-        self.protectedHeaderData = try JSONEncoder.jose.encode(finalProtectedHeader)
+        self.protectedHeaderData = try parts.protectedHeaderData ?? JSONEncoder.jose.encode(finalProtectedHeader)
         self.unprotectedHeader = nil
         self.unprotectedHeaderData = nil
         self.initializationVector = parts.initializationVector
@@ -175,7 +175,7 @@ extension JWE {
         ?? P.init()
         
         self.protectedHeader = finalProtectedHeader
-        self.protectedHeaderData = try JSONEncoder.jose.encode(finalProtectedHeader)
+        self.protectedHeaderData = try parts.protectedHeaderData ?? JSONEncoder.jose.encode(finalProtectedHeader)
         self.unprotectedHeader = unprotectedHeader
         self.unprotectedHeaderData = try unprotectedHeader.map { try JSONEncoder.jose.encode($0) }
         self.initializationVector = parts.initializationVector

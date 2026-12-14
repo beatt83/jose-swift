@@ -46,6 +46,8 @@ public struct JWEParts<P: JWERegisteredFieldsHeader, R: JWERegisteredFieldsHeade
     
     /// To ensure on cases of multiple encryption the ephemeral key is fully passed
     let ephemeralKey: JWK?
+
+    var protectedHeaderData: Data?
     
     /// Initializes a new `JWEParts` instance with the specified components.
     /// - Parameters:

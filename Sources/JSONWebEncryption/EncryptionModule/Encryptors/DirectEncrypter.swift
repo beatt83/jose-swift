@@ -80,7 +80,7 @@ struct DirectJWEEncryptor: JWEEncryptor {
         let cek = try cek ?? enc.encryptor.generateCEK()
         let contentIv = try initializationVector
         ?? enc.encryptor.generateInitializationVector()
-        let aad = try AAD.computeAAD(
+        let (protectedHeaderData, aad) = try AAD.encodedHeaderAndAAD(
             header: protectedHeader,
             aad: additionalAuthenticationData
         )
@@ -105,7 +105,7 @@ struct DirectJWEEncryptor: JWEEncryptor {
             ]
         )
         
-        return .init(
+        var parts: JWEParts<P, R> = .init(
             protectedHeader: protectedHeader,
             recipientHeader: recipientHeader,
             cipherText: encryption.cipher,
@@ -114,5 +114,7 @@ struct DirectJWEEncryptor: JWEEncryptor {
             initializationVector: contentIv,
             authenticationTag: encryption.authenticationData
         )
+        parts.protectedHeaderData = protectedHeaderData
+        return parts
     }
 }
