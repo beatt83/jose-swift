@@ -36,6 +36,8 @@ public struct JWT {
     
     /// The format of the JWT, either JWE (encrypted) or JWS (signed).
     public let format: Format
+
+    let claimsCache = RegisteredClaimsCache()
     
     /// A computed property that returns the JWT in its compact string representation.
     /// If the JWT is in JWE format, it returns the compact serialization of the JWE.
@@ -212,6 +214,24 @@ public extension JWT {
 extension JWT {
     /// The registered claims decoded from `payload`, or `nil` if the payload is not a JSON claims set.
     var registeredClaims: DefaultJWTClaimsImpl? {
-        try? JSONDecoder.jwt.decode(DefaultJWTClaimsImpl.self, from: payload)
+        claimsCache.claims(of: payload)
+    }
+}
+
+final class RegisteredClaimsCache: @unchecked Sendable {
+    private let lock = NSLock()
+    private var decoded = false
+    private var claims: DefaultJWTClaimsImpl?
+    private(set) var decodeCount = 0
+
+    func claims(of payload: Data) -> DefaultJWTClaimsImpl? {
+        lock.lock()
+        defer { lock.unlock() }
+        if !decoded {
+            claims = try? JSONDecoder.jwt.decode(DefaultJWTClaimsImpl.self, from: payload)
+            decoded = true
+            decodeCount += 1
+        }
+        return claims
     }
 }
