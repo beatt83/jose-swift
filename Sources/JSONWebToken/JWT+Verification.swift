@@ -19,6 +19,7 @@ import JSONWebAlgorithms
 import JSONWebEncryption
 import JSONWebKey
 import JSONWebSignature
+import Tools
 import X509
 
 extension JWT {
@@ -132,10 +133,10 @@ extension JWT {
         validators: [Validator] = Validator.defaultValidatorCluster,
         hpkeParameters: HPKEParameters? = nil
     ) async throws -> JWT {
-        let components = jwtString.split(separator: ".", omittingEmptySubsequences: false)
+        let components = CompactSerialization.parts(of: jwtString)
         switch components.count {
         case 3:
-            let jws = try JWS(jwsString: jwtString)
+            let jws = try JWS(jwsString: jwtString, parts: components, headerType: DefaultJWSHeaderImpl.self)
             if jws.protectedHeader.contentType == "JWT" {
                 try verifyOuterLayer(jws: jws, key: senderKey, nestedKeys: nestedKeys)
                 return try await verifyNestedWithMultipleKeys(
@@ -227,10 +228,10 @@ extension JWT {
         validators: [Validator] = Validator.defaultValidatorCluster,
         hpkeParameters: HPKEParameters? = nil
     ) async throws -> JWT {
-        let components = jwtString.split(separator: ".", omittingEmptySubsequences: false)
+        let components = CompactSerialization.parts(of: jwtString)
         switch components.count {
         case 3:
-            let jws = try JWS(jwsString: jwtString)
+            let jws = try JWS(jwsString: jwtString, parts: components, headerType: DefaultJWSHeaderImpl.self)
             if jws.protectedHeader.contentType == "JWT" {
                 try verifyOuterLayer(jws: jws, key: signerKey, nestedKeys: nestedKeys)
                 return try await verifyNestedWithMultipleKeys(

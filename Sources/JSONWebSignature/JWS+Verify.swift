@@ -214,18 +214,19 @@ extension JWS {
     /// - Throws: An error if the verification process fails due to an invalid JWS format, missing key, or other issues.
     /// - Returns: A Boolean value indicating whether the signature is valid (`true`) or not (`false`).
     public static func verify<Key>(jwsString: String, payload: Data, key: Key?, allowUnsecured: Bool = false) throws -> Bool {
-        let components = jwsString.split(separator: ".", omittingEmptySubsequences: false)
+        let components = CompactSerialization.parts(of: jwsString)
         guard components.count == 3 else {
             throw JWSError.invalidString
         }
-        let header = try Base64URL.decode(String(components[0]))
+        let header = try Base64URL.decode(components[0])
         guard try unencodedBase64Payload(header: header) else {
-            return try JWS(jwsString: jwsString).verify(key: key, allowUnsecured: allowUnsecured)
+            return try JWS(jwsString: jwsString, parts: components, headerType: DefaultJWSHeaderImpl.self)
+                .verify(key: key, allowUnsecured: allowUnsecured)
         }
         return try JWS(
             protectedHeaderData: header,
             data: payload,
-            signature: try Base64URL.decode(String(components[2]))
+            signature: try Base64URL.decode(components[2])
         ).verify(key: key, allowUnsecured: allowUnsecured)
     }
 }

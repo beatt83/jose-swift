@@ -199,10 +199,10 @@ public extension JWT {
     /// - Throws: An error if the format cannot be determined.
     /// - Returns: The format of the JWT.
     static func jwtFormat(jwtString: String) throws -> Format {
-        let components = jwtString.split(separator: ".", omittingEmptySubsequences: false)
+        let components = CompactSerialization.parts(of: jwtString)
         switch components.count {
         case 3:
-            return try .jws(.init(jwsString: jwtString))
+            return try .jws(JWS(jwsString: jwtString, parts: components, headerType: DefaultJWSHeaderImpl.self))
         case 5:
             return try .jwe(.init(compactString: jwtString))
         default:

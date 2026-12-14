@@ -18,9 +18,17 @@ public enum Base64URL {
     /// - Throws: `Base64URLError.invalidBase64` if the input string is not a valid Base64URL-encoded string.
     ///           `Base64URLError.unableToCreateDataFromBase64String` if the input string cannot be converted to a Data object.
     public static func decode(_ value: String) throws -> Data {
+        try decode(utf8: value.utf8) { value }
+    }
+
+    package static func decode(_ value: Substring) throws -> Data {
+        try decode(utf8: value.utf8) { String(value) }
+    }
+
+    private static func decode<Bytes: Collection<UInt8>>(utf8: Bytes, string: () -> String) throws -> Data {
         // One pass over the bytes: swap the two URL-safe characters for their standard Base64
         // counterparts and check that nothing outside the two alphabets is present.
-        var bytes = Array(value.utf8)
+        var bytes = Array(utf8)
         for index in bytes.indices {
             switch bytes[index] {
             case UInt8(ascii: "-"):
@@ -35,7 +43,7 @@ public enum Base64URL {
             default:
                 // Anything else is refused. The string-based route reports it, so the error and
                 // the text it carries stay exactly what they have always been.
-                return try decodeReplacingOccurrences(value)
+                return try decodeReplacingOccurrences(string())
             }
         }
 
