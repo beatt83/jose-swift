@@ -63,7 +63,8 @@ struct HPKEJWEEncryptor: JWEEncryptor {
         saltLength: Int?,
         iterationCount: Int?,
         ephemeralKey: JWK?,
-        hasMultiRecipients: Bool
+        hasMultiRecipients: Bool,
+        hpkeParameters: HPKEParameters?
     ) throws -> JWEParts<P, R> {
         guard let alg = getKeyAlgorithm(
             protectedHeader: protectedHeader,
@@ -82,7 +83,8 @@ struct HPKEJWEEncryptor: JWEEncryptor {
                 unprotectedHeader: unprotectedHeader,
                 recipientHeader: recipientHeader,
                 additionalAuthenticationData: additionalAuthenticationData,
-                hasMultiRecipients: hasMultiRecipients
+                hasMultiRecipients: hasMultiRecipients,
+                hpkeParameters: hpkeParameters
             )
         }
 
@@ -113,11 +115,22 @@ struct HPKEJWEEncryptor: JWEEncryptor {
             throw JWE.JWEError.missingRecipientKey
         }
 
+        let presharedKey = try HPKEInputs.presharedKey(
+            parameters: hpkeParameters,
+            presharedKeyID: HPKEInputs.presharedKeyID(
+                protectedHeader: protectedHeader,
+                unprotectedHeader: unprotectedHeader,
+                recipientHeader: recipientHeader
+            )
+        )
+
         let cek = try cek ?? enc.encryptor.generateCEK()
         let sealedKey = try HPKEEncryption(algorithm: alg).seal(
             cek,
             to: recipientKey,
-            info: HPKERecipientInfo.keyEncryption(enc: enc)
+            info: HPKEInputs.keyEncryptionInfo(enc: enc, recipientExtraInfo: hpkeParameters?.info ?? Data()),
+            presharedKey: presharedKey?.key,
+            presharedKeyID: presharedKey?.id
         )
 
         var finalProtectedHeader = protectedHeader
@@ -181,13 +194,14 @@ struct HPKEJWEEncryptor: JWEEncryptor {
         unprotectedHeader: U?,
         recipientHeader: R?,
         additionalAuthenticationData: Data?,
-        hasMultiRecipients: Bool
+        hasMultiRecipients: Bool,
+        hpkeParameters: HPKEParameters?
     ) throws -> JWEParts<P, R> {
         guard !hasMultiRecipients else {
             throw JWE.JWEError.algorithmSupportsOnlyOneRecipient(alg: alg)
         }
 
-        try checkIntegratedEncryptionHeaders(
+        try IntegratedEncryption.checkHeaders(
             alg: alg,
             protectedHeader: protectedHeader,
             unprotectedHeader: unprotectedHeader,
@@ -203,6 +217,19 @@ struct HPKEJWEEncryptor: JWEEncryptor {
         if finalProtectedHeader.keyManagementAlgorithm != alg {
             finalProtectedHeader.keyManagementAlgorithm = alg
             finalRecipientHeader?.keyManagementAlgorithm = nil
+        }
+
+        let presharedKey = try HPKEInputs.presharedKey(
+            parameters: hpkeParameters,
+            presharedKeyID: HPKEInputs.presharedKeyID(
+                protectedHeader: protectedHeader,
+                unprotectedHeader: unprotectedHeader,
+                recipientHeader: recipientHeader
+            )
+        )
+        if let presharedKey, finalProtectedHeader.presharedKeyID != presharedKey.id {
+            finalProtectedHeader.presharedKeyID = presharedKey.id
+            finalRecipientHeader?.presharedKeyID = nil
         }
 
         let aad = try AAD.computeAAD(header: finalProtectedHeader, aad: additionalAuthenticationData)
@@ -221,7 +248,10 @@ struct HPKEJWEEncryptor: JWEEncryptor {
         let sealed = try HPKEEncryption(algorithm: alg).seal(
             finalPayload,
             to: recipientKey,
-            additionalAuthenticatedData: aad
+            info: hpkeParameters?.info ?? Data(),
+            additionalAuthenticatedData: aad,
+            presharedKey: presharedKey?.key,
+            presharedKeyID: presharedKey?.id
         )
 
         return .init(

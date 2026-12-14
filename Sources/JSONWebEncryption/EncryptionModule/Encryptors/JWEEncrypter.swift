@@ -58,7 +58,8 @@ public protocol JWEEncryptor: Sendable {
         saltLength: Int?,
         iterationCount: Int?,
         ephemeralKey: JWK?,
-        hasMultiRecipients: Bool
+        hasMultiRecipients: Bool,
+        hpkeParameters: HPKEParameters?
     ) throws -> JWEParts<P, R>
 }
 
@@ -91,7 +92,8 @@ public protocol JWEMultiEncryptor: Sendable {
         additionalAuthenticationData: Data?,
         password: Data?,
         saltLength: Int?,
-        iterationCount: Int?
+        iterationCount: Int?,
+        hpkeParameters: HPKEParameters?
     ) throws -> [JWEParts<P, R>]
 }
 
@@ -132,7 +134,8 @@ extension JWEEncryptor {
         saltLength: Int? = nil,
         iterationCount: Int? = nil,
         ephemeralKey: JWK? = nil,
-        multiRecipients: Bool = false
+        multiRecipients: Bool = false,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> JWEParts<P, R> {
         try self.encrypt(
             payload: payload,
@@ -148,7 +151,8 @@ extension JWEEncryptor {
             saltLength: saltLength,
             iterationCount: iterationCount,
             ephemeralKey: ephemeralKey,
-            hasMultiRecipients: multiRecipients
+            hasMultiRecipients: multiRecipients,
+            hpkeParameters: hpkeParameters
         )
     }
 }
@@ -184,7 +188,8 @@ extension JWEMultiEncryptor {
         additionalAuthenticationData: Data? = nil,
         password: Data? = nil,
         saltLength: Int? = nil,
-        iterationCount: Int? = nil
+        iterationCount: Int? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> [JWEParts<P, DefaultJWEHeaderImpl>] {
         try self.encrypt(
             payload: payload,
@@ -199,7 +204,8 @@ extension JWEMultiEncryptor {
             additionalAuthenticationData: additionalAuthenticationData,
             password: password,
             saltLength: saltLength,
-            iterationCount: iterationCount
+            iterationCount: iterationCount,
+            hpkeParameters: hpkeParameters
         )
     }
 }

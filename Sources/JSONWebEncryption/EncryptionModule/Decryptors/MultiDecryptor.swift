@@ -34,12 +34,13 @@ struct MultiDecryptor: JWEMultiDecryptor {
         recipientKey: JWK?,
         additionalAuthenticationData: Data?,
         tryAllRecipients: Bool,
-        password: Data? = nil,
-        encryptionModule: JWEEncryptionModule
+        password: Data?,
+        encryptionModule: JWEEncryptionModule,
+        hpkeParameters: HPKEParameters?
     ) throws -> Data {
         let aad = try AAD.computeAAD(header: protectedHeader, aad: additionalAuthenticationData)
 
-        try checkIntegratedEncryptionHasOneRecipient(
+        try IntegratedEncryption.checkHasOneRecipient(
             recipientHeaders: recipients.map(\.header),
             protectedHeader: protectedHeader,
             unprotectedHeader: unprotectedHeader
@@ -69,7 +70,9 @@ struct MultiDecryptor: JWEMultiDecryptor {
                     authenticationTag: authenticationTag,
                     additionalAuthenticationData: aad,
                     senderKey: senderKey,
-                    recipientKey: recipientKey
+                    recipientKey: recipientKey,
+                    password: nil,
+                    hpkeParameters: hpkeParameters
                 )) != nil
             }
             
@@ -95,7 +98,9 @@ struct MultiDecryptor: JWEMultiDecryptor {
                 authenticationTag: authenticationTag,
                 additionalAuthenticationData: aad,
                 senderKey: senderKey,
-                recipientKey: recipientKey
+                recipientKey: recipientKey,
+                password: nil,
+                hpkeParameters: hpkeParameters
             )
         }
         
@@ -126,7 +131,9 @@ struct MultiDecryptor: JWEMultiDecryptor {
             authenticationTag: authenticationTag,
             additionalAuthenticationData: aad,
             senderKey: senderKey,
-            recipientKey: recipientKey
+            recipientKey: recipientKey,
+            password: nil,
+            hpkeParameters: hpkeParameters
         )
     }
 }

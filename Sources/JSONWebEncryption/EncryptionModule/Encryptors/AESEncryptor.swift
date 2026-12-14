@@ -56,7 +56,8 @@ struct AESJWEEncryptor: JWEEncryptor {
         saltLength: Int?,
         iterationCount: Int?,
         ephemeralKey: JWK?,
-        hasMultiRecipients: Bool
+        hasMultiRecipients: Bool,
+        hpkeParameters: HPKEParameters?
     ) throws -> JWEParts<P, R> {
         guard let alg = getKeyAlgorithm(
             protectedHeader: protectedHeader,

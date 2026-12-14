@@ -332,7 +332,7 @@ final class HPKEIntegratedEncryptionTests: XCTestCase {
         {"unprotected":{"alg":"HPKE-0"},"encrypted_key":"\(compact[1])","ciphertext":"\(compact[3])"}
         """
         XCTAssertThrowsError(try JWE.decrypt(jweJson: Data(unprotected.utf8), recipientKey: privateKey)) {
-            guard case JWE.JWEError.algorithmMustBeInProtectedHeader(alg: .hpke0) = $0 else {
+            guard case JWE.JWEError.headerParameterMustBeProtected(name: "alg", alg: .hpke0) = $0 else {
                 return XCTFail("Unexpected error: \($0)")
             }
         }
@@ -341,7 +341,7 @@ final class HPKEIntegratedEncryptionTests: XCTestCase {
         {"header":{"alg":"HPKE-0"},"encrypted_key":"\(compact[1])","ciphertext":"\(compact[3])"}
         """
         XCTAssertThrowsError(try JWE.decrypt(jweJson: Data(perRecipient.utf8), recipientKey: privateKey)) {
-            guard case JWE.JWEError.algorithmMustBeInProtectedHeader(alg: .hpke0) = $0 else {
+            guard case JWE.JWEError.headerParameterMustBeProtected(name: "alg", alg: .hpke0) = $0 else {
                 return XCTFail("Unexpected error: \($0)")
             }
         }

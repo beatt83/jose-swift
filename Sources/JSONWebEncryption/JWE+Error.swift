@@ -71,10 +71,13 @@ extension JWE {
         ///   - alg: The key management algorithm.
         case headerParameterNotAllowed(name: String, alg: KeyManagementAlgorithm)
 
-        /// Error indicating that the algorithm was found outside the protected header.
-        /// The HPKE Integrated Encryption algorithms must be named in the protected header.
-        /// - Parameter alg: The key management algorithm.
-        case algorithmMustBeInProtectedHeader(alg: KeyManagementAlgorithm)
+        /// Error indicating that a header parameter was found outside the protected header and the
+        /// algorithm requires it there. With the HPKE Integrated Encryption algorithms that is the case
+        /// for `alg` and `psk_id`.
+        /// - Parameters:
+        ///   - name: The name of the header parameter.
+        ///   - alg: The key management algorithm.
+        case headerParameterMustBeProtected(name: String, alg: KeyManagementAlgorithm)
 
         /// Error indicating that the algorithm was used with more than one recipient.
         /// The HPKE Integrated Encryption algorithms encrypt the payload to exactly one recipient.
@@ -85,6 +88,14 @@ extension JWE {
         /// algorithm requires both to be empty, as the HPKE Integrated Encryption algorithms do.
         /// - Parameter alg: The key management algorithm.
         case unexpectedInitializationVectorOrAuthenticationTag(alg: KeyManagementAlgorithm)
+
+        /// Error indicating that the JWE names a pre-shared key in `psk_id` and no pre-shared key was
+        /// given. Pass it in `HPKEParameters`.
+        case missingPresharedKey
+
+        /// Error indicating that a pre-shared key was given and the JWE has no `psk_id` header
+        /// parameter. On decryption this means the JWE was not encrypted with a pre-shared key.
+        case missingPresharedKeyID
 
         /// Error indicating that the Initialization Vector (IV) for content encryption is missing.
         case missingContentIV

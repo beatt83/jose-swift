@@ -51,7 +51,8 @@ struct DirectJWEEncryptor: JWEEncryptor {
         saltLength: Int?,
         iterationCount: Int?,
         ephemeralKey: JWK?,
-        hasMultiRecipients: Bool
+        hasMultiRecipients: Bool,
+        hpkeParameters: HPKEParameters?
     ) throws -> JWEParts<P, R> {
         guard let enc = getEncoding(
             protectedHeader: protectedHeader,

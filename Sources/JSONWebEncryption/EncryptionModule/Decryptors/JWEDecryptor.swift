@@ -52,7 +52,8 @@ public protocol JWEDecryptor: Sendable {
         additionalAuthenticationData: Data?,
         senderKey: JWK?,
         recipientKey: JWK?,
-        password: Data?
+        password: Data?,
+        hpkeParameters: HPKEParameters?
     ) throws -> Data
 }
 
@@ -86,7 +87,8 @@ public protocol JWEMultiDecryptor: Sendable {
         additionalAuthenticationData: Data?,
         tryAllRecipients: Bool,
         password: Data?,
-        encryptionModule: JWEEncryptionModule
+        encryptionModule: JWEEncryptionModule,
+        hpkeParameters: HPKEParameters?
     ) throws -> Data
 }
 
@@ -123,7 +125,8 @@ public extension JWEDecryptor {
         additionalAuthenticationData: Data? = nil,
         senderKey: JWK? = nil,
         recipientKey: JWK? = nil,
-        password: Data? = nil
+        password: Data? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> Data {
         try self.decrypt(
             protectedHeader: protectedHeader,
@@ -136,7 +139,8 @@ public extension JWEDecryptor {
             additionalAuthenticationData: additionalAuthenticationData,
             senderKey: senderKey,
             recipientKey: recipientKey,
-            password: password
+            password: password,
+            hpkeParameters: hpkeParameters
         )
     }
     
@@ -168,7 +172,8 @@ public extension JWEDecryptor {
         additionalAuthenticationData: Data? = nil,
         senderKey: JWK? = nil,
         recipientKey: JWK? = nil,
-        password: Data? = nil
+        password: Data? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> Data {
         let aad = try AAD.computeAAD(header: encodedProtectedHeader, aad: additionalAuthenticationData)
         
@@ -185,7 +190,8 @@ public extension JWEDecryptor {
             additionalAuthenticationData: aad,
             senderKey: senderKey,
             recipientKey: recipientKey,
-            password: password
+            password: password,
+            hpkeParameters: hpkeParameters
         )
     }
 }
@@ -225,7 +231,8 @@ public extension JWEMultiDecryptor {
         additionalAuthenticationData: Data? = nil,
         tryAllRecipients: Bool = false,
         password: Data? = nil,
-        encryptionModule: JWEEncryptionModule = .default
+        encryptionModule: JWEEncryptionModule = .default,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> Data {
         try self.decrypt(
             protectedHeader: protectedHeader,
@@ -239,7 +246,8 @@ public extension JWEMultiDecryptor {
             additionalAuthenticationData: additionalAuthenticationData,
             tryAllRecipients: tryAllRecipients,
             password: password,
-            encryptionModule: encryptionModule
+            encryptionModule: encryptionModule,
+            hpkeParameters: hpkeParameters
         )
     }
     
@@ -273,7 +281,8 @@ public extension JWEMultiDecryptor {
         additionalAuthenticationData: Data?,
         tryAllRecipients: Bool = false,
         password: Data? = nil,
-        encryptionModule: JWEEncryptionModule = .default
+        encryptionModule: JWEEncryptionModule = .default,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> Data {
         let aad = try AAD.computeAAD(header: encodedProtectedHeader, aad: additionalAuthenticationData)
         return try self.decrypt(
@@ -290,7 +299,8 @@ public extension JWEMultiDecryptor {
             additionalAuthenticationData: aad,
             tryAllRecipients: tryAllRecipients,
             password: password,
-            encryptionModule: encryptionModule
+            encryptionModule: encryptionModule,
+            hpkeParameters: hpkeParameters
         )
     }
 }

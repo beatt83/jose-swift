@@ -48,7 +48,8 @@ struct DirectJWEDecryptor: JWEDecryptor {
         additionalAuthenticationData: Data?,
         senderKey: JWK?,
         recipientKey: JWK?,
-        password: Data?
+        password: Data?,
+        hpkeParameters: HPKEParameters?
     ) throws -> Data {
         guard let enc = getEncoding(
             protectedHeader: protectedHeader,

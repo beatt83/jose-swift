@@ -308,7 +308,7 @@ final class HPKEKeyEncryptionTests: XCTestCase {
                 encryptedKey,
                 encapsulatedKey: encapsulatedKey,
                 using: privateKey,
-                info: HPKERecipientInfo.keyEncryption(enc: .a256GCM)
+                info: HPKEInputs.keyEncryptionInfo(enc: .a256GCM)
             ).count,
             32
         )
@@ -317,11 +317,11 @@ final class HPKEKeyEncryptionTests: XCTestCase {
                 encryptedKey,
                 encapsulatedKey: encapsulatedKey,
                 using: privateKey,
-                info: HPKERecipientInfo.keyEncryption(enc: .c20P)
+                info: HPKEInputs.keyEncryptionInfo(enc: .c20P)
             )
         )
         XCTAssertEqual(
-            HPKERecipientInfo.keyEncryption(enc: .a128GCM).map { String(format: "%02x", $0) }.joined(),
+            HPKEInputs.keyEncryptionInfo(enc: .a128GCM).map { String(format: "%02x", $0) }.joined(),
             "4a4f53452d48504b452072637074ff4131323847434dff"
         )
     }

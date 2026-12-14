@@ -34,13 +34,14 @@ struct MultiEncryptor: JWEMultiEncryptor {
         additionalAuthenticationData: Data?,
         password: Data?,
         saltLength: Int?,
-        iterationCount: Int?
+        iterationCount: Int?,
+        hpkeParameters: HPKEParameters?
     ) throws -> [JWEParts<P, R>] {
         guard !recipients.isEmpty else {
             throw JWE.JWEError.noRecipients
         }
 
-        if let integrated = try integratedEncryptionAlgorithm(
+        if let integrated = try IntegratedEncryption.algorithm(
             recipientHeaders: recipients.map(\.header),
             protectedHeader: protectedHeader,
             unprotectedHeader: unprotectedHeader
@@ -64,7 +65,8 @@ struct MultiEncryptor: JWEMultiEncryptor {
                         saltLength: saltLength,
                         iterationCount: iterationCount,
                         ephemeralKey: nil,
-                        hasMultiRecipients: false
+                        hasMultiRecipients: false,
+                        hpkeParameters: hpkeParameters
                     )
             ]
         }
@@ -107,7 +109,8 @@ struct MultiEncryptor: JWEMultiEncryptor {
                 saltLength: saltLength,
                 iterationCount: iterationCount,
                 ephemeralKey: nil,
-                hasMultiRecipients: true
+                hasMultiRecipients: true,
+                hpkeParameters: hpkeParameters
             )
         
         return try [firstEncryption] + recipients.map { recipientHeader, key in
@@ -137,7 +140,8 @@ struct MultiEncryptor: JWEMultiEncryptor {
                     saltLength: saltLength,
                     iterationCount: iterationCount,
                     ephemeralKey: firstEncryption.ephemeralKey,
-                    hasMultiRecipients: true
+                    hasMultiRecipients: true,
+                    hpkeParameters: hpkeParameters
                 )
         }
     }
