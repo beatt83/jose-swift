@@ -103,6 +103,17 @@ Note: JWT supports X.509 validation in conformance with [RFC-7797](https://datat
 | PBES2-HS256+A128KW |:white_check_mark:|
 | PBES2-HS384+A192KW |:white_check_mark:|
 | PBES2-HS512+A256KW |:white_check_mark:|
+| HPKE-0\*          |:white_check_mark:|
+| HPKE-1\*          |:white_check_mark:|
+| HPKE-2\*          |:white_check_mark:|
+| HPKE-3\*          |:white_check_mark:|
+| HPKE-4\*          |:white_check_mark:|
+| HPKE-7\*          |:white_check_mark:|
+| HPKE-0-KE\*       |:white_check_mark:|
+| HPKE-1-KE\*       |:white_check_mark:|
+| HPKE-2-KE\*       |:white_check_mark:|
+| HPKE-3-KE\*       |:white_check_mark:|
+| HPKE-7-KE\*       |:white_check_mark:|
 
 </td><td valign="top">
 
@@ -118,6 +129,10 @@ Note: JWT supports X.509 validation in conformance with [RFC-7797](https://datat
 | XC20P           |:white_check_mark:|
 
 </td></tr> </table>
+
+\* HPKE as defined in [draft-ietf-jose-hpke-encrypt-22](https://datatracker.ietf.org/doc/draft-ietf-jose-hpke-encrypt/22/).
+On Apple platforms it needs iOS 17, macOS 14, Mac Catalyst 17, tvOS 17, watchOS 10 or visionOS 1; on Linux, Android and
+Windows it is always available. HPKE-5, HPKE-6 and HPKE-5-KE (X448) are not supported.
 
 ### JWS
 
@@ -200,6 +215,9 @@ always available. ML-DSA-44 is not supported.
 - ML-DSA signatures need iOS 26, macOS 26, Mac Catalyst 26, tvOS 26, watchOS 26 or visionOS 26 on Apple platforms.
   On older versions the library still builds and runs, and signing or verifying with ML-DSA throws
   `CryptoError.algorithmNotAvailableOnThisOSVersion`. On Linux, Android and Windows they are always available.
+- HPKE encryption needs iOS 17, macOS 14, Mac Catalyst 17, tvOS 17, watchOS 10 or visionOS 1 on Apple platforms.
+  On older versions the library still builds and runs, and encrypting or decrypting with HPKE throws
+  `CryptoError.algorithmNotAvailableOnThisOSVersion`. On Linux, Android and Windows it is always available.
 - Dependencies:
     - [swift-crypto](https://github.com/apple/swift-crypto)
     - [CryptoSwift](https://github.com/krzyzanowskim/CryptoSwift)
@@ -302,6 +320,12 @@ documentation explaining the reasons, the best practices and how to use the new 
   `keyAlgorithmMismatch`. A `switch` over one of these without a `default` needs the new cases. `JWK` has two new
   properties, `pub` and `priv`, and its initializer has two new parameters with default values. See
   [Post-Quantum Signatures](https://beatt83.github.io/jose-swift/documentation/jose-swift/postquantumsignatures).
+- **HPKE changes the JWE protocols and adds cases to public enums.** The `encrypt` and `decrypt` requirements of
+  `JWEEncryptor`, `JWEMultiEncryptor`, `JWEDecryptor` and `JWEMultiDecryptor` have a new `hpkeParameters` parameter, so
+  a custom encryptor or decryptor must add it. `JWERegisteredFieldsHeader` has two new requirements, `encapsulatedKey`
+  (`ek`) and `presharedKeyID` (`psk_id`), so a custom header type must add them. `KeyManagementAlgorithm` has the
+  `hpke` cases, and `JWEError` and `CryptoError` have new cases; a `switch` over one of these without a `default` needs
+  them. See [Encrypting with HPKE](https://beatt83.github.io/jose-swift/documentation/jose-swift/hpkeencryption).
 
 ## Modules
 
@@ -464,7 +488,10 @@ Please check our documentation for more on [JWE Encryption](https://beatt83.gith
     - PBES2-HS256+A128KW (PBES2 with HMAC SHA-256 and "A128KW" wrapping)
     - PBES2-HS384+A192KW (PBES2 with HMAC SHA-384 and "A192KW" wrapping)
     - PBES2-HS512+A256KW (PBES2 with HMAC SHA-512 and "A256KW" wrapping)
+    - HPKE-0, HPKE-1, HPKE-2, HPKE-3, HPKE-4, HPKE-7 (HPKE Integrated Encryption, with no content encryption algorithm)
+    - HPKE-0-KE, HPKE-1-KE, HPKE-2-KE, HPKE-3-KE, HPKE-7-KE (HPKE Key Encryption)
     - Note: ECDH-1PU is specified in [draft-ietf-jose-cfrg-curves-10](https://datatracker.ietf.org/doc/draft-ietf-jose-cfrg-curves/10/)
+    - Note: HPKE is specified in [draft-ietf-jose-hpke-encrypt-22](https://datatracker.ietf.org/doc/draft-ietf-jose-hpke-encrypt/22/)
 
 2. **Content Encryption Algorithms**:
     - A128CBC-HS256 (AES CBC using 128-bit key with HMAC SHA-256)
@@ -534,6 +561,33 @@ let keyJWK = JWK(keyType: .rsa, algorithm: "A256GCM", keyID: rsaKeyId, e: rsaKey
 let jwe = try JWE(payload: wrappedPayload, protectedHeader: header, recipientKey: jwk)
 ```
 
+
+#### Encrypting with HPKE
+
+HPKE ([RFC 9180](https://datatracker.ietf.org/doc/html/rfc9180)) can encrypt the payload itself (Integrated
+Encryption, `HPKE-0`) or the content encryption key (Key Encryption, `HPKE-0-KE`):
+
+```swift
+let recipientKey = P256.KeyAgreement.PrivateKey()
+let payload = Data("Hello, World!".utf8)
+
+// Integrated Encryption: no content encryption algorithm
+let jwe = try JWE(payload: payload, keyManagementAlg: .hpke0, recipientKey: recipientKey.publicKey)
+
+// Key Encryption: HPKE encrypts the content encryption key
+let jweKE = try JWE(
+    payload: payload,
+    keyManagementAlg: .hpke0KE,
+    encryptionAlgorithm: .a256GCM,
+    recipientKey: recipientKey.publicKey
+)
+
+let decrypted = try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: recipientKey)
+```
+
+The library follows version 22 of the draft, which is not yet an RFC. Pre-shared keys, application info, several
+recipients and JWTs are covered in
+[Encrypting with HPKE](https://beatt83.github.io/jose-swift/documentation/jose-swift/hpkeencryption).
 
 ### JWT (JSON Web Token)
 JWT is a compact, URL-safe means of representing claims to be transferred between two parties. This module offers tools for creating, parsing, validating, and manipulating JWTs, with support for various signing and encryption methods, as specified in [RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519).
@@ -699,6 +753,8 @@ Contributions to the library are welcome. Please ensure that your contributions 
 - [JSON Web Algorithms (JWA) - RFC 7518](https://datatracker.ietf.org/doc/html/rfc7518)
 - [JSON Web Token (JWT) - RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519)
 - [ML-DSA for JOSE and COSE - RFC 9964](https://datatracker.ietf.org/doc/html/rfc9964)
+- [Hybrid Public Key Encryption (HPKE) - RFC 9180](https://datatracker.ietf.org/doc/html/rfc9180)
+- [Use of HPKE with JOSE - draft-ietf-jose-hpke-encrypt-22](https://datatracker.ietf.org/doc/draft-ietf-jose-hpke-encrypt/22/)
 
 ## Acknowledgments
 

@@ -42,6 +42,7 @@ public protocol JWEEncryptor: Sendable {
     ///   - iterationCount: Iteration count for PBES2 (optional).
     ///   - ephemeralKey: JWK that represents the ephemeral key needed for some protocols (optional).
     ///   - hasMultiRecipients: Flag indicating multiple recipients (affects AAD computation).
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. Other algorithms ignore it.
     /// - Returns: JWEParts containing the components of the encrypted JWE.
     /// - Throws: Encryption related errors.
     func encrypt<P: JWERegisteredFieldsHeader, U: JWERegisteredFieldsHeader, R: JWERegisteredFieldsHeader>(
@@ -79,6 +80,7 @@ public protocol JWEMultiEncryptor: Sendable {
     ///   - saltLength: Salt length for PBES2 (optional).
     ///   - iterationCount: Iteration count for PBES2 (optional).
     ///   - encryptionModule: Encryption module to be used.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. Other algorithms ignore it.
     /// - Returns: Array of JWEParts for each recipient.
     /// - Throws: Encryption related errors.
     func encrypt<P: JWERegisteredFieldsHeader, U: JWERegisteredFieldsHeader, R: JWERegisteredFieldsHeader>(
@@ -114,6 +116,7 @@ extension JWEEncryptor {
     ///   - saltLength: Optional salt length for key derivation algorithms.
     ///   - iterationCount: Optional iteration count for key derivation algorithms.
     ///   - multiRecipients: Indicates whether the JWE has multiple recipients.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. Other algorithms ignore it.
     /// - Returns: JWEParts containing the components of the encrypted JWE.
     /// - Throws: Encryption errors.
     func encrypt<
@@ -172,6 +175,7 @@ extension JWEMultiEncryptor {
     ///   - saltLength: Optional salt length for key derivation algorithms.
     ///   - iterationCount: Optional iteration count for key derivation algorithms.
     ///   - encryptionModule: The encryption module to be used.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. Other algorithms ignore it.
     /// - Returns: An array of JWEParts for each recipient.
     /// - Throws: Encryption errors.
     public func encrypt<
