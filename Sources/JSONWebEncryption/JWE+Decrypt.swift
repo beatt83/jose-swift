@@ -75,9 +75,9 @@ extension JWE {
         ) else {
             throw JWEError.missingKeyAlgorithm
         }
-        
+
         let senderKey = try senderKey.map { try prepareJWK(key: $0) }
-        let recipientKey = try recipientKey.map { try prepareJWK(key: $0) }
+        let recipientKey = try recipientKey.map { try prepareSingleRecipientDecryptionJWK(key: $0) }
         defer {
             senderKey?.releaseNativeKey()
             recipientKey?.releaseNativeKey()

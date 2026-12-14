@@ -565,3 +565,10 @@ func prepareJWK(key: KeyRepresentable?) throws -> JWK {
         throw CryptoError.keyFormatNotSupported(format: String(describing: key.self), supportedFormats: ["JWK", "JWKRepresentable"])
     }
 }
+
+func prepareSingleRecipientDecryptionJWK(key: KeyRepresentable) throws -> JWK {
+    if let value = key as? KeyAgreementOperationKey {
+        return value.keyAgreementOperationJWK
+    }
+    return try prepareJWK(key: key)
+}

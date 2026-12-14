@@ -44,6 +44,34 @@ extension Curve25519.Signing.PrivateKey: SigningOperationKey {
     }
 }
 
+package protocol KeyAgreementOperationKey {
+    var keyAgreementOperationJWK: JWK { get }
+}
+
+extension P256.KeyAgreement.PrivateKey: KeyAgreementOperationKey {
+    package var keyAgreementOperationJWK: JWK {
+        JWK(keyType: .ellipticCurve, curve: .p256, d: rawRepresentation).holding(nativeKey: self)
+    }
+}
+
+extension P384.KeyAgreement.PrivateKey: KeyAgreementOperationKey {
+    package var keyAgreementOperationJWK: JWK {
+        JWK(keyType: .ellipticCurve, curve: .p384, d: rawRepresentation).holding(nativeKey: self)
+    }
+}
+
+extension P521.KeyAgreement.PrivateKey: KeyAgreementOperationKey {
+    package var keyAgreementOperationJWK: JWK {
+        JWK(keyType: .ellipticCurve, curve: .p521, d: rawRepresentation).holding(nativeKey: self)
+    }
+}
+
+extension Curve25519.KeyAgreement.PrivateKey: KeyAgreementOperationKey {
+    package var keyAgreementOperationJWK: JWK {
+        JWK(keyType: .octetKeyPair, curve: .x25519, d: rawRepresentation).holding(nativeKey: self)
+    }
+}
+
 @available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
 extension MLDSA65.PrivateKey: SigningOperationKey {
     package var signingOperationJWK: JWK {
