@@ -57,6 +57,10 @@ The **jose-swift** library is designed to be a flexible and powerful tool for ha
 - <doc:ClaimValidation>
 - <doc:MultipleSignatures>
 
+### Performance
+
+- <doc:Performance>
+
 ### Tutorials
 
 - <doc:CreatingJWTs>
