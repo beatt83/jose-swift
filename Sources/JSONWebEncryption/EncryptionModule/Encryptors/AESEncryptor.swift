@@ -35,7 +35,9 @@ struct AESJWEEncryptor: JWEEncryptor {
         .a256GCM,
         .a128CBCHS256,
         .a192CBCHS384,
-        .a256CBCHS512
+        .a256CBCHS512,
+        .c20P,
+        .xC20P
     ]
     
     func encrypt<

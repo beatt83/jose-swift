@@ -32,7 +32,9 @@ struct PasswordBasedJWEDecryptor: JWEDecryptor {
         .a256GCM,
         .a128CBCHS256,
         .a192CBCHS384,
-        .a256CBCHS512
+        .a256CBCHS512,
+        .c20P,
+        .xC20P
     ]
 
     var maximumIterationCount: Int = JWEEncryptionModule.defaultPBES2MaximumIterationCount
