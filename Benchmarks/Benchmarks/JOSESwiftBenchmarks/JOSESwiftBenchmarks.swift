@@ -402,6 +402,30 @@ let benchmarks: @Sendable () -> Void = {
         }
     }
 
+    // PBES2 with the default 1000 iterations: the cost is the PBKDF2 key derivation.
+    let pbes2Password = Data("benchmark-password".utf8)
+    let encryptedPBES2 = try! JWE(
+        payload: plaintext,
+        keyManagementAlg: .pbes2HS256A128KW,
+        encryptionAlgorithm: .a256GCM,
+        password: pbes2Password
+    ).compactSerialization
+    Benchmark("joseswift-jwe-encrypt-PBES2HS256-A256GCM") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE(
+                payload: plaintext,
+                keyManagementAlg: .pbes2HS256A128KW,
+                encryptionAlgorithm: .a256GCM,
+                password: pbes2Password
+            ).compactSerialization)
+        }
+    }
+    Benchmark("joseswift-jwe-decrypt-PBES2HS256-A256GCM") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE.decrypt(compactString: encryptedPBES2, password: pbes2Password))
+        }
+    }
+
     // MARK: EdDSA and ML-DSA
 
     // EdDSA with a fixed Ed25519 key, as a JWK and as a CryptoKit key built outside the timed loop.
