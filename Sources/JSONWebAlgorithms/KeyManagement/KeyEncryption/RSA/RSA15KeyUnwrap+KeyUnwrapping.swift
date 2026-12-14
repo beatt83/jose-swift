@@ -15,6 +15,7 @@
  */
 
 @preconcurrency import CryptoSwift
+import _CryptoExtras
 import Foundation
 import JSONWebKey
 
@@ -40,6 +41,13 @@ public struct RSA15KeyUnwrap: KeyUnwrapping {
             throw JWK.Error.missingEComponent
         }
         
+        if let decryptionKey = try SwiftCryptoRSAKey.encryptionPrivateKey(using) {
+            guard let decryptedData = try? decryptionKey.decrypt(encryptedKey, padding: ._WEAK_AND_INSECURE_PKCS_V1_5) else {
+                throw CryptoError.securityLayerError(internalStatus: nil, internalError: nil)
+            }
+            return Data(decryptedData)
+        }
+
         let rsaPrivateKey = try makeRSAKey(n: n, e: e, d: using.d, p: using.p, q: using.q)
 
         guard let decryptedData = try? Data(rsaPrivateKey.decrypt(encryptedKey.bytes,variant: .pksc1v15)) else {

@@ -376,6 +376,34 @@ let benchmarks: @Sendable () -> Void = {
         }
     }
 
+    // RSA1_5 with the static RSA key, as a JWK and as swift-crypto keys.
+    let encryptedRSA15 = try! JWE(
+        payload: plaintext,
+        keyManagementAlg: .rsa1_5,
+        encryptionAlgorithm: .a256GCM,
+        recipientKey: rsaKey
+    ).compactSerialization
+    Benchmark("joseswift-jwe-encrypt-RSA15-A256GCM") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE(
+                payload: plaintext,
+                keyManagementAlg: .rsa1_5,
+                encryptionAlgorithm: .a256GCM,
+                recipientKey: rsaKey
+            ).compactSerialization)
+        }
+    }
+    Benchmark("joseswift-jwe-decrypt-RSA15-A256GCM") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE.decrypt(compactString: encryptedRSA15, recipientKey: rsaKey))
+        }
+    }
+    Benchmark("joseswift-jwe-decrypt-RSA15-A256GCM-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE.decrypt(compactString: encryptedRSA15, recipientKey: nativeRSADecryptionKey))
+        }
+    }
+
     // Direct encryption with a fixed 256-bit key: no key management, so the rows show the cost of
     // parsing, headers and AAD around the content encryption.
     let directKey = Data(repeating: 0x11, count: 32)
