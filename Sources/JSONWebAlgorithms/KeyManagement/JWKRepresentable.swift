@@ -184,7 +184,7 @@ extension P256K.KeyAgreement.PublicKey: JWKRepresentable {
     /// Returns the JWK representation of a `P256K.KeyAgreement.PublicKey` instance.
     public var jwkRepresentation: JWK {
         // The uncompressed public key is 65 bytes long: a single byte prefix (0x04) followed by the two 32-byte coordinates.
-        let publicKeyRawRepresentation = dataRepresentation.dropFirst(1)
+        let publicKeyRawRepresentation = uncompressedRepresentation.dropFirst(1)
         let x = publicKeyRawRepresentation.prefix(publicKeyRawRepresentation.count / 2)
         let y = publicKeyRawRepresentation.suffix(publicKeyRawRepresentation.count / 2)
         return JWK(
@@ -256,7 +256,7 @@ extension P256K.Signing.PublicKey: JWKRepresentable {
     /// Returns the JWK representation of a `P256K.KeyAgreement.PublicKey` instance.
     public var jwkRepresentation: JWK {
         // The uncompressed public key is 65 bytes long: a single byte prefix (0x04) followed by the two 32-byte coordinates.
-        let publicKeyRawRepresentation = dataRepresentation.count == 65 ? dataRepresentation.dropFirst(1) : dataRepresentation
+        let publicKeyRawRepresentation = uncompressedRepresentation.dropFirst(1)
         let x = publicKeyRawRepresentation.prefix(publicKeyRawRepresentation.count / 2)
         let y = publicKeyRawRepresentation.suffix(publicKeyRawRepresentation.count / 2)
         return JWK(
