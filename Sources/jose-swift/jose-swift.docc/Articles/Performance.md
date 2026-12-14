@@ -7,7 +7,7 @@ How the way you pass a key changes the cost of signing, verifying, encrypting an
 Every operation in **jose-swift** takes its key as a `KeyRepresentable`. That lets you integrate the library in whichever way suits your code:
 
 - a ``JWK``, decoded from JSON or built from a PEM;
-- a native key: a CryptoKit or swift-crypto elliptic curve key, a swift-crypto RSA key (`_RSA.Signing` and `_RSA.Encryption` from `_CryptoExtras`), or a `SymmetricKey`;
+- a native key: a CryptoKit or swift-crypto elliptic curve or Curve25519 key, a swift-crypto RSA key (`_RSA.Signing` and `_RSA.Encryption` from `_CryptoExtras`), or a `SymmetricKey`;
 - a `SecKey`, a CryptoSwift `RSA` key, or raw `Data`.
 
 All of them give the same result. They differ in how much work the library does before the cryptographic operation starts:
@@ -43,6 +43,12 @@ The fastest way to use the library is to build a native key once and pass it to 
 | Verify a JWT | ML-DSA-87 | 114 µs |
 | Encrypt a JWE | ECDH-ES, A256GCM | 337 µs |
 | Decrypt a JWE | ECDH-ES, A256GCM | 99 µs |
+| Encrypt a JWE | HPKE-0 (P-256) | 344 µs |
+| Decrypt a JWE | HPKE-0 (P-256) | 104 µs |
+| Encrypt a JWE | HPKE-3 (X25519) | 69 µs |
+| Decrypt a JWE | HPKE-3 (X25519) | 91 µs |
+| Encrypt a JWE | HPKE-0-KE, A128GCM | 345 µs |
+| Decrypt a JWE | HPKE-0-KE, A128GCM | 109 µs |
 | Encrypt a JWE | RSA-OAEP-256, A256GCM | 21 µs |
 | Decrypt a JWE | RSA-OAEP-256, A256GCM | 396 µs |
 | Encrypt a JWE | RSA1_5, A256GCM | 23 µs |
@@ -54,7 +60,7 @@ The fastest way to use the library is to build a native key once and pass it to 
 | Encrypt a JWE | PBES2-HS256+A128KW, A256GCM | 133 µs |
 | Decrypt a JWE | PBES2-HS256+A128KW, A256GCM | 135 µs |
 
-The ML-DSA rows need iOS 26, macOS 26 or later. The PBES2 rows use 1,000 iterations; the time grows with the iteration count.
+The ML-DSA rows need iOS 26, macOS 26 or later, and the HPKE rows iOS 17, macOS 14 or later. HPKE and ECDH-ES on P-256 spend most of their encryption time generating the ephemeral key; X25519 is several times faster. The PBES2 rows use 1,000 iterations; the time grows with the iteration count.
 
 ## Native key compared with JWK
 
@@ -79,6 +85,9 @@ The same operations with the same key material, passed as a native key or as a `
 | Verify a JWT | ML-DSA-87 | 114 µs | 114 µs | none |
 | Encrypt a JWE | ECDH-ES | 337 µs | 336 µs | none |
 | Decrypt a JWE | ECDH-ES | 99 µs | 99 µs | none |
+| Encrypt a JWE | HPKE-0 | 344 µs | 341 µs | none |
+| Decrypt a JWE | HPKE-0 | 104 µs | 104 µs | none |
+| Decrypt a JWE | HPKE-3 | 91 µs | 91 µs | none |
 
 What the numbers show:
 
@@ -86,6 +95,7 @@ What the numbers show:
 - **ML-DSA signing** with a `JWK` expands the private key from its 32-byte seed on every call. A native key is already expanded.
 - **RSA verification** in the `JWK` row uses a `JWK` that also holds the private key, which is checked for consistency on every call. That check is the 20 µs.
 - **Elliptic curve, Ed25519 and ML-DSA public keys** are built in a few microseconds or less, so a `JWK` costs the same as a native key.
+- **Ed25519 and X25519 private keys** passed as native keys are used without deriving their public key, which CryptoKit would otherwise compute on every call. That keeps them level with a `JWK`.
 
 `SecKey`, CryptoSwift `RSA` and `Data` keys are not benchmarked. They add their own conversion to a `JWK` on every call, so they cost at least as much as the `JWK` column.
 
@@ -139,7 +149,7 @@ When verifying with a `JWK`, pass one that holds only the public key. The ``JWK`
 ## How the numbers were measured
 
 - The library's own benchmark package, in the `Benchmarks` folder. Each row calls the public API (`JWT.signed`, `JWT.verify`, `JWE.init`, `JWE.decrypt`) in a loop with a key created before the loop, and the value is the median wall-clock time of one call.
-- RSA keys are 2048 bits, elliptic curve keys are P-256, and the signed payload is a JWT claims set of about 360 bytes. JWE rows encrypt the same claims set.
+- RSA keys are 2048 bits, elliptic curve keys are P-256 unless the row names another curve, and the signed payload is a JWT claims set of about 360 bytes. JWE rows encrypt a 43-byte message.
 - Measured on an Apple M4 Max with macOS 26 and Swift 6.4. Other machines give other absolute values; the differences between the columns are what carries over.
 
 Run them yourself from the root of the repository:
