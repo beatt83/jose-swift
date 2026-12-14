@@ -202,6 +202,19 @@ final class MLDSATests: XCTestCase {
         }
     }
 
+    func testPubOfTheRightSizeThatIsNotAPublicKeyThrows() throws {
+        for set in try parameterSets() {
+            var key = set.key
+            key.pub = Data(repeating: 0xFF, count: set.publicKeySize)
+
+            XCTAssertThrowsError(try set.signer.sign(data: payload, key: key)) {
+                guard case .notValidPublicKey? = $0 as? JWAError else {
+                    return XCTFail("\(set.algorithm.rawValue): \($0)")
+                }
+            }
+        }
+    }
+
     func testPubOfTheWrongSizeThrows() throws {
         for set in try parameterSets() {
             var key = set.key

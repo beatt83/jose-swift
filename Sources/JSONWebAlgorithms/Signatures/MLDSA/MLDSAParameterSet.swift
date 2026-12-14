@@ -54,12 +54,18 @@ enum MLDSAParameterSet {
 
         switch self {
         case .mldsa65:
-            let privateKey = try MLDSA65.PrivateKey(seedRepresentation: seed, publicKey: nil)
-            try checkPublicKey(of: key, is: privateKey.publicKey.rawRepresentation)
+            let privateKey = try expand(seed: seed, publicKey: key.pub) { pub in
+                try MLDSA65.PublicKey(rawRepresentation: pub)
+            } privateKey: { seed, publicKey in
+                try MLDSA65.PrivateKey(seedRepresentation: seed, publicKey: publicKey)
+            }
             return try privateKey.signature(for: data)
         case .mldsa87:
-            let privateKey = try MLDSA87.PrivateKey(seedRepresentation: seed, publicKey: nil)
-            try checkPublicKey(of: key, is: privateKey.publicKey.rawRepresentation)
+            let privateKey = try expand(seed: seed, publicKey: key.pub) { pub in
+                try MLDSA87.PublicKey(rawRepresentation: pub)
+            } privateKey: { seed, publicKey in
+                try MLDSA87.PrivateKey(seedRepresentation: seed, publicKey: publicKey)
+            }
             return try privateKey.signature(for: data)
         }
     }
@@ -89,8 +95,19 @@ enum MLDSAParameterSet {
         }
     }
 
-    private func checkPublicKey(of key: JWK, is derived: Data) throws {
-        guard let pub = key.pub else { return }
-        guard pub == derived else { throw CryptoError.notValidPublicKey }
+    private func expand<PublicKey, PrivateKey>(
+        seed: Data,
+        publicKey pub: Data?,
+        publicKey makePublicKey: (Data) throws -> PublicKey,
+        privateKey makePrivateKey: (Data, PublicKey?) throws -> PrivateKey
+    ) throws -> PrivateKey {
+        guard let pub else {
+            return try makePrivateKey(seed, nil)
+        }
+        do {
+            return try makePrivateKey(seed, makePublicKey(pub))
+        } catch {
+            throw CryptoError.notValidPublicKey
+        }
     }
 }
