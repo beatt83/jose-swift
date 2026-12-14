@@ -34,17 +34,6 @@ public struct PS384Verifier: Verifier {
     /// - Throws: An error if the public key is not valid or if the verification process fails.
     /// - Returns: A boolean value indicating whether the signature is valid.
     public func verify(data: Data, signature: Data, key: JWK?) throws -> Bool {
-        guard let n = key?.n, let e = key?.e else { throw CryptoError.notValidPrivateKey }
-        let publicKey = try makeRSAKey(n: n, e: e, d: key?.d, p: key?.p, q: key?.q)
-        
-        let derEncodedRSAPublicKey = try publicKey.publicKeyExternalRepresentation()
-                
-        guard let verificationKey = try? _RSA.Signing.PublicKey(derRepresentation: derEncodedRSAPublicKey) else {
-            throw CryptoError.securityLayerError(internalStatus: nil, internalError: nil)
-        }
-        
-        let rsaSignature = _RSA.Signing.RSASignature(rawRepresentation: signature)
-        let isValidSignature = verificationKey.isValidSignature(rsaSignature, for: SHA384.hash(data: data), padding: .PSS)
-        return isValidSignature
+        try RSAPSS.verify(data: data, signature: signature, key: key, hash: SHA384.self)
     }
 }

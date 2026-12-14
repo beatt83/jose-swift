@@ -33,14 +33,6 @@ public struct PS256Signer: Signer {
     /// - Throws: An error if the private key is not valid or if the signing process fails.
     /// - Returns: The signature as a `Data` object.
     public func sign(data: Data, key: JWK) throws -> Data {
-        guard let n = key.n, let e = key.e else { throw CryptoError.notValidPrivateKey }
-        let privateKey = try makeRSAKey(n: n, e: e, d: key.d, p: key.p, q: key.q)
-        
-        let derEncodedRSAPrivateKey = try RSAKeyDER.externalRepresentation(of: privateKey)
-        guard let signingKey = try? _RSA.Signing.PrivateKey(derRepresentation: derEncodedRSAPrivateKey),
-                let signature = try? signingKey.signature(for:SHA256.hash(data: data), padding: .PSS) else {
-            throw CryptoError.securityLayerError(internalStatus: nil, internalError: nil)
-        }
-        return signature.rawRepresentation
+        try RSAPSS.sign(data: data, key: key, hash: SHA256.self)
     }
 }

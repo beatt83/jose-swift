@@ -32,6 +32,6 @@ public struct RS512Signer: Signer {
     /// - Throws: An error if the private key is not valid or if the signing process fails.
     /// - Returns: The signature as a `Data` object.
     public func sign(data: Data, key: JWK) throws -> Data {
-        try signRSAPKCS1(data: data, key: key, hash: SHA512.self, variant: .message_pkcs1v15_SHA512)
+        try RSAPKCS1.sign(data: data, key: key, hash: SHA512.self, variant: .message_pkcs1v15_SHA512)
     }
 }
