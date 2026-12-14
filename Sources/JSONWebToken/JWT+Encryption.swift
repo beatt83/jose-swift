@@ -36,6 +36,7 @@ extension JWT {
     ///   - cek: An optional content encryption key.
     ///   - initializationVector: An optional initialization vector for the encryption algorithm.
     ///   - additionalAuthenticationData: Optional additional data authenticated along with the payload.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. In a nested JWT they apply to every encrypted layer.
     /// - Returns: An instance of `JWT` in JWE format with the encrypted payload.
     /// - Throws: An error if the encryption process fails.
     public static func encrypt<
@@ -49,7 +50,8 @@ extension JWT {
         recipientKey: KeyRepresentable?,
         cek: Data? = nil,
         initializationVector: Data? = nil,
-        additionalAuthenticationData: Data? = nil
+        additionalAuthenticationData: Data? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> JWT {
         var protectedHeader = protectedHeader
         if protectedHeader.type == nil {
@@ -66,7 +68,8 @@ extension JWT {
                 recipientKey: recipientKey,
                 cek: cek,
                 initializationVector: initializationVector,
-                additionalAuthenticationData: additionalAuthenticationData
+                additionalAuthenticationData: additionalAuthenticationData,
+                hpkeParameters: hpkeParameters
             ))
         )
     }
@@ -90,6 +93,7 @@ extension JWT {
     ///   - cek: An optional Content Encryption Key (`Data`). If not provided, one will be automatically generated.
     ///   - initializationVector: An optional initialization vector (`Data`) for the encryption algorithm. If not provided, one will be generated.
     ///   - additionalAuthenticationData: Optional additional data that will be authenticated but not encrypted. This helps ensure the integrity of any external data.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. In a nested JWT they apply to every encrypted layer.
     ///
     /// - Returns: A `JWT` instance in JWE format containing the encrypted claims.
     ///
@@ -108,7 +112,8 @@ extension JWT {
         recipientKey: KeyRepresentable?,
         cek: Data? = nil,
         initializationVector: Data? = nil,
-        additionalAuthenticationData: Data? = nil
+        additionalAuthenticationData: Data? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> JWT {
         var protectedHeader = protectedHeader
         if protectedHeader.type == nil {
@@ -125,7 +130,8 @@ extension JWT {
                 recipientKey: recipientKey,
                 cek: cek,
                 initializationVector: initializationVector,
-                additionalAuthenticationData: additionalAuthenticationData
+                additionalAuthenticationData: additionalAuthenticationData,
+                hpkeParameters: hpkeParameters
             ))
         )
     }
@@ -158,6 +164,7 @@ extension JWT {
     ///   - password: An optional password (`Data`) for password-based encryption schemes.
     ///   - saltLength: An optional salt length for PBKDF, if password-based encryption is used.
     ///   - iterationCount: An optional iteration count for PBKDF, if password-based encryption is used.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. In a nested JWT they apply to every encrypted layer.
     /// - Returns: A `JWT` in JWE format containing the encrypted payload.
     /// - Throws: An error if encryption fails, or if provided parameters are invalid.
     public static func encrypt(
@@ -172,7 +179,8 @@ extension JWT {
         additionalAuthenticationData: Data? = nil,
         password: Data? = nil,
         saltLength: Int? = nil,
-        iterationCount: Int? = nil
+        iterationCount: Int? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> JWT {
         let protectedHeader = DefaultJWEHeaderImpl(
             keyManagementAlgorithm: keyManagementAlg,
@@ -190,7 +198,8 @@ extension JWT {
                 recipientKey: recipientKey,
                 cek: cek,
                 initializationVector: initializationVector,
-                additionalAuthenticationData: additionalAuthenticationData
+                additionalAuthenticationData: additionalAuthenticationData,
+                hpkeParameters: hpkeParameters
             ))
         )
     }
@@ -222,6 +231,7 @@ extension JWT {
     ///   - password: An optional password (`Data`) for password-based encryption schemes.
     ///   - saltLength: An optional salt length for PBKDF, if password-based encryption is used.
     ///   - iterationCount: An optional iteration count for PBKDF, if password-based encryption is used.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. In a nested JWT they apply to every encrypted layer.
     /// - Returns: A `JWT` in JWE format containing the encrypted claims.
     /// - Throws: An error if encryption fails, if the claims cannot be encoded, or if provided parameters are invalid.
     public static func encrypt(
@@ -236,7 +246,8 @@ extension JWT {
         additionalAuthenticationData: Data? = nil,
         password: Data? = nil,
         saltLength: Int? = nil,
-        iterationCount: Int? = nil
+        iterationCount: Int? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> JWT {
         let protectedHeader = DefaultJWEHeaderImpl(
             keyManagementAlgorithm: keyManagementAlg,
@@ -255,11 +266,86 @@ extension JWT {
                 recipientKey: recipientKey,
                 cek: cek,
                 initializationVector: initializationVector,
-                additionalAuthenticationData: additionalAuthenticationData
+                additionalAuthenticationData: additionalAuthenticationData,
+                hpkeParameters: hpkeParameters
             ))
         )
     }
     
+    /// Encrypts a payload as a JWT with an Integrated Encryption algorithm, where the key management
+    /// algorithm encrypts the payload itself and there is no content encryption algorithm.
+    ///
+    /// The HPKE algorithms `HPKE-0`, `HPKE-1`, `HPKE-2`, `HPKE-3`, `HPKE-4` and `HPKE-7` work this way. For
+    /// the HPKE Key Encryption algorithms, such as `HPKE-0-KE`, use the method that takes an
+    /// `encryptionAlgorithm`.
+    ///
+    /// - Parameters:
+    ///   - payload: The payload to encrypt, which should be a JSON object of claims.
+    ///   - keyManagementAlg: An Integrated Encryption algorithm.
+    ///   - compressionAlgorithm: An optional compression algorithm for the payload.
+    ///   - recipientKey: The recipient's key.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. In a nested JWT they apply to every encrypted layer.
+    /// - Returns: A `JWT` instance in JWE format with the encrypted payload.
+    /// - Throws: `JWE.JWEError.missingContentEncryptionAlgorithm` if the algorithm is not an Integrated
+    ///   Encryption algorithm, and encryption related errors.
+    public static func encrypt(
+        payload: Data,
+        keyManagementAlg: KeyManagementAlgorithm,
+        compressionAlgorithm: ContentCompressionAlgorithm? = nil,
+        recipientKey: KeyRepresentable,
+        hpkeParameters: HPKEParameters? = nil
+    ) throws -> JWT {
+        guard keyManagementAlg.isIntegratedEncryption else {
+            throw JWE.JWEError.missingContentEncryptionAlgorithm
+        }
+
+        return JWT(
+            payload: payload,
+            format: .jwe(try JWE(
+                payload: payload,
+                protectedHeader: DefaultJWEHeaderImpl(
+                    keyManagementAlgorithm: keyManagementAlg,
+                    compressionAlgorithm: compressionAlgorithm,
+                    type: "JWT"
+                ),
+                recipientKey: recipientKey,
+                hpkeParameters: hpkeParameters
+            ))
+        )
+    }
+
+    /// Encrypts claims as a JWT with an Integrated Encryption algorithm, where the key management
+    /// algorithm encrypts the payload itself and there is no content encryption algorithm.
+    ///
+    /// The HPKE algorithms `HPKE-0`, `HPKE-1`, `HPKE-2`, `HPKE-3`, `HPKE-4` and `HPKE-7` work this way. For
+    /// the HPKE Key Encryption algorithms, such as `HPKE-0-KE`, use the method that takes an
+    /// `encryptionAlgorithm`.
+    ///
+    /// - Parameters:
+    ///   - claims: A closure that returns the claims of the JWT.
+    ///   - keyManagementAlg: An Integrated Encryption algorithm.
+    ///   - compressionAlgorithm: An optional compression algorithm for the payload.
+    ///   - recipientKey: The recipient's key.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. In a nested JWT they apply to every encrypted layer.
+    /// - Returns: A `JWT` instance in JWE format with the encrypted claims.
+    /// - Throws: `JWE.JWEError.missingContentEncryptionAlgorithm` if the algorithm is not an Integrated
+    ///   Encryption algorithm, and encryption related errors.
+    public static func encrypt(
+        @JWTClaimsBuilder claims: () -> Claim,
+        keyManagementAlg: KeyManagementAlgorithm,
+        compressionAlgorithm: ContentCompressionAlgorithm? = nil,
+        recipientKey: KeyRepresentable,
+        hpkeParameters: HPKEParameters? = nil
+    ) throws -> JWT {
+        try encrypt(
+            payload: try JSONEncoder.jwt.encode(claims().value),
+            keyManagementAlg: keyManagementAlg,
+            compressionAlgorithm: compressionAlgorithm,
+            recipientKey: recipientKey,
+            hpkeParameters: hpkeParameters
+        )
+    }
+
     /// Encrypts an inner JWT into a nested JWT represented in JWE format.
     ///
     /// This method creates a nested JWT by encrypting the inner JWT string and wrapping it within a new JWE structure.
@@ -275,6 +361,7 @@ extension JWT {
     ///   - cek: An optional content encryption key for the outer JWE layer.
     ///   - initializationVector: An optional initialization vector for the outer JWE encryption algorithm.
     ///   - additionalAuthenticationData: Optional additional data to be authenticated along with the payload in the outer JWE layer.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. In a nested JWT they apply to every encrypted layer.
     /// - Returns: A `JWT` instance representing the nested encrypted JWT in JWE format.
     /// - Throws: An error if the encryption process fails.
     public static func encryptAsNested<
@@ -288,7 +375,8 @@ extension JWT {
         recipientKey: KeyRepresentable? = nil,
         cek: Data? = nil,
         initializationVector: Data? = nil,
-        additionalAuthenticationData: Data? = nil
+        additionalAuthenticationData: Data? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> JWT {
         var protectedHeader = protectedHeader
         if protectedHeader.contentType == nil {
@@ -304,7 +392,8 @@ extension JWT {
                 recipientKey: recipientKey,
                 cek: cek,
                 initializationVector: initializationVector,
-                additionalAuthenticationData: additionalAuthenticationData
+                additionalAuthenticationData: additionalAuthenticationData,
+                hpkeParameters: hpkeParameters
             ))
         )
     }
@@ -334,6 +423,7 @@ extension JWT {
     ///   - nestedCek: An optional content encryption key for the inner JWE layer.
     ///   - nestedInitializationVector: An optional initialization vector for the inner JWE encryption algorithm.
     ///   - nestedAdditionalAuthenticationData: Optional additional data authenticated along with the payload for the inner JWE layer.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. In a nested JWT they apply to every encrypted layer.
     /// - Returns: A `JWE` instance representing the doubly encrypted nested JWT.
     /// - Throws: An error if the encryption process fails.
     public static func encryptAsNested<
@@ -356,7 +446,8 @@ extension JWT {
         nestedRecipientKey: KeyRepresentable? = nil,
         nestedCek: Data? = nil,
         nestedInitializationVector: Data? = nil,
-        nestedAdditionalAuthenticationData: Data? = nil
+        nestedAdditionalAuthenticationData: Data? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> JWT {
         let jwt = try encrypt(
             payload: payload,
@@ -366,7 +457,8 @@ extension JWT {
             recipientKey: nestedRecipientKey,
             cek: nestedCek,
             initializationVector: nestedInitializationVector,
-            additionalAuthenticationData: nestedAdditionalAuthenticationData
+            additionalAuthenticationData: nestedAdditionalAuthenticationData,
+            hpkeParameters: hpkeParameters
         )
         
         return try encryptAsNested(
@@ -377,7 +469,8 @@ extension JWT {
             recipientKey: recipientKey,
             cek: cek,
             initializationVector: initializationVector,
-            additionalAuthenticationData: additionalAuthenticationData
+            additionalAuthenticationData: additionalAuthenticationData,
+            hpkeParameters: hpkeParameters
         )
     }
     
@@ -410,6 +503,7 @@ extension JWT {
     ///   - nestedCek: An optional content encryption key for the inner JWE layer.
     ///   - nestedInitializationVector: An optional initialization vector for the inner JWE encryption algorithm.
     ///   - nestedAdditionalAuthenticationData: Optional additional data authenticated along with the payload for the inner JWE layer.
+    ///   - hpkeParameters: Optional pre-shared key and application `info` for the HPKE algorithms. In a nested JWT they apply to every encrypted layer.
     /// - Returns: A `JWT` instance representing the doubly encrypted nested JWT.
     /// - Throws: An error if either the inner or outer encryption process fails.
     public static func encryptAsNested<
@@ -432,7 +526,8 @@ extension JWT {
         nestedRecipientKey: KeyRepresentable? = nil,
         nestedCek: Data? = nil,
         nestedInitializationVector: Data? = nil,
-        nestedAdditionalAuthenticationData: Data? = nil
+        nestedAdditionalAuthenticationData: Data? = nil,
+        hpkeParameters: HPKEParameters? = nil
     ) throws -> JWT {
         let jwt = try encrypt(
             claims: claims,
@@ -442,7 +537,8 @@ extension JWT {
             recipientKey: nestedRecipientKey,
             cek: nestedCek,
             initializationVector: nestedInitializationVector,
-            additionalAuthenticationData: nestedAdditionalAuthenticationData
+            additionalAuthenticationData: nestedAdditionalAuthenticationData,
+            hpkeParameters: hpkeParameters
         )
         
         return try encryptAsNested(
@@ -453,7 +549,8 @@ extension JWT {
             recipientKey: recipientKey,
             cek: cek,
             initializationVector: initializationVector,
-            additionalAuthenticationData: additionalAuthenticationData
+            additionalAuthenticationData: additionalAuthenticationData,
+            hpkeParameters: hpkeParameters
         )
     }
 }
