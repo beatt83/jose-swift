@@ -147,7 +147,7 @@ struct HPKEJWEEncryptor: JWEEncryptor {
 
         let contentIv = try initializationVector
         ?? enc.encryptor.generateInitializationVector()
-        let aad = try AAD.computeAAD(header: finalProtectedHeader, aad: additionalAuthenticationData)
+        let (protectedHeaderData, aad) = try AAD.encodedHeaderAndAAD(header: finalProtectedHeader, aad: additionalAuthenticationData)
 
         let finalPayload: Data
         if let compressAlg = getContentCompressionAlg(
@@ -169,7 +169,7 @@ struct HPKEJWEEncryptor: JWEEncryptor {
             ]
         )
 
-        return .init(
+        var parts = JWEParts<P, R>(
             protectedHeader: finalProtectedHeader,
             recipientHeader: finalRecipientHeader
             ?? finalProtectedHeader.map { R.init(from: $0) }
@@ -180,6 +180,8 @@ struct HPKEJWEEncryptor: JWEEncryptor {
             initializationVector: contentIv,
             authenticationTag: encryption.authenticationData
         )
+        parts.protectedHeaderData = protectedHeaderData
+        return parts
     }
 
     private func encryptIntegrated<
@@ -232,7 +234,7 @@ struct HPKEJWEEncryptor: JWEEncryptor {
             finalRecipientHeader?.presharedKeyID = nil
         }
 
-        let aad = try AAD.computeAAD(header: finalProtectedHeader, aad: additionalAuthenticationData)
+        let (protectedHeaderData, aad) = try AAD.encodedHeaderAndAAD(header: finalProtectedHeader, aad: additionalAuthenticationData)
 
         let finalPayload: Data
         if let compressAlg = getContentCompressionAlg(
@@ -254,7 +256,7 @@ struct HPKEJWEEncryptor: JWEEncryptor {
             presharedKeyID: presharedKey?.id
         )
 
-        return .init(
+        var parts = JWEParts<P, R>(
             protectedHeader: finalProtectedHeader,
             recipientHeader: finalRecipientHeader ?? R.init(from: finalProtectedHeader),
             cipherText: sealed.ciphertext,
@@ -263,5 +265,7 @@ struct HPKEJWEEncryptor: JWEEncryptor {
             initializationVector: nil,
             authenticationTag: nil
         )
+        parts.protectedHeaderData = protectedHeaderData
+        return parts
     }
 }

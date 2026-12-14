@@ -76,6 +76,24 @@ final class JWEAADTests: XCTestCase {
         }
     }
 
+    func testHPKEAuthenticatesTheHeaderBytesItPutsInTheToken() throws {
+        let recipient = P256.KeyAgreement.PrivateKey()
+
+        let keyEncryption = try JWE(
+            payload: payload,
+            keyManagementAlg: .hpke0KE,
+            encryptionAlgorithm: .a128GCM,
+            recipientKey: recipient.publicKey
+        )
+        let integrated = try JWE(payload: payload, keyManagementAlg: .hpke0, recipientKey: recipient.publicKey)
+
+        for jwe in [keyEncryption, integrated] {
+            XCTAssertEqual(jwe.protectedHeaderData, try JSONEncoder.jose.encode(DefaultJWEHeaderImpl(from: jwe.protectedHeader)))
+            XCTAssertEqual(jwe.additionalAuthenticatedData, Data(Base64URL.encode(jwe.protectedHeaderData).utf8))
+            XCTAssertEqual(try JWE.decrypt(compactString: jwe.compactSerialization, recipientKey: recipient), payload)
+        }
+    }
+
     func testHeaderWrittenByAnotherLibraryIsAuthenticatedAsReceived() throws {
         let key = SymmetricKey(data: Data(repeating: 9, count: 32))
         let header = Data(#"{ "enc" : "A256GCM", "alg" : "dir" }"#.utf8)
