@@ -36,7 +36,7 @@ public struct PS256Signer: Signer {
         guard let n = key.n, let e = key.e else { throw CryptoError.notValidPrivateKey }
         let privateKey = try makeRSAKey(n: n, e: e, d: key.d, p: key.p, q: key.q)
         
-        let derEncodedRSAPrivateKey = try privateKey.externalRepresentation()
+        let derEncodedRSAPrivateKey = try RSAKeyDER.externalRepresentation(of: privateKey)
         guard let signingKey = try? _RSA.Signing.PrivateKey(derRepresentation: derEncodedRSAPrivateKey),
                 let signature = try? signingKey.signature(for:SHA256.hash(data: data), padding: .PSS) else {
             throw CryptoError.securityLayerError(internalStatus: nil, internalError: nil)

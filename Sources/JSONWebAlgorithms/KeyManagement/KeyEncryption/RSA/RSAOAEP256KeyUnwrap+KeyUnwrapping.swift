@@ -44,7 +44,7 @@ public struct RSAOAEP256KeyUnwrap: KeyUnwrapping {
         }
 
         let rsaPrivateKey = try makeRSAKey(n: n, e: e, d: using.d, p: using.p, q: using.q)
-        let derEncodedRSAPrivateKey = try rsaPrivateKey.externalRepresentation()
+        let derEncodedRSAPrivateKey = try RSAKeyDER.externalRepresentation(of: rsaPrivateKey)
         guard let decryptionKey = try? _RSA.Encryption.PrivateKey(unsafeDERRepresentation: derEncodedRSAPrivateKey) else {
             throw CryptoError.securityLayerError(internalStatus: nil, internalError: nil)
         }
