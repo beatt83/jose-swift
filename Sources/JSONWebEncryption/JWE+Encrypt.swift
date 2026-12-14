@@ -224,6 +224,49 @@ extension JWE {
         )
     }
     
+    /// Initializes a new `JWE` object with an Integrated Encryption algorithm, where the key management
+    /// algorithm encrypts the payload itself and there is no content encryption algorithm.
+    ///
+    /// The HPKE algorithms `HPKE-0`, `HPKE-1`, `HPKE-2`, `HPKE-3`, `HPKE-4` and `HPKE-7` work this way. The
+    /// resulting JWE has no `enc` header parameter, its JWE Encrypted Key is the HPKE encapsulated secret
+    /// and its initialization vector and authentication tag are empty. For the HPKE Key Encryption
+    /// algorithms, such as `HPKE-0-KE`, use the initializers that take an `encryptionAlgorithm`.
+    ///
+    /// This initializer supports different types for the `KeyRepresentable`.
+    /// The following types by default extend `KeyRepresentable` and can be used as the Key `JWK`
+    /// and CriptoKit EC Keys and Curve25519.
+    ///
+    /// - Parameters:
+    ///   - payload: The data to be encrypted.
+    ///   - keyManagementAlg: An Integrated Encryption algorithm.
+    ///   - compressionAlgorithm: An optional `ContentCompressionAlgorithm` if payload compression is desired.
+    ///   - recipientKey: The recipient's key.
+    ///   - additionalAuthenticationData: Optional additional data authenticated along with the payload.
+    ///     It is carried only by the JSON serialization.
+    /// - Throws: `JWE.JWEError.missingContentEncryptionAlgorithm` if the algorithm is not an Integrated
+    ///   Encryption algorithm, and encryption related errors.
+    public init(
+        payload: Data,
+        keyManagementAlg: KeyManagementAlgorithm,
+        compressionAlgorithm: ContentCompressionAlgorithm? = nil,
+        recipientKey: KeyRepresentable,
+        additionalAuthenticationData: Data? = nil
+    ) throws {
+        guard keyManagementAlg.isIntegratedEncryption else {
+            throw JWE.JWEError.missingContentEncryptionAlgorithm
+        }
+
+        try self.init(
+            payload: payload,
+            protectedHeader: DefaultJWEHeaderImpl(
+                keyManagementAlgorithm: keyManagementAlg,
+                compressionAlgorithm: compressionAlgorithm
+            ),
+            recipientKey: recipientKey,
+            additionalAuthenticationData: additionalAuthenticationData
+        )
+    }
+
     /// Creates a JSON serialization of a `JWE` object with custom headers and multiple recipients.
     ///
     /// This method allows for a high degree of flexibility by accepting generic header types and a list of recipients.

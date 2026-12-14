@@ -38,6 +38,12 @@ struct MultiDecryptor: JWEMultiDecryptor {
         encryptionModule: JWEEncryptionModule
     ) throws -> Data {
         let aad = try AAD.computeAAD(header: protectedHeader, aad: additionalAuthenticationData)
+
+        try checkIntegratedEncryptionHasOneRecipient(
+            recipientHeaders: recipients.map(\.header),
+            protectedHeader: protectedHeader,
+            unprotectedHeader: unprotectedHeader
+        )
         
         guard let key = recipientKey else {
             throw JWE.JWEError.missingRecipientKey

@@ -39,6 +39,36 @@ struct MultiEncryptor: JWEMultiEncryptor {
         guard !recipients.isEmpty else {
             throw JWE.JWEError.noRecipients
         }
+
+        if let integrated = try integratedEncryptionAlgorithm(
+            recipientHeaders: recipients.map(\.header),
+            protectedHeader: protectedHeader,
+            unprotectedHeader: unprotectedHeader
+        ) {
+            return [
+                try JWE
+                    .encryptionModuleContainer
+                    .encryptionModule
+                    .encryptor(alg: integrated)
+                    .encrypt(
+                        payload: payload,
+                        senderKey: senderKey,
+                        recipientKey: recipients[0].key,
+                        protectedHeader: protectedHeader,
+                        unprotectedHeader: unprotectedHeader,
+                        recipientHeader: recipients[0].header,
+                        cek: nil,
+                        initializationVector: nil,
+                        additionalAuthenticationData: additionalAuthenticationData,
+                        password: password,
+                        saltLength: saltLength,
+                        iterationCount: iterationCount,
+                        ephemeralKey: nil,
+                        hasMultiRecipients: false
+                    )
+            ]
+        }
+
         guard let enc = getEncoding(
             protectedHeader: protectedHeader,
             unprotectedHeader: unprotectedHeader,
