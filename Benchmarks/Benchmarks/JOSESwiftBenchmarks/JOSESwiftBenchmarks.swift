@@ -4,6 +4,7 @@
 // benchmark names are kept identical so results can be set beside the figures
 // published there. Additions of this repository: the `-nativeKey` rows pass an already-built
 // CryptoKit or swift-crypto key instead of a `JWK`; `sign-ES384` and `sign-ES512` cover the other NIST curves;
+// the EdDSA and ML-DSA rows (EdDSA, ML-DSA-65, ML-DSA-87, each with a JWK and a native key);
 // `validate-algorithm`, `parse-jws-compact` and the `base64url-*` rows isolate single steps of
 // signing and verification.
 
@@ -11,6 +12,7 @@ import Benchmark
 import Crypto
 import _CryptoExtras
 import Foundation
+import JSONWebAlgorithms
 import JSONWebEncryption
 import JSONWebKey
 import JSONWebSignature
@@ -371,6 +373,102 @@ let benchmarks: @Sendable () -> Void = {
     Benchmark("joseswift-jwe-decrypt-RSAOAEP-A256GCM-nativeKey") { b in
         for _ in b.scaledIterations {
             try blackHole(JWE.decrypt(compactString: encryptedRSA, recipientKey: nativeRSADecryptionKey))
+        }
+    }
+
+    // MARK: EdDSA and ML-DSA
+
+    // EdDSA with a fixed Ed25519 key, as a JWK and as a CryptoKit key built outside the timed loop.
+    let nativeEd25519 = try! Curve25519.Signing.PrivateKey(rawRepresentation: Data(repeating: 0x2A, count: 32))
+    let ed25519Key = nativeEd25519.jwkRepresentation
+    let ed25519PublicKey = nativeEd25519.publicKey
+    let signedEdDSA = try! JWT.signed(
+        payload: payload,
+        protectedHeader: DefaultJWSHeaderImpl(algorithm: .EdDSA),
+        key: ed25519Key
+    ).jwtString
+    Benchmark("joseswift-sign-EdDSA") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWT.signed(payload: payload, protectedHeader: DefaultJWSHeaderImpl(algorithm: .EdDSA), key: ed25519Key).jwtString)
+        }
+    }
+    Benchmark("joseswift-verify-EdDSA") { b in
+        for _ in b.scaledIterations {
+            try await blackHole(JWT.verify(jwtString: signedEdDSA, senderKey: ed25519Key.publicKey).payload)
+        }
+    }
+    Benchmark("joseswift-sign-EdDSA-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWT.signed(payload: payload, protectedHeader: DefaultJWSHeaderImpl(algorithm: .EdDSA), key: nativeEd25519).jwtString)
+        }
+    }
+    Benchmark("joseswift-verify-EdDSA-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try await blackHole(JWT.verify(jwtString: signedEdDSA, senderKey: ed25519PublicKey).payload)
+        }
+    }
+
+    // ML-DSA-65 and ML-DSA-87 from fixed seeds. CryptoKit has ML-DSA from macOS 26.
+    if #available(macOS 26.0, *) {
+        let seed = Data(repeating: 0x2A, count: 32)
+        mlDSABenchmarks(
+            name: "MLDSA65",
+            algorithm: .MLDSA65,
+            payload: payload,
+            nativePrivate: try! MLDSA65.PrivateKey(seedRepresentation: seed, publicKey: nil)
+        )
+        mlDSABenchmarks(
+            name: "MLDSA87",
+            algorithm: .MLDSA87,
+            payload: payload,
+            nativePrivate: try! MLDSA87.PrivateKey(seedRepresentation: seed, publicKey: nil)
+        )
+    }
+}
+
+protocol MLDSABenchmarkKey: KeyRepresentable, JWKRepresentable, Sendable {
+    associatedtype PublicKey: KeyRepresentable & JWKRepresentable & Sendable
+    var publicKey: PublicKey { get }
+}
+
+@available(macOS 26.0, *)
+extension MLDSA65.PrivateKey: MLDSABenchmarkKey {}
+@available(macOS 26.0, *)
+extension MLDSA87.PrivateKey: MLDSABenchmarkKey {}
+
+/// Sign and verify rows for one ML-DSA parameter set, with a JWK and with the CryptoKit key.
+func mlDSABenchmarks<Key: MLDSABenchmarkKey>(
+    name: String,
+    algorithm: SigningAlgorithm,
+    payload: BenchPayload,
+    nativePrivate: Key
+) {
+    let privateJWK = nativePrivate.jwkRepresentation
+    let publicJWK = nativePrivate.publicKey.jwkRepresentation
+    let nativePublic = nativePrivate.publicKey
+    let signed = try! JWT.signed(
+        payload: payload,
+        protectedHeader: DefaultJWSHeaderImpl(algorithm: algorithm),
+        key: privateJWK
+    ).jwtString
+    Benchmark("joseswift-sign-\(name)") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWT.signed(payload: payload, protectedHeader: DefaultJWSHeaderImpl(algorithm: algorithm), key: privateJWK).jwtString)
+        }
+    }
+    Benchmark("joseswift-verify-\(name)") { b in
+        for _ in b.scaledIterations {
+            try await blackHole(JWT.verify(jwtString: signed, senderKey: publicJWK).payload)
+        }
+    }
+    Benchmark("joseswift-sign-\(name)-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWT.signed(payload: payload, protectedHeader: DefaultJWSHeaderImpl(algorithm: algorithm), key: nativePrivate).jwtString)
+        }
+    }
+    Benchmark("joseswift-verify-\(name)-nativeKey") { b in
+        for _ in b.scaledIterations {
+            try await blackHole(JWT.verify(jwtString: signed, senderKey: nativePublic).payload)
         }
     }
 }
