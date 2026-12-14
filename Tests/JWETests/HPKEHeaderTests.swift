@@ -197,15 +197,15 @@ final class HPKEHeaderTests: XCTestCase {
         XCTAssertEqual(again.recipients.first?.header?.presharedKeyID, Data("our-psk".utf8))
     }
 
-    // MARK: - Until the HPKE provider exists
+    // MARK: - Until Integrated Encryption exists
 
-    func testEncryptingAndDecryptingAreNotSupportedYet() throws {
-        let key = try XCTUnwrap(JWK.testingCurve25519KPair.publicKey as JWK?)
+    func testIntegratedEncryptionIsNotSupportedYet() throws {
+        let key = JWK.testingES256Pair
 
         XCTAssertThrowsError(
-            try JWE(payload: Data("payload".utf8), keyManagementAlg: .hpke3KE, encryptionAlgorithm: .a128GCM, recipientKey: key)
+            try JWE(payload: Data("payload".utf8), keyManagementAlg: .hpke0, encryptionAlgorithm: .a128GCM, recipientKey: key)
         ) {
-            guard case JWE.JWEError.unsupportedEncryption(alg: .hpke3KE) = $0 else {
+            guard case JWE.JWEError.unsupportedEncryption(alg: .hpke0) = $0 else {
                 return XCTFail("Unexpected error: \($0)")
             }
         }

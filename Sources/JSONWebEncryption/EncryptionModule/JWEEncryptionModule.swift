@@ -159,6 +159,11 @@ extension JWEEncryptionModule {
                     decryptor: RSAJWEDecryptor()
                 ),
                 .init(
+                    family: .hpke,
+                    encryptor: HPKEJWEEncryptor(),
+                    decryptor: HPKEJWEDecryptor()
+                ),
+                .init(
                     family: .aes,
                     encryptor: AESJWEEncryptor(),
                     decryptor: AESJWEDecryptor()
@@ -203,6 +208,11 @@ extension JWEEncryptionModule {
                     family: .rsa,
                     encryptor: RSAJWEEncryptor(),
                     decryptor: RSAJWEDecryptor()
+                ),
+                .init(
+                    family: .hpke,
+                    encryptor: HPKEJWEEncryptor(),
+                    decryptor: HPKEJWEDecryptor()
                 ),
                 .init(
                     family: .aes,

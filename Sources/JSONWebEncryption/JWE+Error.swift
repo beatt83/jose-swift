@@ -59,6 +59,10 @@ extension JWE {
         /// Error indicating that the encrypted key component of JWE is missing.
         case missingEncryptedKey
 
+        /// Error indicating that the HPKE encapsulated secret, the `ek` header parameter, is missing.
+        /// The HPKE Key Encryption algorithms require it.
+        case missingEncapsulatedKey
+
         /// Error indicating that the Initialization Vector (IV) for content encryption is missing.
         case missingContentIV
 
