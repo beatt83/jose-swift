@@ -465,6 +465,8 @@ func prepareJWK<Key>(header: Data?, key: Key, isPrivate: Bool = false) throws ->
         }
     case let value as JWK:
         return value.preparedForOperation()
+    case let value as SigningOperationKey where isPrivate:
+        return value.signingOperationJWK
     case let value as KeyRepresentable:
         return try value.jwk
     default:
