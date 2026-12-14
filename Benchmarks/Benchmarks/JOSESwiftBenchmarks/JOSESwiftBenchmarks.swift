@@ -401,6 +401,29 @@ let benchmarks: @Sendable () -> Void = {
             try blackHole(JWE.decrypt(compactString: encryptedDirect, recipientKey: directJWK))
         }
     }
+    let directKey512 = Data(repeating: 0x22, count: 64)
+    let directJWK512 = JWK(keyType: .octetSequence, key: directKey512)
+    let encryptedDirectCBC = try! JWE(
+        payload: plaintext,
+        keyManagementAlg: .direct,
+        encryptionAlgorithm: .a256CBCHS512,
+        cek: directKey512
+    ).compactSerialization
+    Benchmark("joseswift-jwe-encrypt-dir-A256CBCHS512") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE(
+                payload: plaintext,
+                keyManagementAlg: .direct,
+                encryptionAlgorithm: .a256CBCHS512,
+                cek: directKey512
+            ).compactSerialization)
+        }
+    }
+    Benchmark("joseswift-jwe-decrypt-dir-A256CBCHS512") { b in
+        for _ in b.scaledIterations {
+            try blackHole(JWE.decrypt(compactString: encryptedDirectCBC, recipientKey: directJWK512))
+        }
+    }
 
     // PBES2 with the default 1000 iterations: the cost is the PBKDF2 key derivation.
     let pbes2Password = Data("benchmark-password".utf8)

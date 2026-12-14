@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-@preconcurrency import CryptoSwift
 import Crypto
+import _CryptoExtras
 import Foundation
 import JSONWebKey
 import Tools
@@ -44,11 +44,11 @@ public struct AESCBC_SHA<H: HashFunction> {
         let macKey = cek.prefix(contentEncryptionKeyHalfLength)
         let encKey = cek.suffix(contentEncryptionKeyHalfLength)
 
-        let ciphertext = try AES(
-            key: encKey.bytes,
-            blockMode: CBC(iv: initializationVector.bytes),
-            padding: .pkcs7
-        ).encrypt(Array(payload))
+        let ciphertext = try AES._CBC.encrypt(
+            payload,
+            using: SymmetricKey(data: encKey),
+            iv: AES._CBC.IV(ivBytes: initializationVector)
+        )
 
         let addLength = UInt64(additionalAuthenticatedData.count * 8).bigEndian.dataRepresentation
         let dataToAuthenticate = additionalAuthenticatedData + initializationVector + ciphertext + addLength
@@ -61,7 +61,7 @@ public struct AESCBC_SHA<H: HashFunction> {
             .withUnsafeBytes { Data($0) }
             .prefix(authenticationTagLength)
         
-        return (Data(ciphertext), authenticationTag)
+        return (ciphertext, authenticationTag)
     }
     
     /// Decrypts the cipher text using AES-CBC with an HMAC for authentication.
@@ -101,10 +101,10 @@ public struct AESCBC_SHA<H: HashFunction> {
             throw CryptoError.decryptionFailedAuthenticationTagDoesntMatch
         }
         
-        return Data(try AES(
-            key: encKey.bytes,
-            blockMode: CBC(iv: initializationVector.bytes),
-            padding: .pkcs7
-        ).decrypt(Array(cipher)))
+        return try AES._CBC.decrypt(
+            cipher,
+            using: SymmetricKey(data: encKey),
+            iv: AES._CBC.IV(ivBytes: initializationVector)
+        )
     }
 }
