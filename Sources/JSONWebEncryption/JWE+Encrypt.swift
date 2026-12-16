@@ -570,5 +570,18 @@ func prepareSingleRecipientDecryptionJWK(key: KeyRepresentable) throws -> JWK {
     if let value = key as? KeyAgreementOperationKey {
         return value.keyAgreementOperationJWK
     }
-    return try prepareJWK(key: key)
+    do {
+        return try prepareJWK(key: key)
+    } catch {
+#if canImport(Security)
+        // When `prepareJWK` fails for a private `SecKey`, such as a Secure Enclave key that cannot be exported, the
+        // JWK holds the key itself for the key agreement. Every class instance casts to a Core Foundation type such
+        // as `SecKey`, so the type ID check keeps other classes away from the Security calls in `operationJWK`.
+        if case let value as SecKey = key, CFGetTypeID(value) == SecKeyGetTypeID(),
+           let jwk = SecKeyKeyAgreement.operationJWK(for: value) {
+            return jwk
+        }
+#endif
+        throw error
+    }
 }
