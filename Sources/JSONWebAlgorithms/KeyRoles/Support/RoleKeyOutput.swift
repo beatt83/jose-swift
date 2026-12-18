@@ -38,6 +38,24 @@ enum RoleKeyOutput {
         return output
     }
 
+    static func checkedSharedSecret(_ secret: Data, curve: JWK.CryptographicCurve?) throws -> Data {
+        let expected: Int?
+        switch curve {
+        case .p256, .secp256k1, .x25519: expected = 32
+        case .p384: expected = 48
+        case .p521: expected = 66
+        default: expected = nil
+        }
+        if let expected, secret.count != expected {
+            throw CryptoError.invalidKeyOutput(
+                alg: curve?.rawValue ?? "ECDH",
+                expectedLength: expected,
+                found: secret.count
+            )
+        }
+        return secret
+    }
+
     private static func rawECDSASignature(fromDER der: Data, coordinateLength: Int) throws -> Data {
         let bytes = [UInt8](der)
         var index = 0

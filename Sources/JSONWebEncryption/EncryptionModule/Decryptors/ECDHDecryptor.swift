@@ -106,7 +106,7 @@ struct ECDHJWEDecryptor: JWEDecryptor {
             let secretKeyZ = try alg
                 .agreement?
                 .agreeUponZ(
-                    privateKey: try recipientKey.jwk,
+                    privateKey: recipientKey,
                     publicKey: ephemeralKey,
                     ephemeralKey: nil,
                     sender: false

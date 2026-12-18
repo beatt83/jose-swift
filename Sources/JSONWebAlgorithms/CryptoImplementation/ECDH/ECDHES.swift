@@ -23,21 +23,15 @@ public struct ECDHES {
     
     /// Processes a shared key using the given private and public keys.
     /// - Parameters:
-    ///   - privateKey: The private key as a JWK.
+    ///   - privateKey: The private key. A key that adopts `KeyAgreementKey` computes the shared secret itself; any other key computes it in software from its `jwk`.
     ///   - publicKey: The public key as a JWK.
     /// - Throws: An error if the key agreement fails or if the private key is not valid.
     /// - Returns: The shared secret as a `Data` object.
     public func processSharedKey(
-        privateKey: JWK,
+        privateKey: some KeyRepresentable,
         publicKey: JWK
     ) throws -> Data {
-        guard
-            let privateKeyAgreement = privateKey.keyAgreement
-        else {
-            throw CryptoError.notValidPrivateKey
-        }
-
-        return try privateKeyAgreement
+        try privateKey.sharedKeyAgreement()
             .sharedSecretFromKeyAgreement(publicKeyShare: publicKey)
     }
 }

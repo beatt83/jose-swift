@@ -64,10 +64,10 @@ extension JWE {
             compressionAlgorithm: compressionAlgorithm
         )
         
-        let senderKey = try senderKey.map { try prepareJWK(key: $0) }
+        let senderKey = try senderKey.map { try prepareSenderKey(key: $0) }
         let recipientKey = try recipientKey.map { try prepareEncryptionKey(key: $0) }
         defer {
-            senderKey?.releaseNativeKey()
+            (senderKey as? JWK)?.releaseNativeKey()
             (recipientKey as? JWK)?.releaseNativeKey()
         }
         let parts = try JWE
@@ -145,10 +145,10 @@ extension JWE {
             throw JWE.JWEError.missingKeyAlgorithm
         }
         
-        let senderKey = try senderKey.map { try prepareJWK(key: $0) }
+        let senderKey = try senderKey.map { try prepareSenderKey(key: $0) }
         let recipientKey = try recipientKey.map { try prepareEncryptionKey(key: $0) }
         defer {
-            senderKey?.releaseNativeKey()
+            (senderKey as? JWK)?.releaseNativeKey()
             (recipientKey as? JWK)?.releaseNativeKey()
         }
         let parts = try JWE
@@ -332,10 +332,10 @@ extension JWE {
         iterationCount: Int? = nil,
         hpkeParameters: HPKEParameters? = nil
     ) throws -> JWEJson<P, U, R> {
-        let senderKey = try senderKey.map { try prepareJWK(key: $0) }
+        let senderKey = try senderKey.map { try prepareSenderKey(key: $0) }
         let recipients = try recipients.map { ($0.header, try prepareEncryptionKey(key: $0.key)) }
         defer {
-            senderKey?.releaseNativeKey()
+            (senderKey as? JWK)?.releaseNativeKey()
             recipients.forEach { ($0.1 as? JWK)?.releaseNativeKey() }
         }
         let recipientParts = try encryptionModuleContainer.encryptionModule.multiEncryptor.encrypt(
@@ -562,6 +562,13 @@ func prepareJWK(key: KeyRepresentable?) throws -> JWK {
     }
 }
 
+func prepareSenderKey(key: KeyRepresentable) throws -> KeyRepresentable {
+    if !(key is JWK), key is any KeyAgreementKey {
+        return key
+    }
+    return try prepareJWK(key: key)
+}
+
 func prepareEncryptionKey(key: KeyRepresentable) throws -> KeyRepresentable {
     if !(key is JWK), key is any KeyEncryptionKey {
         return key
@@ -570,7 +577,7 @@ func prepareEncryptionKey(key: KeyRepresentable) throws -> KeyRepresentable {
 }
 
 func prepareDecryptionKey(key: KeyRepresentable, singleRecipient: Bool) throws -> KeyRepresentable {
-    if !(key is JWK), key is any KeyDecryptionKey {
+    if !(key is JWK), key is any KeyDecryptionKey || key is any KeyAgreementKey {
         return key
     }
     return singleRecipient ? try prepareSingleRecipientDecryptionJWK(key: key) : try prepareJWK(key: key)
