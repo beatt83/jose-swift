@@ -77,11 +77,7 @@ extension JWE {
         }
 
         let senderKey = try senderKey.map { try prepareSenderKey(key: $0) }
-        let recipientKey = try recipientKey.map { try prepareDecryptionKey(key: $0, singleRecipient: true) }
-        defer {
-            (senderKey as? JWK)?.releaseNativeKey()
-            (recipientKey as? JWK)?.releaseNativeKey()
-        }
+        let recipientKey = try recipientKey.map { try prepareDecryptionKey(key: $0) }
         let decryptor = try JWE
             .encryptionModuleContainer
             .encryptionModule
@@ -225,11 +221,7 @@ extension JWE {
         )
         
         let senderKey = try senderKey.map { try prepareSenderKey(key: $0) }
-        let recipientKey = try recipientKey.map { try prepareDecryptionKey(key: $0, singleRecipient: false) }
-        defer {
-            (senderKey as? JWK)?.releaseNativeKey()
-            (recipientKey as? JWK)?.releaseNativeKey()
-        }
+        let recipientKey = try recipientKey.map { try prepareDecryptionKey(key: $0) }
         return try encryptionModuleContainer.encryptionModule.multiDecryptor.decrypt(
             encodedProtectedHeader: jweJson.protectedData,
             encodedUnprotectedHeaderData: jweJson.sharedProtectedData,

@@ -27,39 +27,30 @@ final class JWENativeKeyAgreementKeyTests: XCTestCase {
 
     private let payload = Data("The quick brown fox".utf8)
 
-    func testX25519DecryptionJWKHoldsTheKeyWithoutDerivingX() throws {
+    func testAnX25519DecryptionKeyReachesTheDecryptorAsItself() throws {
         let nativeKey = Curve25519.KeyAgreement.PrivateKey()
 
-        let prepared = try prepareSingleRecipientDecryptionJWK(key: nativeKey)
+        let prepared = try prepareDecryptionKey(key: nativeKey)
 
-        XCTAssertNil(prepared.x)
-        XCTAssertEqual(prepared.keyType, .octetKeyPair)
-        XCTAssertEqual(prepared.curve, .x25519)
-        XCTAssertEqual(prepared.d, nativeKey.rawRepresentation)
-        XCTAssertNotNil(prepared.nativeKeys.get(Curve25519.KeyAgreement.PrivateKey.self))
-        prepared.releaseNativeKey()
-        XCTAssertNil(prepared.nativeKeys.get(Curve25519.KeyAgreement.PrivateKey.self))
+        let passed = try XCTUnwrap(prepared as? Curve25519.KeyAgreement.PrivateKey)
+        XCTAssertEqual(passed.rawRepresentation, nativeKey.rawRepresentation)
     }
 
-    func testP256DecryptionJWKHoldsTheKeyWithoutDerivingXAndY() throws {
+    func testAP256DecryptionKeyReachesTheDecryptorAsItself() throws {
         let nativeKey = P256.KeyAgreement.PrivateKey()
 
-        let prepared = try prepareSingleRecipientDecryptionJWK(key: nativeKey)
+        let prepared = try prepareDecryptionKey(key: nativeKey)
 
-        XCTAssertNil(prepared.x)
-        XCTAssertNil(prepared.y)
-        XCTAssertEqual(prepared.keyType, .ellipticCurve)
-        XCTAssertEqual(prepared.curve, .p256)
-        XCTAssertEqual(prepared.d, nativeKey.rawRepresentation)
-        XCTAssertNotNil(prepared.nativeKeys.get(P256.KeyAgreement.PrivateKey.self))
+        let passed = try XCTUnwrap(prepared as? P256.KeyAgreement.PrivateKey)
+        XCTAssertEqual(passed.rawRepresentation, nativeKey.rawRepresentation)
     }
 
     func testOtherKeysArePreparedAsBefore() throws {
         let jwk = JWK.testingES256Pair
-        XCTAssertEqual(try prepareSingleRecipientDecryptionJWK(key: jwk), try prepareJWK(key: jwk))
+        XCTAssertEqual(try prepareDecryptionKey(key: jwk) as? JWK, jwk)
 
         let signingKey = Curve25519.Signing.PrivateKey()
-        XCTAssertEqual(try prepareSingleRecipientDecryptionJWK(key: signingKey).x, signingKey.publicKey.rawRepresentation)
+        XCTAssertEqual(try (prepareDecryptionKey(key: signingKey) as? JWK)?.x, signingKey.publicKey.rawRepresentation)
     }
 
     func testNativeKeysDecryptIntegratedHPKE() throws {
@@ -79,6 +70,22 @@ final class JWENativeKeyAgreementKeyTests: XCTestCase {
             let jwe = try JWE(payload: payload, keyManagementAlg: alg, recipientKey: publicKey)
             let decrypted = try JWE.decrypt(compactString: jwe.compactSerialization, recipientKey: privateKey)
             XCTAssertEqual(decrypted, payload, alg.rawValue)
+        }
+    }
+
+    func testANativeKeyOnAnotherCurveIsRefusedForHPKE() throws {
+        let p256 = P256.KeyAgreement.PrivateKey()
+        let jwe = try JWE(payload: payload, keyManagementAlg: .hpke0, recipientKey: p256.publicKey)
+
+        XCTAssertThrowsError(
+            try JWE.decrypt(compactString: jwe.compactSerialization, recipientKey: P384.KeyAgreement.PrivateKey())
+        ) { error in
+            guard case .notValidPrivateKey? = error as? JSONWebAlgorithms.CryptoError else { return XCTFail("\(error)") }
+        }
+        XCTAssertThrowsError(
+            try JWE(payload: payload, keyManagementAlg: .hpke0, recipientKey: P384.KeyAgreement.PrivateKey().publicKey)
+        ) { error in
+            guard case .notValidPublicKey? = error as? JSONWebAlgorithms.CryptoError else { return XCTFail("\(error)") }
         }
     }
 

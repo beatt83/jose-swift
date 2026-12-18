@@ -21,45 +21,30 @@ import JSONWebKey
 
 enum SwiftCryptoRSAKey {
     static func signingPrivateKey(_ key: JWK) throws -> _RSA.Signing.PrivateKey? {
-        if key.d != nil, let cached = key.nativeKeys.get(_RSA.Signing.PrivateKey.self) { return cached }
         guard let n = key.n, let e = key.e else { throw CryptoError.notValidPrivateKey }
         guard let d = key.d, let p = key.p, let q = key.q else { return nil }
         _ = try makeRSAKey(n: n, e: e, d: d, p: p, q: q)
-        guard let built = try? _RSA.Signing.PrivateKey(n: n, e: e, d: d, p: p, q: q) else { return nil }
-        key.nativeKeys.store(built)
-        return built
+        return try? _RSA.Signing.PrivateKey(n: n, e: e, d: d, p: p, q: q)
     }
 
     static func signingPublicKey(_ key: JWK) throws -> _RSA.Signing.PublicKey? {
-        if let cached = key.nativeKeys.get(_RSA.Signing.PublicKey.self) { return cached }
         guard let n = key.n, let e = key.e else { return nil }
-        if key.d != nil, key.nativeKeys.get(_RSA.Signing.PrivateKey.self) == nil {
+        if key.d != nil {
             _ = try makeRSAKey(n: n, e: e, d: key.d, p: key.p, q: key.q)
         }
-        guard let built = try? _RSA.Signing.PublicKey(n: n, e: e) else { return nil }
-        if key.d == nil { key.nativeKeys.store(built) }
-        return built
+        return try? _RSA.Signing.PublicKey(n: n, e: e)
     }
 
     static func encryptionPrivateKey(_ key: JWK) throws -> _RSA.Encryption.PrivateKey? {
-        if key.d != nil, let cached = key.nativeKeys.get(_RSA.Encryption.PrivateKey.self) { return cached }
         guard let n = key.n else { throw JWK.Error.missingNComponent }
         guard let e = key.e else { throw JWK.Error.missingEComponent }
         guard let d = key.d, let p = key.p, let q = key.q else { return nil }
         _ = try makeRSAKey(n: n, e: e, d: d, p: p, q: q)
-        guard let built = try? _RSA.Encryption.PrivateKey(n: n, e: e, d: d, p: p, q: q) else { return nil }
-        key.nativeKeys.store(built)
-        return built
+        return try? _RSA.Encryption.PrivateKey(n: n, e: e, d: d, p: p, q: q)
     }
 
     static func encryptionPublicKey(_ key: JWK) -> _RSA.Encryption.PublicKey? {
-        if let cached = key.nativeKeys.get(_RSA.Encryption.PublicKey.self) { return cached }
         guard let n = key.n, let e = key.e else { return nil }
-        guard let built = try? _RSA.Encryption.PublicKey(n: n, e: e) else { return nil }
-        if key.d == nil { key.nativeKeys.store(built) }
-        return built
+        return try? _RSA.Encryption.PublicKey(n: n, e: e)
     }
 }
-
-extension _RSA.Signing.PrivateKey: NativePrivateKey {}
-extension _RSA.Encryption.PrivateKey: NativePrivateKey {}

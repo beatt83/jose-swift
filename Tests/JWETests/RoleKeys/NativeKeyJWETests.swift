@@ -90,6 +90,20 @@ final class NativeKeyJWETests: XCTestCase {
         }
     }
 
+    func testANativeRSAPublicKeyEncryptsAsItself() throws {
+        XCTAssertTrue(Self.rsaKey.publicKey.supports(.rsaOAEPSHA256))
+        for keyManagementAlg in [KeyManagementAlgorithm.rsa1_5, .rsaOAEP, .rsaOAEP256] {
+            let jwe = try JWE(
+                payload: payload,
+                keyManagementAlg: keyManagementAlg,
+                encryptionAlgorithm: .a256GCM,
+                recipientKey: Self.rsaKey.publicKey
+            )
+
+            XCTAssertEqual(try decrypt(jwe, with: try Self.rsaKey.jwk), payload, keyManagementAlg.rawValue)
+        }
+    }
+
     func testANativeRSAKeyFailsLikeItsJWKOnAChangedEncryptedKey() throws {
         let publicJWK = try JWK(publicKeyMaterial: Self.rsaKey.publicKeyMaterial)
         for keyManagementAlg in [KeyManagementAlgorithm.rsa1_5, .rsaOAEP, .rsaOAEP256] {

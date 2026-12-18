@@ -33,26 +33,17 @@ extension _RSA.Encryption.PrivateKey: KeyDecryptionKey {
 
     /// Whether `algorithm` is RSAES-PKCS1-v1_5 or RSAES-OAEP.
     public func supports(_ algorithm: KeyEncryptionAlgorithm) -> Bool {
-        Self.padding(algorithm) != nil
+        RSAEncryptionPadding.padding(for: algorithm) != nil
     }
 
     /// Decrypts with swift-crypto.
     public func unwrapKey(_ wrappedKey: WrappedKey, using algorithm: KeyEncryptionAlgorithm) throws -> Data {
-        guard let padding = Self.padding(algorithm) else { throw CryptoError.notValidPrivateKey }
+        guard let padding = RSAEncryptionPadding.padding(for: algorithm) else { throw CryptoError.notValidPrivateKey }
         guard let key = try? decrypt(wrappedKey.encryptedKey, padding: padding) else {
             throw algorithm == .rsaPKCS1
                 ? CryptoError.securityLayerError(internalStatus: nil, internalError: nil)
                 : CryptoError.failedRSAKeyUnwrap
         }
         return Data(key)
-    }
-
-    private static func padding(_ algorithm: KeyEncryptionAlgorithm) -> _RSA.Encryption.Padding? {
-        switch algorithm {
-        case .rsaPKCS1: return ._WEAK_AND_INSECURE_PKCS_V1_5
-        case .rsaOAEPSHA1: return .PKCS1_OAEP
-        case .rsaOAEPSHA256: return .PKCS1_OAEP_SHA256
-        default: return nil
-        }
     }
 }
