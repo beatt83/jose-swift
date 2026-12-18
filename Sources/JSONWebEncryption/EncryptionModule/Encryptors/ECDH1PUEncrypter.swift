@@ -129,7 +129,7 @@ struct ECDH1PUJWEEncryptor: JWEEncryptor {
             let secretKeyZ = try alg
                 .agreement?
                 .agreeUponZ(
-                    privateKey: senderJWK,
+                    privateKey: senderKey,
                     publicKey: recipientKey,
                     ephemeralKey: ephemeralKeyPair,
                     sender: true

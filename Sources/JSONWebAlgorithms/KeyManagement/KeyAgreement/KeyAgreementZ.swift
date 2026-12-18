@@ -21,7 +21,7 @@ import JSONWebKey
 public protocol KeyAgreementZ {
     /// Computes a shared secret 'Z' using the provided private key, public key, and optionally an ephemeral key.
     /// - Parameters:
-    ///   - privateKey: A `JWK` instance representing the private key of the initiating party.
+    ///   - privateKey: The private key of the initiating party. A key that adopts `KeyAgreementKey` computes the shared secret itself; any other key computes it in software from its `jwk`.
     ///   - publicKey: A `JWK` instance representing the public key of the responding party.
     ///   - ephemeralKey: An optional `JWK` instance representing an ephemeral key used in the agreement process.
     ///                  Ephemeral keys are temporary and typically used for a single session or transaction.
@@ -29,5 +29,5 @@ public protocol KeyAgreementZ {
     ///            This information can influence how the shared secret is computed in certain protocols.
     /// - Returns: The computed shared secret as `Data`.
     /// - Throws: An error if the shared secret cannot be computed. This could be due to incompatible keys, incorrect formats, or cryptographic issues specific to the key agreement algorithm.
-    func agreeUponZ(privateKey: JWK, publicKey: JWK, ephemeralKey: JWK?, sender: Bool) throws -> Data
+    func agreeUponZ(privateKey: some KeyRepresentable, publicKey: JWK, ephemeralKey: JWK?, sender: Bool) throws -> Data
 }

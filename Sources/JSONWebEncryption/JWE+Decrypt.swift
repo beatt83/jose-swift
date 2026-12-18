@@ -76,10 +76,10 @@ extension JWE {
             throw JWEError.missingKeyAlgorithm
         }
 
-        let senderKey = try senderKey.map { try prepareJWK(key: $0) }
+        let senderKey = try senderKey.map { try prepareSenderKey(key: $0) }
         let recipientKey = try recipientKey.map { try prepareDecryptionKey(key: $0, singleRecipient: true) }
         defer {
-            senderKey?.releaseNativeKey()
+            (senderKey as? JWK)?.releaseNativeKey()
             (recipientKey as? JWK)?.releaseNativeKey()
         }
         let decryptor = try JWE
@@ -224,10 +224,10 @@ extension JWE {
             aad: jweJson.addtionalAuthenticatedData
         )
         
-        let senderKey = try senderKey.map { try prepareJWK(key: $0) }
+        let senderKey = try senderKey.map { try prepareSenderKey(key: $0) }
         let recipientKey = try recipientKey.map { try prepareDecryptionKey(key: $0, singleRecipient: false) }
         defer {
-            senderKey?.releaseNativeKey()
+            (senderKey as? JWK)?.releaseNativeKey()
             (recipientKey as? JWK)?.releaseNativeKey()
         }
         return try encryptionModuleContainer.encryptionModule.multiDecryptor.decrypt(

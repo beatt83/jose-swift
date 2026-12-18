@@ -22,13 +22,13 @@ extension ECDH1PU: KeyAgreementZ {
     
     /// Agrees upon a shared secret `Z` using the given private, public, and ephemeral keys.
     /// - Parameters:
-    ///   - privateKey: The private key as a `JWK`.
+    ///   - privateKey: The private key. A key that adopts `KeyAgreementKey` computes the shared secret itself; any other key computes it in software from its `jwk`.
     ///   - publicKey: The public key as a `JWK`.
     ///   - ephemeralKey: The ephemeral key as a `JWK`. This parameter is required.
     ///   - sender: A boolean indicating if the sender is agreeing upon the shared secret.
     /// - Throws: An error if the key agreement fails or if the ephemeral key is missing.
     /// - Returns: The agreed upon shared secret `Z` as a `Data` object.
-    public func agreeUponZ(privateKey: JWK, publicKey: JWK, ephemeralKey: JWK?, sender: Bool) throws -> Data {
+    public func agreeUponZ(privateKey: some KeyRepresentable, publicKey: JWK, ephemeralKey: JWK?, sender: Bool) throws -> Data {
         guard let ephemeralKey else {
             throw CryptoError.missingArguments([])
         }

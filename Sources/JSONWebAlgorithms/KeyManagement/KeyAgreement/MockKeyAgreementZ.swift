@@ -18,7 +18,7 @@ import Foundation
 import JSONWebKey
 
 struct MockKeyAgreementZ: KeyAgreementZ {
-    func agreeUponZ(privateKey: JWK, publicKey: JWK, ephemeralKey: JWK?, sender: Bool) throws -> Data {
+    func agreeUponZ(privateKey: some KeyRepresentable, publicKey: JWK, ephemeralKey: JWK?, sender: Bool) throws -> Data {
         Data()
     }
 }
