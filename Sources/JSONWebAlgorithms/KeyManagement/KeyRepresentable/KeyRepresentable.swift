@@ -118,9 +118,17 @@ extension MLDSA87.PublicKey: KeyRepresentable {
 
 #if canImport(Security)
 extension SecKey: KeyRepresentable {
+    /// The JWK of the key.
+    ///
+    /// The JWK of a private key that can't be exported, such as a Secure Enclave, smart card or YubiKey key, has only
+    /// the public part. Pass the `SecKey` itself to sign, decrypt or agree on a key: jose-swift uses it through the
+    /// Security framework.
     public var jwk: JWK {
         get throws {
-            try SecKeyExtended(secKey: self).jwk()
+            guard SecKeyRoles.cannotBeExported(self) else {
+                return try SecKeyExtended(secKey: self).jwk()
+            }
+            return try JWK(cryptographicKey: self)
         }
     }
 }
