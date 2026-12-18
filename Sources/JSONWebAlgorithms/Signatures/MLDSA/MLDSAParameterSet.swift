@@ -84,9 +84,6 @@ enum MLDSAParameterSet {
 
         switch self {
         case .mldsa65:
-            if let cached = key.nativeKeys.get(MLDSA65.PrivateKey.self) {
-                return try cached.signature(for: data)
-            }
             let privateKey = try expand(seed: seed, publicKey: key.pub) { pub in
                 try MLDSA65.PublicKey(rawRepresentation: pub)
             } privateKey: { seed, publicKey in
@@ -94,9 +91,6 @@ enum MLDSAParameterSet {
             }
             return try privateKey.signature(for: data)
         case .mldsa87:
-            if let cached = key.nativeKeys.get(MLDSA87.PrivateKey.self) {
-                return try cached.signature(for: data)
-            }
             let privateKey = try expand(seed: seed, publicKey: key.pub) { pub in
                 try MLDSA87.PublicKey(rawRepresentation: pub)
             } privateKey: { seed, publicKey in

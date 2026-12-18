@@ -127,7 +127,7 @@ struct HPKEJWEEncryptor: JWEEncryptor {
         let cek = try cek ?? enc.encryptor.generateCEK()
         let sealedKey = try HPKEEncryption(algorithm: alg).seal(
             cek,
-            to: try recipientKey.jwk,
+            to: recipientKey,
             info: HPKEInputs.keyEncryptionInfo(enc: enc, recipientExtraInfo: hpkeParameters?.info ?? Data()),
             presharedKey: presharedKey?.key,
             presharedKeyID: presharedKey?.id
@@ -249,7 +249,7 @@ struct HPKEJWEEncryptor: JWEEncryptor {
 
         let sealed = try HPKEEncryption(algorithm: alg).seal(
             finalPayload,
-            to: try recipientKey.jwk,
+            to: recipientKey,
             info: hpkeParameters?.info ?? Data(),
             additionalAuthenticatedData: aad,
             presharedKey: presharedKey?.key,

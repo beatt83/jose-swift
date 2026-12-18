@@ -33,6 +33,24 @@ struct HPKESuite: Sendable {
             case .x25519: return key.keyType == .octetKeyPair && key.curve == .x25519
             }
         }
+
+        func isPublicKey(_ key: some KeyRepresentable) -> Bool {
+            switch self {
+            case .p256: return key is P256.KeyAgreement.PublicKey
+            case .p384: return key is P384.KeyAgreement.PublicKey
+            case .p521: return key is P521.KeyAgreement.PublicKey
+            case .x25519: return key is Curve25519.KeyAgreement.PublicKey
+            }
+        }
+
+        func isPrivateKey(_ key: some KeyRepresentable) -> Bool {
+            switch self {
+            case .p256: return key is P256.KeyAgreement.PrivateKey
+            case .p384: return key is P384.KeyAgreement.PrivateKey
+            case .p521: return key is P521.KeyAgreement.PrivateKey
+            case .x25519: return key is Curve25519.KeyAgreement.PrivateKey
+            }
+        }
     }
 
     enum KDF: Sendable {

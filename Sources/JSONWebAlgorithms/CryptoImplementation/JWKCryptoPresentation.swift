@@ -19,10 +19,7 @@ public extension JWK {
     /// - Returns: The `CryptoKit` object.
     /// - Throws: `JWK.Error` if the JWK is not compatible with the specified `CryptoKit` type, or if a required component is missing.
     func cryptoKitRepresentation<T>(type: T.Type) throws -> T {
-        if let cached = nativeKeys.get(type), d != nil || !(cached is NativePrivateKey) { return cached }
-        let built = try makeCryptoKitRepresentation(type: type)
-        if d == nil || built is NativePrivateKey { nativeKeys.store(built) }
-        return built
+        try makeCryptoKitRepresentation(type: type)
     }
 
     private func makeCryptoKitRepresentation<T>(type: T.Type) throws -> T {
@@ -170,17 +167,11 @@ extension JWK {
     /// - Returns: The CryptoKit private key.
     /// - Throws: The CryptoKit error if `d` is not a valid scalar for the curve.
     func ecPrivateKey<Key: ECPrivateKeyImportable>(_ type: Key.Type, d: Data) throws -> Key {
-        if let cached = nativeKeys.get(type) { return cached }
-        let key = try makeECPrivateKey(type, d: d)
-        nativeKeys.store(key)
-        return key
+        try makeECPrivateKey(type, d: d)
     }
 
     func ecPublicKey<Key: ECPublicKeyImportable>(_ type: Key.Type, x: Data, y: Data) throws -> Key {
-        if let cached = nativeKeys.get(type) { return cached }
-        let key = try Key(rawRepresentation: x + y)
-        if d == nil { nativeKeys.store(key) }
-        return key
+        try Key(rawRepresentation: x + y)
     }
 
     private func makeECPrivateKey<Key: ECPrivateKeyImportable>(_ type: Key.Type, d: Data) throws -> Key {
@@ -203,16 +194,3 @@ protocol ECPublicKeyImportable {
 extension P256.Signing.PublicKey: ECPublicKeyImportable {}
 extension P384.Signing.PublicKey: ECPublicKeyImportable {}
 extension P521.Signing.PublicKey: ECPublicKeyImportable {}
-
-protocol NativePrivateKey {}
-
-extension P256.Signing.PrivateKey: NativePrivateKey {}
-extension P384.Signing.PrivateKey: NativePrivateKey {}
-extension P521.Signing.PrivateKey: NativePrivateKey {}
-extension P256K.Signing.PrivateKey: NativePrivateKey {}
-extension Curve25519.Signing.PrivateKey: NativePrivateKey {}
-extension P256.KeyAgreement.PrivateKey: NativePrivateKey {}
-extension P384.KeyAgreement.PrivateKey: NativePrivateKey {}
-extension P521.KeyAgreement.PrivateKey: NativePrivateKey {}
-extension P256K.KeyAgreement.PrivateKey: NativePrivateKey {}
-extension Curve25519.KeyAgreement.PrivateKey: NativePrivateKey {}

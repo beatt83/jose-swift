@@ -66,10 +66,6 @@ extension JWE {
         
         let senderKey = try senderKey.map { try prepareSenderKey(key: $0) }
         let recipientKey = try recipientKey.map { try prepareEncryptionKey(key: $0) }
-        defer {
-            (senderKey as? JWK)?.releaseNativeKey()
-            (recipientKey as? JWK)?.releaseNativeKey()
-        }
         let parts = try JWE
             .encryptionModuleContainer
             .encryptionModule
@@ -147,10 +143,6 @@ extension JWE {
         
         let senderKey = try senderKey.map { try prepareSenderKey(key: $0) }
         let recipientKey = try recipientKey.map { try prepareEncryptionKey(key: $0) }
-        defer {
-            (senderKey as? JWK)?.releaseNativeKey()
-            (recipientKey as? JWK)?.releaseNativeKey()
-        }
         let parts = try JWE
             .encryptionModuleContainer
             .encryptionModule
@@ -334,10 +326,6 @@ extension JWE {
     ) throws -> JWEJson<P, U, R> {
         let senderKey = try senderKey.map { try prepareSenderKey(key: $0) }
         let recipients = try recipients.map { ($0.header, try prepareEncryptionKey(key: $0.key)) }
-        defer {
-            (senderKey as? JWK)?.releaseNativeKey()
-            recipients.forEach { ($0.1 as? JWK)?.releaseNativeKey() }
-        }
         let recipientParts = try encryptionModuleContainer.encryptionModule.multiEncryptor.encrypt(
             payload: payload,
             senderKey: senderKey,
@@ -552,7 +540,7 @@ extension JWE {
 func prepareJWK(key: KeyRepresentable?) throws -> JWK {
     switch key {
     case let value as JWK:
-        return value.preparedForOperation()
+        return value
     case let value as JWKRepresentable:
         return try key?.jwk ?? value.jwkRepresentation
     case let value?:
@@ -576,16 +564,9 @@ func prepareEncryptionKey(key: KeyRepresentable) throws -> KeyRepresentable {
     return try prepareJWK(key: key)
 }
 
-func prepareDecryptionKey(key: KeyRepresentable, singleRecipient: Bool) throws -> KeyRepresentable {
+func prepareDecryptionKey(key: KeyRepresentable) throws -> KeyRepresentable {
     if !(key is JWK), key is any KeyDecryptionKey || key is any KeyAgreementKey {
         return key
-    }
-    return singleRecipient ? try prepareSingleRecipientDecryptionJWK(key: key) : try prepareJWK(key: key)
-}
-
-func prepareSingleRecipientDecryptionJWK(key: KeyRepresentable) throws -> JWK {
-    if let value = key as? KeyAgreementOperationKey {
-        return value.keyAgreementOperationJWK
     }
     return try prepareJWK(key: key)
 }

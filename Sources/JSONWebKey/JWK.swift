@@ -82,30 +82,6 @@ public struct JWK: Equatable, Hashable, Sendable {
     /// For ML-DSA this is the 32 byte seed. See [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html).
     public var priv: Data?
 
-    package private(set) var nativeKeys = JWKNativeKeyCache()
-
-    package func withoutNativeKey() -> JWK {
-        var copy = self
-        copy.nativeKeys = JWKNativeKeyCache()
-        return copy
-    }
-
-    package func preparedForOperation() -> JWK {
-        var copy = self
-        copy.nativeKeys = JWKNativeKeyCache(isActive: true)
-        return copy
-    }
-
-    package func holding<Key>(nativeKey: Key) -> JWK {
-        var copy = self
-        copy.nativeKeys = JWKNativeKeyCache(isActive: true, key: nativeKey)
-        return copy
-    }
-
-    package func releaseNativeKey() {
-        nativeKeys.clear()
-    }
-
     // MARK: - Init
 
     public init(
