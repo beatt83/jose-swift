@@ -101,6 +101,7 @@ let package = Package(
         .target(
             name: "JSONWebKey",
             dependencies: [
+                "CryptoKeys",
                 "CryptoSwift",
                 "Tools",
                 .product(name: "Crypto", package: "swift-crypto"),
