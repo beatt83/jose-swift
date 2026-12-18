@@ -16,6 +16,7 @@
 
 import Crypto
 @preconcurrency import CryptoSwift
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
@@ -32,13 +33,14 @@ public struct RS512Verifier: Verifier {
     ///   - key: The `JWK` containing the public key to use for verification.
     /// - Throws: An error if the public key is not valid or if the verification process fails.
     /// - Returns: A boolean value indicating whether the signature is valid.
-    public func verify(data: Data, signature: Data, key: JWK?) throws -> Bool {
+    public func verify(data: Data, signature: Data, key: (any KeyRepresentable)?) throws -> Bool {
         try RSAPKCS1.verify(
             data: data,
             signature: signature,
             key: key,
             hash: SHA512.self,
-            variant: .message_pkcs1v15_SHA512
+            variant: .message_pkcs1v15_SHA512,
+            algorithm: .rsaPKCS1SHA512
         )
     }
 }

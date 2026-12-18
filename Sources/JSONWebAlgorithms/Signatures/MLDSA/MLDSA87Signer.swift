@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
@@ -25,7 +26,7 @@ public struct MLDSA87Signer: Signer {
 
     public var algorithm: String { SigningAlgorithm.MLDSA87.rawValue }
 
-    public func sign(data: Data, key: JWK) throws -> Data {
+    public func sign(data: Data, key: some KeyRepresentable) throws -> Data {
         try MLDSAParameterSet.mldsa87.sign(data: data, key: key)
     }
 }

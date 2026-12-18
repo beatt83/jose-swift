@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
@@ -24,7 +25,7 @@ public struct MLDSA65Verifier: Verifier {
 
     public var algorithm: String { SigningAlgorithm.MLDSA65.rawValue }
 
-    public func verify(data: Data, signature: Data, key: JWK?) throws -> Bool {
+    public func verify(data: Data, signature: Data, key: (any KeyRepresentable)?) throws -> Bool {
         try MLDSAParameterSet.mldsa65.verify(data: data, signature: signature, key: key)
     }
 }

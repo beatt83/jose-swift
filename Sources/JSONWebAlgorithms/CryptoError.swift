@@ -103,6 +103,13 @@ public enum CryptoError: LocalizedError {
     /// Error indicating that the pre-shared key for HPKE cannot be used: the key and its identifier
     /// were not both given, the identifier is empty or the key is shorter than 32 bytes.
     case invalidPresharedKey
+
+    /// Error indicating that a key returned a signature, shared secret or key of the wrong size.
+    /// - Parameters:
+    ///   - alg: The algorithm of the operation.
+    ///   - expectedLength: The length in bytes the algorithm needs.
+    ///   - found: The length in bytes the key returned.
+    case invalidKeyOutput(alg: String, expectedLength: Int, found: Int)
 #if canImport(CommonCrypto)
     case commonCryptoError(status: CCStatus)
 #endif

@@ -37,8 +37,8 @@ extension JWS {
     /// - Throws: An error if the initialization, header preparation, or signing process fails.
     public init<Key>(payload: Data, protectedHeaderData: Data, key: Key?, options: [JWSSignOptions] = []) throws {
         let signature: Data
-        let key = try key.map { try prepareJWK(header: protectedHeaderData, key: $0, isPrivate: true) }
-        defer { key?.releaseNativeKey() }
+        let key = try key.map { try prepareSigningKey(header: protectedHeaderData, key: $0) }
+        defer { (key as? JWK)?.releaseNativeKey() }
         let (protectedHeader, protectedHeaderData): (DefaultJWSHeaderImpl, Data) = try setHeaderForOptions(
             header: protectedHeaderData,
             options: Set(options)
@@ -102,8 +102,8 @@ extension JWS {
             protectedHeaderData = finalHeaderData
             unencodedPayload = JWS.unencodedBase64Payload(header: finalHeader)
         }
-        let key = try key.map { try prepareJWK(header: protectedHeaderData, key: $0, isPrivate: true) }
-        defer { key?.releaseNativeKey() }
+        let key = try key.map { try prepareSigningKey(header: protectedHeaderData, key: $0) }
+        defer { (key as? JWK)?.releaseNativeKey() }
         if let signer = protectedHeader.algorithm?.cryptoSigner {
             guard let key else {
                 throw JWSError.missingKey
@@ -413,6 +413,20 @@ func prepareHeaderForJWK(header: Data, jwk: JWK?) throws -> Data {
     } else {
         return header
     }
+}
+
+func prepareSigningKey<Key>(header: Data?, key: Key) throws -> any KeyRepresentable {
+    if let signingKey = key as? any SigningKey & KeyRepresentable {
+        return signingKey
+    }
+    return try prepareJWK(header: header, key: key, isPrivate: true)
+}
+
+func verificationKey<Key>(_ key: Key, preparedJWK: JWK) -> any KeyRepresentable {
+    if let verificationKey = key as? any VerificationKey & KeyRepresentable {
+        return verificationKey
+    }
+    return preparedJWK
 }
 
 func prepareJWK<Key>(header: Data?, key: Key, isPrivate: Bool = false) throws -> JWK {

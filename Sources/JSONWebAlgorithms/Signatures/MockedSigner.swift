@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
 struct MockedSigner: Signer {
     let algorithm: String
     let algorithmDescription: String
-    func sign(data: Data, key: JWK) throws -> Data {
+    func sign(data: Data, key: some KeyRepresentable) throws -> Data {
         "MockedSignature".data(using: .utf8)!
     }
 }

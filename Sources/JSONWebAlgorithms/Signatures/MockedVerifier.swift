@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
 struct MockedVerifier: Verifier {
     let algorithm: String
     let algorithmDescription: String
-    func verify(data: Data, signature: Data, key: JWK?) throws -> Bool {
+    func verify(data: Data, signature: Data, key: (any KeyRepresentable)?) throws -> Bool {
         false
     }
 }
