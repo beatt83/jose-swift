@@ -26,8 +26,9 @@ public protocol Signer {
     /// Signs the given data using the provided key.
     /// - Parameters:
     ///   - data: The data to be signed.
-    ///   - key: The `JWK` containing the key to use for signing.
+    ///   - key: The key to sign with. A key that adopts `SigningKey` signs itself; any other key signs
+    ///     in software from its `jwk`.
     /// - Throws: An error if the signing process fails.
     /// - Returns: The signature as a `Data` object.
-    func sign(data: Data, key: JWK) throws -> Data
+    func sign(data: Data, key: some KeyRepresentable) throws -> Data
 }

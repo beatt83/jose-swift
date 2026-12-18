@@ -15,6 +15,7 @@
  */
 
 import Crypto
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
@@ -41,7 +42,14 @@ public struct EdDSAVerifier: Verifier {
     /// - Throws: `CryptoError.notValidPublicKey` if the key is not an `OKP` key on the `Ed25519` curve or has no
     ///   public part, or an error if the verification process fails.
     /// - Returns: A boolean value indicating whether the signature is valid.
-    public func verify(data: Data, signature: Data, key: JWK?) throws -> Bool {
+    public func verify(data: Data, signature: Data, key: (any KeyRepresentable)?) throws -> Bool {
+        if let verificationKey = key as? any VerificationKey {
+            return try verificationKey.verifyIfSupported(signature, for: data, using: .ed25519)
+        }
+        return try verify(data: data, signature: signature, jwk: key?.jwk)
+    }
+
+    private func verify(data: Data, signature: Data, jwk key: JWK?) throws -> Bool {
         guard Ed25519KeyCheck.isEd25519(key), let x = key?.x else { throw CryptoError.notValidPublicKey }
         let publicKey = try Curve25519.Signing.PublicKey(rawRepresentation: x)
         return publicKey.isValidSignature(signature, for: data)

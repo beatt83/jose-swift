@@ -15,6 +15,7 @@
  */
 
 import Crypto
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
@@ -31,6 +32,20 @@ enum MLDSAParameterSet {
         }
     }
 
+    var signatureAlgorithm: SignatureAlgorithm {
+        switch self {
+        case .mldsa65: return .mlDSA65
+        case .mldsa87: return .mlDSA87
+        }
+    }
+
+    var signatureSize: Int {
+        switch self {
+        case .mldsa65: return 3309
+        case .mldsa87: return 4627
+        }
+    }
+
     var publicKeySize: Int {
         switch self {
         case .mldsa65: return 1952
@@ -38,7 +53,22 @@ enum MLDSAParameterSet {
         }
     }
 
-    func sign(data: Data, key: JWK) throws -> Data {
+    func sign(data: Data, key: some KeyRepresentable) throws -> Data {
+        if let signingKey = key as? any SigningKey {
+            let signature = try signingKey.signIfSupported(data, using: signatureAlgorithm)
+            return try RoleKeyOutput.checkedLength(signature, expected: signatureSize, algorithm: algorithm.rawValue)
+        }
+        return try sign(data: data, jwk: key.jwk)
+    }
+
+    func verify(data: Data, signature: Data, key: (any KeyRepresentable)?) throws -> Bool {
+        if let verificationKey = key as? any VerificationKey {
+            return try verificationKey.verifyIfSupported(signature, for: data, using: signatureAlgorithm)
+        }
+        return try verify(data: data, signature: signature, jwk: key?.jwk)
+    }
+
+    private func sign(data: Data, jwk key: JWK) throws -> Data {
         guard key.keyType == .algorithmKeyPair else { throw CryptoError.notValidPrivateKey }
         try checkAlgorithm(of: key)
         guard let seed = key.priv, seed.count == Self.seedSize else {
@@ -76,7 +106,7 @@ enum MLDSAParameterSet {
         }
     }
 
-    func verify(data: Data, signature: Data, key: JWK?) throws -> Bool {
+    private func verify(data: Data, signature: Data, jwk key: JWK?) throws -> Bool {
         guard let key, key.keyType == .algorithmKeyPair else { throw CryptoError.notValidPublicKey }
         try checkAlgorithm(of: key)
         guard let pub = key.pub, pub.count == publicKeySize else {
