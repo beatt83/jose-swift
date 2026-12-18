@@ -15,6 +15,9 @@
  */
 
 import Crypto
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
 import Foundation
 import JSONWebKey
 
@@ -135,8 +138,8 @@ public struct HPKEEncryption: Sendable {
     /// - Parameters:
     ///   - ciphertext: The encrypted message with its authentication tag.
     ///   - encapsulatedKey: The HPKE encapsulated secret produced by the sender.
-    ///   - recipientKey: The recipient's private key. A CryptoKit private key of the algorithm's curve is used
-    ///     as it is.
+    ///   - recipientKey: The recipient's private key. A CryptoKit private key of the algorithm's curve, or a
+    ///     Secure Enclave P-256 key for a P-256 algorithm, is used as it is.
     ///   - info: The data the sender bound to the key derivation.
     ///   - additionalAuthenticatedData: The data the sender authenticated with the message.
     ///   - presharedKey: A key both sides hold, at least 32 bytes. It selects the pre-shared key mode
@@ -193,6 +196,11 @@ public struct HPKEEncryption: Sendable {
             return try recipient.open(ciphertext, authenticating: additionalAuthenticatedData)
         }
 
+        #if canImport(CryptoKit) && (os(iOS) || os(macOS) || os(watchOS) || os(visionOS))
+        if suite.kem.isSecureEnclaveKey(recipientKey) {
+            return try open(SecureEnclave.P256.KeyAgreement.PrivateKey.self)
+        }
+        #endif
         switch suite.kem {
         case .p256: return try open(P256.KeyAgreement.PrivateKey.self)
         case .p384: return try open(P384.KeyAgreement.PrivateKey.self)
