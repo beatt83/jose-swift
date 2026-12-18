@@ -15,12 +15,15 @@
  */
 
 import Crypto
+import CryptoKeys
 import Foundation
 import JSONWebKey
 import Tools
 
 /// `AESKeyWrap` provides methods to encrypt content encryption keys (CEKs) using AES key wrapping.
 struct AESKeyWrap: KeyWrapping {
+    var keyEncryptionAlgorithm: KeyEncryptionAlgorithm?
+
     
     /// Generates an initialization vector.
     /// - Throws: An error if the generation fails.
@@ -38,7 +41,18 @@ struct AESKeyWrap: KeyWrapping {
     /// - Returns: A `KeyEncriptionResultMetadata` object containing the encrypted key and other metadata.
     public func contentKeyEncrypt(
         cek: Data,
-        using: JWK,
+        using: some KeyRepresentable,
+        arguments: [KeyEncryptionArguments]
+    ) throws -> KeyEncriptionResultMetadata {
+        if let encryptionKey = using as? any KeyEncryptionKey {
+            return try encryptionKey.wrapIfSupported(cek, using: keyEncryptionAlgorithm, arguments: arguments)
+        }
+        return try contentKeyEncrypt(cek: cek, jwk: using.jwk, arguments: arguments)
+    }
+
+    private func contentKeyEncrypt(
+        cek: Data,
+        jwk using: JWK,
         arguments: [KeyEncryptionArguments]
     ) throws -> KeyEncriptionResultMetadata {
         guard let key = using.key else {

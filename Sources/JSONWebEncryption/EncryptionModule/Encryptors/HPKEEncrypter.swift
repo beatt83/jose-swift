@@ -51,8 +51,8 @@ struct HPKEJWEEncryptor: JWEEncryptor {
         R: JWERegisteredFieldsHeader
     >(
         payload: Data,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         protectedHeader: P?,
         unprotectedHeader: U?,
         recipientHeader: R?,
@@ -127,7 +127,7 @@ struct HPKEJWEEncryptor: JWEEncryptor {
         let cek = try cek ?? enc.encryptor.generateCEK()
         let sealedKey = try HPKEEncryption(algorithm: alg).seal(
             cek,
-            to: recipientKey,
+            to: try recipientKey.jwk,
             info: HPKEInputs.keyEncryptionInfo(enc: enc, recipientExtraInfo: hpkeParameters?.info ?? Data()),
             presharedKey: presharedKey?.key,
             presharedKeyID: presharedKey?.id
@@ -191,7 +191,7 @@ struct HPKEJWEEncryptor: JWEEncryptor {
     >(
         alg: KeyManagementAlgorithm,
         payload: Data,
-        recipientKey: JWK?,
+        recipientKey: KeyRepresentable?,
         protectedHeader: P?,
         unprotectedHeader: U?,
         recipientHeader: R?,
@@ -249,7 +249,7 @@ struct HPKEJWEEncryptor: JWEEncryptor {
 
         let sealed = try HPKEEncryption(algorithm: alg).seal(
             finalPayload,
-            to: recipientKey,
+            to: try recipientKey.jwk,
             info: hpkeParameters?.info ?? Data(),
             additionalAuthenticatedData: aad,
             presharedKey: presharedKey?.key,

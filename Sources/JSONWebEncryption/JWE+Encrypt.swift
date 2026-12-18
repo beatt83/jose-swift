@@ -65,10 +65,10 @@ extension JWE {
         )
         
         let senderKey = try senderKey.map { try prepareJWK(key: $0) }
-        let recipientKey = try recipientKey.map { try prepareJWK(key: $0) }
+        let recipientKey = try recipientKey.map { try prepareEncryptionKey(key: $0) }
         defer {
             senderKey?.releaseNativeKey()
-            recipientKey?.releaseNativeKey()
+            (recipientKey as? JWK)?.releaseNativeKey()
         }
         let parts = try JWE
             .encryptionModuleContainer
@@ -146,10 +146,10 @@ extension JWE {
         }
         
         let senderKey = try senderKey.map { try prepareJWK(key: $0) }
-        let recipientKey = try recipientKey.map { try prepareJWK(key: $0) }
+        let recipientKey = try recipientKey.map { try prepareEncryptionKey(key: $0) }
         defer {
             senderKey?.releaseNativeKey()
-            recipientKey?.releaseNativeKey()
+            (recipientKey as? JWK)?.releaseNativeKey()
         }
         let parts = try JWE
             .encryptionModuleContainer
@@ -333,10 +333,10 @@ extension JWE {
         hpkeParameters: HPKEParameters? = nil
     ) throws -> JWEJson<P, U, R> {
         let senderKey = try senderKey.map { try prepareJWK(key: $0) }
-        let recipients = try recipients.map { ($0.header, try prepareJWK(key: $0.key)) }
+        let recipients = try recipients.map { ($0.header, try prepareEncryptionKey(key: $0.key)) }
         defer {
             senderKey?.releaseNativeKey()
-            recipients.forEach { $0.1.releaseNativeKey() }
+            recipients.forEach { ($0.1 as? JWK)?.releaseNativeKey() }
         }
         let recipientParts = try encryptionModuleContainer.encryptionModule.multiEncryptor.encrypt(
             payload: payload,
@@ -555,15 +555,25 @@ func prepareJWK(key: KeyRepresentable?) throws -> JWK {
         return value.preparedForOperation()
     case let value as JWKRepresentable:
         return try key?.jwk ?? value.jwkRepresentation
-#if canImport(Security)
-    case let value as SecKey:
-        return try SecKeyExtended(secKey: value).jwk()
-#endif
     case let value?:
         return try value.jwk
     default:
         throw CryptoError.keyFormatNotSupported(format: String(describing: key.self), supportedFormats: ["JWK", "JWKRepresentable"])
     }
+}
+
+func prepareEncryptionKey(key: KeyRepresentable) throws -> KeyRepresentable {
+    if !(key is JWK), key is any KeyEncryptionKey {
+        return key
+    }
+    return try prepareJWK(key: key)
+}
+
+func prepareDecryptionKey(key: KeyRepresentable, singleRecipient: Bool) throws -> KeyRepresentable {
+    if !(key is JWK), key is any KeyDecryptionKey {
+        return key
+    }
+    return singleRecipient ? try prepareSingleRecipientDecryptionJWK(key: key) : try prepareJWK(key: key)
 }
 
 func prepareSingleRecipientDecryptionJWK(key: KeyRepresentable) throws -> JWK {

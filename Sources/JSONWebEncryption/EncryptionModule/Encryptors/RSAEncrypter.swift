@@ -43,8 +43,8 @@ struct RSAJWEEncryptor: JWEEncryptor {
         R: JWERegisteredFieldsHeader
     >(
         payload: Data,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         protectedHeader: P?,
         unprotectedHeader: U?,
         recipientHeader: R?,

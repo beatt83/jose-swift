@@ -46,8 +46,8 @@ struct AESJWEEncryptor: JWEEncryptor {
         R: JWERegisteredFieldsHeader
     >(
         payload: Data,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         protectedHeader: P?,
         unprotectedHeader: U?,
         recipientHeader: R?,
@@ -96,9 +96,7 @@ struct AESJWEEncryptor: JWEEncryptor {
             throw JWE.JWEError.missingRecipientKey
         }
         
-        guard
-            let wrapper = alg.wrapper
-        else {
+        guard let wrapper = alg.wrapper else {
             throw JWE.JWEError.internalErrorWrapperMissingFor(alg: alg)
         }
         

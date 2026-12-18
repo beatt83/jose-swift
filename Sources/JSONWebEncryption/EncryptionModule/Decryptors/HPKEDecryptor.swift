@@ -58,8 +58,8 @@ struct HPKEJWEDecryptor: JWEDecryptor {
         initializationVector: Data?,
         authenticationTag: Data?,
         additionalAuthenticationData: Data?,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         password: Data?,
         hpkeParameters: HPKEParameters?
     ) throws -> Data {
@@ -146,7 +146,7 @@ struct HPKEJWEDecryptor: JWEDecryptor {
         let cek = try HPKEEncryption(algorithm: alg).open(
             encryptedKey,
             encapsulatedKey: encapsulatedKey,
-            using: recipientKey,
+            using: try recipientKey.jwk,
             info: HPKEInputs.keyEncryptionInfo(enc: enc, recipientExtraInfo: hpkeParameters?.info ?? Data()),
             presharedKey: presharedKey?.key,
             presharedKeyID: presharedKey?.id
@@ -184,7 +184,7 @@ struct HPKEJWEDecryptor: JWEDecryptor {
         initializationVector: Data?,
         authenticationTag: Data?,
         additionalAuthenticationData: Data?,
-        recipientKey: JWK?,
+        recipientKey: KeyRepresentable?,
         hpkeParameters: HPKEParameters?
     ) throws -> Data {
         guard protectedHeader?.keyManagementAlgorithm == alg else {
@@ -224,7 +224,7 @@ struct HPKEJWEDecryptor: JWEDecryptor {
         let payload = try HPKEEncryption(algorithm: alg).open(
             cipher,
             encapsulatedKey: encapsulatedKey,
-            using: recipientKey,
+            using: try recipientKey.jwk,
             info: hpkeParameters?.info ?? Data(),
             additionalAuthenticatedData: aad,
             presharedKey: presharedKey?.key,

@@ -52,8 +52,8 @@ struct ECDH1PUJWEDecryptor: JWEDecryptor {
         initializationVector: Data?,
         authenticationTag: Data?,
         additionalAuthenticationData: Data?,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         password: Data?,
         hpkeParameters: HPKEParameters?
     ) throws -> Data {
@@ -108,8 +108,8 @@ struct ECDH1PUJWEDecryptor: JWEDecryptor {
             let secretKeyZ = try alg
                 .agreement?
                 .agreeUponZ(
-                    privateKey: recipientKey,
-                    publicKey: senderKey,
+                    privateKey: try recipientKey.jwk,
+                    publicKey: try senderKey.jwk,
                     ephemeralKey: ephemeralKey,
                     sender: false
                 )
@@ -200,7 +200,7 @@ struct ECDH1PUJWEDecryptor: JWEDecryptor {
             )
             cek = try keyDecryptor.contentKeyDecrypt(
                 encryptedKey: encryptedKey,
-                using: .init(keyType: .octetSequence, key: sharedKey),
+                using: JWK(keyType: .octetSequence, key: sharedKey),
                 arguments: []
             )
         } else {

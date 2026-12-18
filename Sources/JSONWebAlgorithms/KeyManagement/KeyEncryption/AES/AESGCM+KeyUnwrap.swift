@@ -15,6 +15,7 @@
  */
 
 import Crypto
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
@@ -30,7 +31,18 @@ extension AESGCM: KeyUnwrapping {
     /// - Returns: The decrypted key as a `Data` object.
     public func contentKeyDecrypt(
         encryptedKey: Data,
-        using: JWK,
+        using: some KeyRepresentable,
+        arguments: [KeyEncryptionArguments]
+    ) throws -> Data {
+        if let decryptionKey = using as? any KeyDecryptionKey {
+            return try decryptionKey.unwrapIfSupported(encryptedKey, using: keyEncryptionAlgorithm, arguments: arguments)
+        }
+        return try contentKeyDecrypt(encryptedKey: encryptedKey, jwk: using.jwk, arguments: arguments)
+    }
+
+    private func contentKeyDecrypt(
+        encryptedKey: Data,
+        jwk using: JWK,
         arguments: [KeyEncryptionArguments]
     ) throws -> Data {
         guard let key = using.key else {

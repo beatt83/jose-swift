@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
@@ -24,7 +25,7 @@ struct MockKeyEncryption: KeyWrapping {
     
     func contentKeyEncrypt(
         cek: Data,
-        using: JWK,
+        using: some KeyRepresentable,
         arguments: [KeyEncryptionArguments]
     ) throws -> KeyEncriptionResultMetadata {
         .init(encryptedKey: Data())

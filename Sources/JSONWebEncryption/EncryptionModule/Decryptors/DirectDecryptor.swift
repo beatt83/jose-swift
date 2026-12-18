@@ -48,8 +48,8 @@ struct DirectJWEDecryptor: JWEDecryptor {
         initializationVector: Data?,
         authenticationTag: Data?,
         additionalAuthenticationData: Data?,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         password: Data?,
         hpkeParameters: HPKEParameters?
     ) throws -> Data {
@@ -84,7 +84,7 @@ struct DirectJWEDecryptor: JWEDecryptor {
             throw JWE.JWEError.missingContentAuthenticationTag
         }
         
-        guard let cek = recipientKey?.key else {
+        guard let cek = try recipientKey?.jwk.key else {
             throw JWE.JWEError.missingCek
         }
         

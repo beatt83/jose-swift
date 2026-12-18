@@ -15,11 +15,22 @@
  */
 
 import Crypto
+import CryptoKeys
 import Foundation
 import Tools
 
 /// `AESGCM` provides methods to encrypt and decrypt data using AES-GCM (Galois/Counter Mode).
 public struct AESGCM {
+    let keyEncryptionAlgorithm: KeyEncryptionAlgorithm?
+
+    /// Creates an AES-GCM key unwrapper that works in software only.
+    public init() {
+        self.keyEncryptionAlgorithm = nil
+    }
+
+    init(keyEncryptionAlgorithm: KeyEncryptionAlgorithm) {
+        self.keyEncryptionAlgorithm = keyEncryptionAlgorithm
+    }
     
     /// Encrypts the payload using AES-GCM.
     /// - Parameters:

@@ -52,8 +52,8 @@ struct PasswordBasedJWEDecryptor: JWEDecryptor {
         initializationVector: Data?,
         authenticationTag: Data?,
         additionalAuthenticationData: Data?,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         password: Data?,
         hpkeParameters: HPKEParameters?
     ) throws -> Data {
@@ -141,7 +141,7 @@ struct PasswordBasedJWEDecryptor: JWEDecryptor {
         
         let cek = try unwrapper.contentKeyDecrypt(
             encryptedKey: encryptedKey,
-            using: .init(keyType: .octetSequence, key: derivedKey),
+            using: JWK(keyType: .octetSequence, key: derivedKey),
             arguments: []
         )
         

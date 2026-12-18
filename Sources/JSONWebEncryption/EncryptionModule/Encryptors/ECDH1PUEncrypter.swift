@@ -50,8 +50,8 @@ struct ECDH1PUJWEEncryptor: JWEEncryptor {
         R: JWERegisteredFieldsHeader
     >(
         payload: Data,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         protectedHeader: P?,
         unprotectedHeader: U?,
         recipientHeader: R?,
@@ -100,12 +100,13 @@ struct ECDH1PUJWEEncryptor: JWEEncryptor {
             throw JWE.JWEError.missingSenderKey
         }
         
-        guard let recipientKey else {
+        guard let recipientKey = try recipientKey?.jwk else {
             throw JWE.JWEError.missingRecipientKey
         }
         
+        let senderJWK = try senderKey.jwk
         guard let ephemeralKeyPair = try ephemeralKey ??
-                senderKey.keyGeneration?.generateKeyPairJWK(purpose: .keyAgreement)
+                senderJWK.keyGeneration?.generateKeyPairJWK(purpose: .keyAgreement)
         else {
             throw JWE.JWEError.missingEphemeralKey
         }
@@ -128,7 +129,7 @@ struct ECDH1PUJWEEncryptor: JWEEncryptor {
             let secretKeyZ = try alg
                 .agreement?
                 .agreeUponZ(
-                    privateKey: senderKey,
+                    privateKey: senderJWK,
                     publicKey: recipientKey,
                     ephemeralKey: ephemeralKeyPair,
                     sender: true
@@ -233,7 +234,7 @@ struct ECDH1PUJWEEncryptor: JWEEncryptor {
             
             let encryptedKey = try keyEncryptor.contentKeyEncrypt(
                 cek: cek,
-                using: .init(keyType: .octetSequence, key: sharedKey),
+                using: JWK(keyType: .octetSequence, key: sharedKey),
                 arguments: [
                     .authenticationTag(encryptionResult.authenticationData)
             ])
