@@ -53,8 +53,8 @@ struct AESJWEDecryptor: JWEDecryptor {
         initializationVector: Data?,
         authenticationTag: Data?,
         additionalAuthenticationData: Data?,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         password: Data?,
         hpkeParameters: HPKEParameters?
     ) throws -> Data {

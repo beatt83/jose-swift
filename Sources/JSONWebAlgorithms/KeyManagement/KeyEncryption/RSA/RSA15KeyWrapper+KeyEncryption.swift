@@ -16,6 +16,7 @@
 
 @preconcurrency import CryptoSwift
 import _CryptoExtras
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
@@ -38,7 +39,18 @@ public struct RSA15KeyWrapper: KeyWrapping {
     /// - Returns: A `KeyEncriptionResultMetadata` object containing the encrypted key and other metadata.
     public func contentKeyEncrypt(
         cek: Data,
-        using: JWK,
+        using: some KeyRepresentable,
+        arguments: [KeyEncryptionArguments]
+    ) throws -> KeyEncriptionResultMetadata {
+        if let encryptionKey = using as? any KeyEncryptionKey {
+            return try encryptionKey.wrapIfSupported(cek, using: .rsaPKCS1, arguments: arguments)
+        }
+        return try contentKeyEncrypt(cek: cek, jwk: using.jwk, arguments: arguments)
+    }
+
+    private func contentKeyEncrypt(
+        cek: Data,
+        jwk using: JWK,
         arguments: [KeyEncryptionArguments]
     ) throws -> KeyEncriptionResultMetadata {
         guard let n = using.n else {

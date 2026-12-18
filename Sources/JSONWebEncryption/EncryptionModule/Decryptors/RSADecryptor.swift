@@ -50,8 +50,8 @@ struct RSAJWEDecryptor: JWEDecryptor {
         initializationVector: Data?,
         authenticationTag: Data?,
         additionalAuthenticationData: Data?,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         password: Data?,
         hpkeParameters: HPKEParameters?
     ) throws -> Data {
@@ -102,15 +102,11 @@ struct RSAJWEDecryptor: JWEDecryptor {
             throw JWE.JWEError.missingRecipientKey
         }
         
-        guard let keyUnwrapper = alg.unwrapper else {
+        guard let unwrapper = alg.unwrapper else {
             throw JWE.JWEError.internalErrorUnWrapperMissingFor(alg: alg)
         }
         
-        let cek = try keyUnwrapper.contentKeyDecrypt(
-            encryptedKey: encryptedKey,
-            using: recipientKey,
-            arguments: []
-        )
+        let cek = try unwrapper.contentKeyDecrypt(encryptedKey: encryptedKey, using: recipientKey, arguments: [])
         
         let aad =  try AAD.computeAAD(header: protectedHeader, aad: additionalAuthenticationData)
         let payload = try enc.decryptor.decrypt(

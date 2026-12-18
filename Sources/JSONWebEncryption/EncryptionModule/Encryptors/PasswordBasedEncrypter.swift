@@ -47,8 +47,8 @@ struct PasswordBasedJWEEncryptor: JWEEncryptor {
         R: JWERegisteredFieldsHeader
     >(
         payload: Data,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         protectedHeader: P?,
         unprotectedHeader: U?,
         recipientHeader: R?,
@@ -149,7 +149,7 @@ struct PasswordBasedJWEEncryptor: JWEEncryptor {
         
         let encryptedKey = try wrapper.contentKeyEncrypt(
             cek: cek,
-            using: .init(keyType: .octetSequence, key: derivedKey),
+            using: JWK(keyType: .octetSequence, key: derivedKey),
             arguments: []
         ).encryptedKey
         

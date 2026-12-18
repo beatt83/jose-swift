@@ -15,6 +15,7 @@
  */
 
 import Crypto
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
@@ -30,7 +31,18 @@ extension AES192GCM: KeyWrapping {
     /// - Returns: A `KeyEncriptionResultMetadata` object containing the encrypted key, initialization vector, authentication tag, and other metadata.
     public func contentKeyEncrypt(
         cek: Data,
-        using: JWK,
+        using: some KeyRepresentable,
+        arguments: [KeyEncryptionArguments]
+    ) throws -> KeyEncriptionResultMetadata {
+        if let encryptionKey = using as? any KeyEncryptionKey {
+            return try encryptionKey.wrapIfSupported(cek, using: .aes192GCM, arguments: arguments)
+        }
+        return try contentKeyEncrypt(cek: cek, jwk: using.jwk, arguments: arguments)
+    }
+
+    private func contentKeyEncrypt(
+        cek: Data,
+        jwk using: JWK,
         arguments: [KeyEncryptionArguments]
     ) throws -> KeyEncriptionResultMetadata {
         guard let key = using.key else {

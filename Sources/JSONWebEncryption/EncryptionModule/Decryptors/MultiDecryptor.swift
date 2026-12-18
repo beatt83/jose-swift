@@ -30,8 +30,8 @@ struct MultiDecryptor: JWEMultiDecryptor {
         recipients: [(header: R?, encryptedKey: Data?)],
         initializationVector: Data?,
         authenticationTag: Data?,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         additionalAuthenticationData: Data?,
         tryAllRecipients: Bool,
         password: Data?,
@@ -46,9 +46,10 @@ struct MultiDecryptor: JWEMultiDecryptor {
             unprotectedHeader: unprotectedHeader
         )
         
-        guard let key = recipientKey else {
+        guard let recipientKey else {
             throw JWE.JWEError.missingRecipientKey
         }
+        let key = try recipientKey.jwk
         
         guard !tryAllRecipients else {
             let recipient = try recipients.first {

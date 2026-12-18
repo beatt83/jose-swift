@@ -15,12 +15,15 @@
  */
 
 import Crypto
+import CryptoKeys
 import Foundation
 import JSONWebKey
 import Tools
 
 /// `AESKeyUnwrap` provides methods to decrypt content encryption keys (CEKs) using AES key unwrapping.
 struct AESKeyUnwrap: KeyUnwrapping {
+    var keyEncryptionAlgorithm: KeyEncryptionAlgorithm?
+
     
     /// Decrypts the content encryption key (CEK) using the provided JWK and key encryption arguments.
     /// - Parameters:
@@ -31,7 +34,18 @@ struct AESKeyUnwrap: KeyUnwrapping {
     /// - Returns: The decrypted key as a `Data` object.
     public func contentKeyDecrypt(
         encryptedKey: Data,
-        using: JWK,
+        using: some KeyRepresentable,
+        arguments: [KeyEncryptionArguments]
+    ) throws -> Data {
+        if let decryptionKey = using as? any KeyDecryptionKey {
+            return try decryptionKey.unwrapIfSupported(encryptedKey, using: keyEncryptionAlgorithm, arguments: arguments)
+        }
+        return try contentKeyDecrypt(encryptedKey: encryptedKey, jwk: using.jwk, arguments: arguments)
+    }
+
+    private func contentKeyDecrypt(
+        encryptedKey: Data,
+        jwk using: JWK,
         arguments: [KeyEncryptionArguments]
     ) throws -> Data {
         guard let key = using.key else {
