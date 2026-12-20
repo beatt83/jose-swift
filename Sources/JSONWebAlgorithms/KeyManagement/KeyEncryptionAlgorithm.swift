@@ -158,11 +158,11 @@ public enum KeyManagementAlgorithm: String, Sendable, Equatable, Codable {
         case .rsaOAEP256:
             return RSAOAEP256KeyWrapper()
         case .a128KW:
-            return AESKeyWrap(keyEncryptionAlgorithm: .aes128KeyWrap)
+            return AESKeyWrap(keyWrappingAlgorithm: .aes128KeyWrap)
         case .a192KW:
-            return AESKeyWrap(keyEncryptionAlgorithm: .aes192KeyWrap)
+            return AESKeyWrap(keyWrappingAlgorithm: .aes192KeyWrap)
         case .a256KW:
-            return AESKeyWrap(keyEncryptionAlgorithm: .aes256KeyWrap)
+            return AESKeyWrap(keyWrappingAlgorithm: .aes256KeyWrap)
         case .direct:
             return nil
         case .ecdhES:
@@ -210,11 +210,11 @@ public enum KeyManagementAlgorithm: String, Sendable, Equatable, Codable {
         case .rsaOAEP256:
             return RSAOAEP256KeyUnwrap()
         case .a128KW:
-            return AESKeyUnwrap(keyEncryptionAlgorithm: .aes128KeyWrap)
+            return AESKeyUnwrap(keyWrappingAlgorithm: .aes128KeyWrap)
         case .a192KW:
-            return AESKeyUnwrap(keyEncryptionAlgorithm: .aes192KeyWrap)
+            return AESKeyUnwrap(keyWrappingAlgorithm: .aes192KeyWrap)
         case .a256KW:
-            return AESKeyUnwrap(keyEncryptionAlgorithm: .aes256KeyWrap)
+            return AESKeyUnwrap(keyWrappingAlgorithm: .aes256KeyWrap)
         case .direct:
             return nil
         case .ecdhES:
@@ -226,11 +226,11 @@ public enum KeyManagementAlgorithm: String, Sendable, Equatable, Codable {
         case .ecdhESA256KW:
             return AESKeyUnwrap()
         case .a128GCMKW:
-            return AESGCM(keyEncryptionAlgorithm: .aes128GCM)
+            return AESGCM(keyWrappingAlgorithm: .aes128GCM)
         case .a192GCMKW:
-            return AESGCM(keyEncryptionAlgorithm: .aes192GCM)
+            return AESGCM(keyWrappingAlgorithm: .aes192GCM)
         case .a256GCMKW:
-            return AESGCM(keyEncryptionAlgorithm: .aes256GCM)
+            return AESGCM(keyWrappingAlgorithm: .aes256GCM)
         case .pbes2HS256A128KW:
             return AESKeyUnwrap()
         case .pbes2HS384A192KW:

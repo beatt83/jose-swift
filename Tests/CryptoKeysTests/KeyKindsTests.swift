@@ -46,6 +46,27 @@ final class KeyKindsTests: XCTestCase {
         XCTAssertNil(key.parameter?.keyLength)
     }
 
+    func testASecretKeyWrittenAgainstTheContractsAloneWorksInBothRoles() throws {
+        let key = ContractOnlySecretKey()
+        let message = Data("message".utf8)
+
+        let code = try key.authenticationCode(for: message, using: .hmacSHA256)
+        XCTAssertTrue(try key.isValidAuthenticationCode(code, for: message, using: .hmacSHA256))
+        XCTAssertFalse(try key.isValidAuthenticationCode(code, for: Data("other".utf8), using: .hmacSHA256))
+
+        let wrapped = try key.wrapKey(Data(repeating: 9, count: 32), using: .aes256GCM, nonce: nil)
+        XCTAssertEqual(wrapped.nonce?.count, 12)
+        XCTAssertEqual(try key.unwrapKey(wrapped, using: .aes256GCM), Data(repeating: 9, count: 32))
+
+        XCTAssertTrue(key.supports(MACAlgorithm.hmacSHA256))
+        XCTAssertFalse(key.supports(MACAlgorithm.hmacSHA512))
+        XCTAssertTrue(key.supports(KeyWrappingAlgorithm.aes256GCM))
+        XCTAssertFalse(key.supports(KeyWrappingAlgorithm.aes128KeyWrap))
+        XCTAssertEqual(key.calls, [
+            "mac HMAC-SHA256", "check HMAC-SHA256", "check HMAC-SHA256", "wrap AES-256-GCM", "unwrap AES-256-GCM",
+        ])
+    }
+
     func testPublicKeyMaterialGivesTheParameterOfEachCase() {
         let coordinate = Data(repeating: 7, count: 32)
         XCTAssertEqual(

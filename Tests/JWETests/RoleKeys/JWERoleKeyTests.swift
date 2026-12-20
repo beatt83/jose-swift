@@ -40,13 +40,15 @@ final class JWERoleKeyTests: XCTestCase {
 
     private func aesKey(
         bits: Int,
-        _ keyEncryptionAlgorithm: KeyEncryptionAlgorithm,
-        _ softwareAlgorithm: KeyManagementAlgorithm
-    ) -> RecordingKeyWrappingKey {
-        RecordingKeyWrappingKey(
-            privateJWK: JWK.generateKek(sizeInBits: bits),
-            keyEncryptionAlgorithm: keyEncryptionAlgorithm,
-            softwareAlgorithm: softwareAlgorithm
+        _ keyWrappingAlgorithm: KeyWrappingAlgorithm,
+        _ softwareAlgorithm: KeyManagementAlgorithm,
+        parameter: KeyParameter?? = nil
+    ) -> RecordingAESWrappingKey {
+        RecordingAESWrappingKey(
+            secretJWK: JWK.generateKek(sizeInBits: bits),
+            keyWrappingAlgorithm: keyWrappingAlgorithm,
+            softwareAlgorithm: softwareAlgorithm,
+            parameter: parameter ?? .symmetric(keyLength: bits / 8)
         )
     }
 
@@ -80,7 +82,7 @@ final class JWERoleKeyTests: XCTestCase {
             payload: payload,
             keyManagementAlg: .a256GCMKW,
             encryptionAlgorithm: .a256GCM,
-            recipientKey: key.privateJWK
+            recipientKey: key.secretJWK
         )
 
         let decrypted = try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: key)
@@ -101,7 +103,7 @@ final class JWERoleKeyTests: XCTestCase {
         XCTAssertEqual(key.wrapCalls, 1)
         XCTAssertEqual(jwe.protectedHeader.initializationVector?.count, 12)
         XCTAssertEqual(jwe.protectedHeader.authenticationTag?.count, 16)
-        XCTAssertEqual(try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: key.privateJWK), payload)
+        XCTAssertEqual(try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: key.secretJWK), payload)
     }
 
     func testAKeyThatWrapsItselfEncryptsA128KW() throws {
@@ -110,7 +112,7 @@ final class JWERoleKeyTests: XCTestCase {
         let jwe = try JWE(payload: payload, keyManagementAlg: .a128KW, encryptionAlgorithm: .a128GCM, recipientKey: key)
 
         XCTAssertEqual(key.wrapCalls, 1)
-        XCTAssertEqual(try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: key.privateJWK), payload)
+        XCTAssertEqual(try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: key.secretJWK), payload)
         XCTAssertEqual(try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: key), payload)
         XCTAssertEqual(key.unwrapCalls, 1)
     }
@@ -121,7 +123,7 @@ final class JWERoleKeyTests: XCTestCase {
             payload: payload,
             keyManagementAlg: .a128KW,
             encryptionAlgorithm: .a128GCM,
-            recipientKey: key.privateJWK
+            recipientKey: key.secretJWK
         )
 
         XCTAssertThrowsError(try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: key))
@@ -129,6 +131,36 @@ final class JWERoleKeyTests: XCTestCase {
             try JWE(payload: payload, keyManagementAlg: .a128KW, encryptionAlgorithm: .a128GCM, recipientKey: key)
         )
         XCTAssertEqual(key.wrapCalls + key.unwrapCalls, 0)
+    }
+
+    func testAKeyWhoseLengthDoesNotMatchTheAlgorithmIsRefusedWithoutBeingCalled() throws {
+        let key = aesKey(bits: 256, .aes256KeyWrap, .a256KW, parameter: .symmetric(keyLength: 16))
+        let jwe = try JWE(
+            payload: payload,
+            keyManagementAlg: .a256KW,
+            encryptionAlgorithm: .a256GCM,
+            recipientKey: key.secretJWK
+        )
+
+        XCTAssertThrowsError(try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: key)) { error in
+            guard case .notValidPrivateKey? = error as? JSONWebAlgorithms.CryptoError else { return XCTFail("\(error)") }
+        }
+        XCTAssertThrowsError(
+            try JWE(payload: payload, keyManagementAlg: .a256KW, encryptionAlgorithm: .a256GCM, recipientKey: key)
+        ) { error in
+            guard case .notValidPublicKey? = error as? JSONWebAlgorithms.CryptoError else { return XCTFail("\(error)") }
+        }
+        XCTAssertEqual(key.wrapCalls + key.unwrapCalls, 0)
+    }
+
+    func testAKeyThatCantTellItsLengthWrapsAndUnwraps() throws {
+        let key = aesKey(bits: 192, .aes192KeyWrap, .a192KW, parameter: .some(nil))
+
+        let jwe = try JWE(payload: payload, keyManagementAlg: .a192KW, encryptionAlgorithm: .a128GCM, recipientKey: key)
+
+        XCTAssertNil(key.parameter)
+        XCTAssertEqual(try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: key), payload)
+        XCTAssertEqual(key.wrapCalls + key.unwrapCalls, 2)
     }
 
     func testAKeyThatWrapsItselfIsOneOfSeveralRecipients() throws {

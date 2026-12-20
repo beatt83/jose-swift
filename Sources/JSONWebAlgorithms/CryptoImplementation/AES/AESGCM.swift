@@ -21,15 +21,15 @@ import Tools
 
 /// `AESGCM` provides methods to encrypt and decrypt data using AES-GCM (Galois/Counter Mode).
 public struct AESGCM {
-    let keyEncryptionAlgorithm: KeyEncryptionAlgorithm?
+    let keyWrappingAlgorithm: KeyWrappingAlgorithm?
 
     /// Creates an AES-GCM key unwrapper that works in software only.
     public init() {
-        self.keyEncryptionAlgorithm = nil
+        self.keyWrappingAlgorithm = nil
     }
 
-    init(keyEncryptionAlgorithm: KeyEncryptionAlgorithm) {
-        self.keyEncryptionAlgorithm = keyEncryptionAlgorithm
+    init(keyWrappingAlgorithm: KeyWrappingAlgorithm) {
+        self.keyWrappingAlgorithm = keyWrappingAlgorithm
     }
     
     /// Encrypts the payload using AES-GCM.

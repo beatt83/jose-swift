@@ -28,7 +28,7 @@ final class ContractOnlyKey: SigningKey, VerificationKey, KeyAgreementKey, KeyDe
     }
 
     func supports(_ algorithm: SignatureAlgorithm) -> Bool {
-        algorithm == .hmacSHA256
+        algorithm == .ecdsaSHA256
     }
 
     func sign(_ message: Data, using algorithm: SignatureAlgorithm) throws -> Data {
@@ -52,7 +52,7 @@ final class ContractOnlyKey: SigningKey, VerificationKey, KeyAgreementKey, KeyDe
     }
 
     func supports(_ algorithm: KeyEncryptionAlgorithm) -> Bool {
-        algorithm == .aes256GCM
+        algorithm == .rsaOAEPSHA256
     }
 
     func unwrapKey(_ wrappedKey: WrappedKey, using algorithm: KeyEncryptionAlgorithm) throws -> Data {

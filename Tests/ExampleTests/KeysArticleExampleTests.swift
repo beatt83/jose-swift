@@ -57,21 +57,21 @@ final class KeysArticleExampleTests: XCTestCase {
         }
     }
 
-    struct DeviceWrappingKey: KeyEncryptionKey, KeyDecryptionKey, KeyRepresentable {
+    struct DeviceWrappingKey: KeyWrappingKey, KeyRepresentable {
         let device: WrappingDevice
         let keyLabel: String
 
-        var publicKeyMaterial: PublicKeyMaterial? { nil }
+        var parameter: KeyParameter? { .symmetric(keyLength: 32) }
 
-        func supports(_ algorithm: KeyEncryptionAlgorithm) -> Bool {
+        func supports(_ algorithm: KeyWrappingAlgorithm) -> Bool {
             algorithm == .aes256KeyWrap
         }
 
-        func wrapKey(_ key: Data, using algorithm: KeyEncryptionAlgorithm, nonce: Data?) throws -> WrappedKey {
+        func wrapKey(_ key: Data, using algorithm: KeyWrappingAlgorithm, nonce: Data?) throws -> WrappedKey {
             WrappedKey(encryptedKey: try device.wrapAES256(key, keyLabel: keyLabel))
         }
 
-        func unwrapKey(_ wrappedKey: WrappedKey, using algorithm: KeyEncryptionAlgorithm) throws -> Data {
+        func unwrapKey(_ wrappedKey: WrappedKey, using algorithm: KeyWrappingAlgorithm) throws -> Data {
             try device.unwrapAES256(wrappedKey.encryptedKey, keyLabel: keyLabel)
         }
     }
