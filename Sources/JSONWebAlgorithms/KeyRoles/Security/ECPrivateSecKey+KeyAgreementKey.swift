@@ -20,30 +20,25 @@ import Foundation
 import JSONWebKey
 import Security
 
-/// A private elliptic curve `SecKey` computes ECDH shared secrets through the Security framework.
-extension SecKey: KeyAgreementKey {
-    /// Whether the key is a private elliptic curve key that can compute ECDH shared secrets. A key created with
-    /// `kSecAttrCanDerive` set to false computes them in software if it can be exported, and can't otherwise.
-    public func supports(_ algorithm: KeyAgreementAlgorithm) -> Bool {
-        guard algorithm == .ecdh, SecKeyRoles.isPrivate(self), !SecKeyRoles.isRSA(self) else { return false }
-        guard SecKeyRoles.canDerive(self) else { return !SecKeyRoles.cannotBeExported(self) }
-        return SecKeyIsAlgorithmSupported(self, .keyExchange, .ecdhKeyExchangeStandard)
+extension ECPrivateSecKey: KeyAgreementKey {
+    func supports(_ algorithm: KeyAgreementAlgorithm) -> Bool {
+        guard algorithm == .ecdh else { return false }
+        guard SecKeyRoles.canDerive(secKey) else { return !SecKeyRoles.cannotBeExported(secKey) }
+        return SecKeyIsAlgorithmSupported(secKey, .keyExchange, .ecdhKeyExchangeStandard)
     }
 
-    /// Computes the shared secret with `SecKeyCopyKeyExchangeResult`, or in software from the exported key when the key
-    /// was created with `kSecAttrCanDerive` set to false.
-    public func sharedSecret(with publicKey: PublicKeyMaterial, using algorithm: KeyAgreementAlgorithm) throws -> Data {
+    func sharedSecret(with publicKey: PublicKeyMaterial, using algorithm: KeyAgreementAlgorithm) throws -> Data {
         guard algorithm == .ecdh, case let .ellipticCurve(_, x, y) = publicKey else {
             throw CryptoError.notValidPublicKey
         }
-        guard SecKeyRoles.canDerive(self) else {
+        guard SecKeyRoles.canDerive(secKey) else {
             guard let keyAgreement = try jwk.keyAgreement else { throw CryptoError.notValidPrivateKey }
             return try keyAgreement.sharedSecretFromKeyAgreement(publicKeyShare: JWK(publicKeyMaterial: publicKey))
         }
         let peerKey = try SecKeyRoles.ellipticCurvePublicKey(x: x, y: y)
         var error: Unmanaged<CFError>?
         guard
-            let secret = SecKeyCopyKeyExchangeResult(self, .ecdhKeyExchangeStandard, peerKey, [:] as CFDictionary, &error)
+            let secret = SecKeyCopyKeyExchangeResult(secKey, .ecdhKeyExchangeStandard, peerKey, [:] as CFDictionary, &error)
         else {
             throw SecKeyRoles.securityLayerError(error)
         }

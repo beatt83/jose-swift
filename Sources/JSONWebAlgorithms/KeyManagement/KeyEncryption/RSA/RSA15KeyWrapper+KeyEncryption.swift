@@ -42,7 +42,7 @@ public struct RSA15KeyWrapper: KeyWrapping {
         using: some KeyRepresentable,
         arguments: [KeyEncryptionArguments]
     ) throws -> KeyEncriptionResultMetadata {
-        if let encryptionKey = using as? any KeyEncryptionKey {
+        if let encryptionKey = using.roleKey as? any KeyEncryptionKey {
             return try encryptionKey.wrapIfSupported(cek, using: .rsaPKCS1, arguments: arguments)
         }
         return try contentKeyEncrypt(cek: cek, jwk: using.jwk, arguments: arguments)

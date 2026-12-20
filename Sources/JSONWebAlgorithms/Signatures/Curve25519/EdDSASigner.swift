@@ -42,7 +42,7 @@ public struct EdDSASigner: Signer {
     ///   private part, or an error if the signing process fails.
     /// - Returns: The signature as a `Data` object.
     public func sign(data: Data, key: some KeyRepresentable) throws -> Data {
-        if let signingKey = key as? any SigningKey {
+        if let signingKey = key.roleKey as? any SigningKey {
             let signature = try signingKey.signIfSupported(data, using: .ed25519)
             return try RoleKeyOutput.checkedLength(signature, expected: 64, algorithm: algorithm)
         }

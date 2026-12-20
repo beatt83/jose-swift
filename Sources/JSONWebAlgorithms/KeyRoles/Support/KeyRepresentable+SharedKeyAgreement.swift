@@ -20,7 +20,7 @@ import JSONWebKey
 
 extension KeyRepresentable {
     package func sharedKeyAgreement() throws -> SharedKeyAgreement {
-        if !(self is JWK), let agreementKey = self as? any KeyAgreementKey {
+        if !(self is JWK), let agreementKey = roleKey as? any KeyAgreementKey {
             guard agreementKey.supports(.ecdh) else {
                 throw CryptoError.notValidPrivateKey
             }

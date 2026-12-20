@@ -27,7 +27,7 @@ enum RSAOAEP {
         padding: _RSA.Encryption.Padding,
         algorithm: KeyEncryptionAlgorithm
     ) throws -> Data {
-        if let decryptionKey = key as? any KeyDecryptionKey {
+        if let decryptionKey = key.roleKey as? any KeyDecryptionKey {
             return try decryptionKey.unwrapIfSupported(encryptedKey, using: algorithm, arguments: [])
         }
         return try decrypt(encryptedKey: encryptedKey, jwk: key.jwk, padding: padding)
@@ -39,7 +39,7 @@ enum RSAOAEP {
         padding: _RSA.Encryption.Padding,
         algorithm: KeyEncryptionAlgorithm
     ) throws -> KeyEncriptionResultMetadata {
-        if let encryptionKey = key as? any KeyEncryptionKey {
+        if let encryptionKey = key.roleKey as? any KeyEncryptionKey {
             return try encryptionKey.wrapIfSupported(cek, using: algorithm, arguments: [])
         }
         return try KeyEncriptionResultMetadata(encryptedKey: encrypt(cek: cek, jwk: key.jwk, padding: padding))

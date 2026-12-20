@@ -75,7 +75,7 @@ final class SecKeySigningTests: XCTestCase {
         let key = try makeNonExportableKey(type: kSecAttrKeyTypeECSECPrimeRandom, sizeInBits: 256)
         let publicKey = try XCTUnwrap(SecKeyCopyPublicKey(key))
 
-        XCTAssertFalse(publicKey.supports(SignatureAlgorithm.ecdsaSHA256))
+        XCTAssertFalse(publicKey.roleKey is any SigningKey)
         XCTAssertThrowsError(
             try JWS(payload: payload, protectedHeader: DefaultJWSHeaderImpl(algorithm: .ES256), key: publicKey)
         )

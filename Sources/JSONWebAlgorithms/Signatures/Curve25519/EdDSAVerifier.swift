@@ -43,7 +43,7 @@ public struct EdDSAVerifier: Verifier {
     ///   public part, or an error if the verification process fails.
     /// - Returns: A boolean value indicating whether the signature is valid.
     public func verify(data: Data, signature: Data, key: (any KeyRepresentable)?) throws -> Bool {
-        if let verificationKey = key as? any VerificationKey {
+        if let verificationKey = key?.roleKey as? any VerificationKey {
             return try verificationKey.verifyIfSupported(signature, for: data, using: .ed25519)
         }
         return try verify(data: data, signature: signature, jwk: key?.jwk)

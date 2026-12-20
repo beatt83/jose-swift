@@ -32,7 +32,7 @@ public struct ES384Signer: Signer {
     /// - Throws: An error if the private key is not valid or if the signing process fails.
     /// - Returns: The signature as a `Data` object.
     public func sign(data: Data, key: some KeyRepresentable) throws -> Data {
-        if let signingKey = key as? any SigningKey {
+        if let signingKey = key.roleKey as? any SigningKey {
             let signature = try signingKey.signIfSupported(data, using: .ecdsaSHA384, curve: .p384)
             return try RoleKeyOutput.ecdsaSignature(signature, coordinateLength: 48, algorithm: algorithm)
         }

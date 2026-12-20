@@ -19,22 +19,17 @@ import CryptoKeys
 import Foundation
 import Security
 
-/// A `SecKey` is a private key: a key in the Secure Enclave, on a smart card or YubiKey, or created as not extractable
-/// can be used as any other key.
-extension SecKey: PrivateKey {
-    /// The key's curve or modulus length, read from its attributes.
-    public var parameter: KeyParameter? {
-        SecKeyRoles.parameter(of: self)
+extension RSAPrivateSecKey: SigningKey {
+    func supports(_ algorithm: SignatureAlgorithm) -> Bool {
+        guard let secAlgorithm = SecKeyRoles.rsaSignatureAlgorithm(algorithm) else { return false }
+        return SecKeyIsAlgorithmSupported(secKey, .sign, secAlgorithm)
     }
 
-    /// The public part of the key, read from `SecKeyCopyPublicKey`.
-    public var publicKey: PublicKeyMaterial {
-        get throws {
-            guard let material = try SecKeyExtended(secKey: SecKeyCopyPublicKey(self) ?? self).jwk().publicKeyMaterial else {
-                throw CryptoError.notValidPublicKey
-            }
-            return material
+    func sign(_ message: Data, using algorithm: SignatureAlgorithm) throws -> Data {
+        guard let secAlgorithm = SecKeyRoles.rsaSignatureAlgorithm(algorithm) else {
+            throw CryptoError.notValidPrivateKey
         }
+        return try SecKeyRoles.signature(for: message, with: secKey, using: secAlgorithm)
     }
 }
 #endif
