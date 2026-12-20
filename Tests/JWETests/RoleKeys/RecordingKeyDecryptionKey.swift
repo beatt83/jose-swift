@@ -19,14 +19,19 @@ import Foundation
 import JSONWebAlgorithms
 import JSONWebKey
 
-/// A key that wraps and unwraps keys through the role protocols, in software underneath, and records every call.
-final class RecordingKeyWrappingKey: KeyEncryptionKey, KeyDecryptionKey, KeyRepresentable {
+/// An RSA private key that decrypts keys through the role protocol, in software underneath, and records every call.
+/// Its public key encrypts the same way.
+final class RecordingKeyDecryptionKey: KeyDecryptionKey, KeyRepresentable {
     let privateJWK: JWK
     let keyEncryptionAlgorithm: KeyEncryptionAlgorithm
     let softwareAlgorithm: KeyManagementAlgorithm
-    private(set) var wrapCalls = 0
     private(set) var unwrapCalls = 0
     private(set) var lastUnwrappedKey: WrappedKey?
+    private(set) lazy var publicKey = RecordingKeyEncryptionKey(
+        publicJWK: try! JWK(publicKeyMaterial: privateJWK.publicKeyMaterial),
+        keyEncryptionAlgorithm: keyEncryptionAlgorithm,
+        softwareAlgorithm: softwareAlgorithm
+    )
 
     init(privateJWK: JWK, keyEncryptionAlgorithm: KeyEncryptionAlgorithm, softwareAlgorithm: KeyManagementAlgorithm) {
         self.privateJWK = privateJWK
@@ -42,31 +47,13 @@ final class RecordingKeyWrappingKey: KeyEncryptionKey, KeyDecryptionKey, KeyRepr
         algorithm == keyEncryptionAlgorithm
     }
 
-    func wrapKey(_ key: Data, using algorithm: KeyEncryptionAlgorithm, nonce: Data?) throws -> WrappedKey {
-        wrapCalls += 1
-        let result = try softwareAlgorithm.wrapper!.contentKeyEncrypt(
-            cek: key,
-            using: privateJWK,
-            arguments: nonce.map { [.initializationVector($0)] } ?? []
-        )
-        return WrappedKey(
-            encryptedKey: result.encryptedKey,
-            nonce: result.initializationVector,
-            tag: result.authenticationTag
-        )
-    }
-
     func unwrapKey(_ wrappedKey: WrappedKey, using algorithm: KeyEncryptionAlgorithm) throws -> Data {
         unwrapCalls += 1
         lastUnwrappedKey = wrappedKey
-        let arguments: [KeyEncryptionArguments] = [
-            wrappedKey.nonce.map { .initializationVector($0) },
-            wrappedKey.tag.map { .authenticationTag($0) },
-        ].compactMap { $0 }
         return try softwareAlgorithm.unwrapper!.contentKeyDecrypt(
             encryptedKey: wrappedKey.encryptedKey,
             using: privateJWK,
-            arguments: arguments
+            arguments: []
         )
     }
 }

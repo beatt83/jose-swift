@@ -19,8 +19,9 @@ import Foundation
 import JSONWebAlgorithms
 import JSONWebKey
 
-/// A key that signs and verifies through the role protocols, in software underneath, and records every call.
-final class RecordingSigningKey: SigningKey, VerificationKey, KeyRepresentable {
+/// A key that signs through the role protocol, in software underneath, and records every call. Its public key
+/// verifies the same way.
+final class RecordingSigningKey: SigningKey, KeyRepresentable {
     enum Output {
         case raw
         case der
@@ -32,7 +33,11 @@ final class RecordingSigningKey: SigningKey, VerificationKey, KeyRepresentable {
     let softwareAlgorithm: SigningAlgorithm
     let output: Output
     private(set) var signCalls = 0
-    private(set) var verifyCalls = 0
+    private(set) lazy var publicKey = RecordingVerificationKey(
+        publicJWK: try! JWK(publicKeyMaterial: privateJWK.publicKeyMaterial),
+        signatureAlgorithm: signatureAlgorithm,
+        softwareAlgorithm: softwareAlgorithm
+    )
 
     init(
         privateJWK: JWK,
@@ -65,11 +70,6 @@ final class RecordingSigningKey: SigningKey, VerificationKey, KeyRepresentable {
         case .truncated:
             return signature.dropLast()
         }
-    }
-
-    func verify(_ signature: Data, for message: Data, using algorithm: SignatureAlgorithm) throws -> Bool {
-        verifyCalls += 1
-        return try softwareAlgorithm.cryptoVerifier!.verify(data: message, signature: signature, key: privateJWK)
     }
 
     private static func derSignature(fromRaw raw: Data) -> Data {

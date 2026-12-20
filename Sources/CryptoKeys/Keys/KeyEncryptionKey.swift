@@ -17,7 +17,7 @@
 import Foundation
 
 /// A key that encrypts another key, such as an RSA public key.
-public protocol KeyEncryptionKey: CryptographicKey {
+public protocol KeyEncryptionKey: PublicKey {
     /// Whether the key can be used with `algorithm`.
     func supports(_ algorithm: KeyEncryptionAlgorithm) -> Bool
 

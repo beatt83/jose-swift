@@ -30,8 +30,8 @@ final class JWERoleKeyTests: XCTestCase {
         try! JWK(pem: _RSA.Encryption.PrivateKey(keySize: .bits2048).pemRepresentation)
     }()
 
-    private func rsaKey() throws -> RecordingKeyWrappingKey {
-        RecordingKeyWrappingKey(
+    private func rsaKey() throws -> RecordingKeyDecryptionKey {
+        RecordingKeyDecryptionKey(
             privateJWK: Self.rsaJWK,
             keyEncryptionAlgorithm: .rsaOAEPSHA256,
             softwareAlgorithm: .rsaOAEP256
@@ -67,12 +67,17 @@ final class JWERoleKeyTests: XCTestCase {
         XCTAssertEqual(key.unwrapCalls, 1)
     }
 
-    func testAKeyThatWrapsItselfEncryptsRSAOAEP256() throws {
+    func testThePublicKeyOfAKeyThatUnwrapsItselfEncryptsRSAOAEP256AsItself() throws {
         let key = try rsaKey()
 
-        let jwe = try JWE(payload: payload, keyManagementAlg: .rsaOAEP256, encryptionAlgorithm: .a256GCM, recipientKey: key)
+        let jwe = try JWE(
+            payload: payload,
+            keyManagementAlg: .rsaOAEP256,
+            encryptionAlgorithm: .a256GCM,
+            recipientKey: key.publicKey
+        )
 
-        XCTAssertEqual(key.wrapCalls, 1)
+        XCTAssertEqual(key.publicKey.wrapCalls, 1)
         XCTAssertEqual(try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: key.privateJWK), payload)
     }
 
@@ -163,17 +168,17 @@ final class JWERoleKeyTests: XCTestCase {
         XCTAssertEqual(key.wrapCalls + key.unwrapCalls, 2)
     }
 
-    func testAKeyThatWrapsItselfIsOneOfSeveralRecipients() throws {
+    func testThePublicKeyOfAKeyThatUnwrapsItselfIsOneOfSeveralRecipients() throws {
         let key = try rsaKey()
         let other = try JWK(pem: _RSA.Encryption.PrivateKey(keySize: .bits2048).pemRepresentation)
 
         let json = try JSONEncoder.jose.encode(try JWE.jsonSerialization(
             payload: payload,
             protectedHeader: DefaultJWEHeaderImpl(keyManagementAlgorithm: .rsaOAEP256, encodingAlgorithm: .a256GCM),
-            recipientKeys: [key, other]
+            recipientKeys: [key.publicKey, other]
         ))
 
-        XCTAssertEqual(key.wrapCalls, 1)
+        XCTAssertEqual(key.publicKey.wrapCalls, 1)
         XCTAssertEqual(try JWE.decrypt(jweJson: json, recipientKey: key, tryAllRecipients: true), payload)
         XCTAssertEqual(try JWE.decrypt(jweJson: json, recipientKey: other, tryAllRecipients: true), payload)
         XCTAssertGreaterThan(key.unwrapCalls, 0)

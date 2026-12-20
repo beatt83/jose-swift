@@ -20,8 +20,11 @@ import Foundation
 
 /// An RSA encryption public key encrypts RSA1_5, RSA-OAEP and RSA-OAEP-256 without being converted to a JWK.
 extension _RSA.Encryption.PublicKey: KeyEncryptionKey {
+    /// The key's modulus length, in bytes.
+    public var parameter: KeyParameter? { .rsa(modulusLength: (keySizeInBits + 7) / 8) }
+
     /// The modulus and exponent.
-    public var publicKeyMaterial: PublicKeyMaterial? {
+    public var material: PublicKeyMaterial {
         get throws {
             let jwk = try self.jwk
             guard let n = jwk.n, let e = jwk.e else { throw CryptoError.notValidPublicKey }

@@ -19,15 +19,16 @@ import CryptoKeys
 import Foundation
 import JSONWebAlgorithms
 
-/// A P-256 key that keeps its private part to itself, as a hardware key does, and counts how often it is used.
-final class HeldP256Key: SigningKey, VerificationKey, KeyRepresentable {
+/// A P-256 key that keeps its private part to itself, as a hardware key does, and counts how often it signs.
+final class HeldP256Key: SigningKey, KeyRepresentable {
     private let privateKey = P256.Signing.PrivateKey()
     private(set) var signCalls = 0
-    private(set) var verifyCalls = 0
+
+    /// Its public key, which verifies and counts how often it does.
+    private(set) lazy var publicKey = HeldP256PublicKey(publicKey: privateKey.publicKey)
 
     var publicKeyMaterial: PublicKeyMaterial? {
-        let point = privateKey.publicKey.x963Representation.dropFirst()
-        return .ellipticCurve(curve: .p256, x: Data(point.prefix(32)), y: Data(point.suffix(32)))
+        get throws { try publicKey.material }
     }
 
     func supports(_ algorithm: SignatureAlgorithm) -> Bool {
@@ -37,11 +38,5 @@ final class HeldP256Key: SigningKey, VerificationKey, KeyRepresentable {
     func sign(_ message: Data, using algorithm: SignatureAlgorithm) throws -> Data {
         signCalls += 1
         return try privateKey.signature(for: message).derRepresentation
-    }
-
-    func verify(_ signature: Data, for message: Data, using algorithm: SignatureAlgorithm) throws -> Bool {
-        verifyCalls += 1
-        let signature = try P256.Signing.ECDSASignature(rawRepresentation: signature)
-        return privateKey.publicKey.isValidSignature(signature, for: message)
     }
 }

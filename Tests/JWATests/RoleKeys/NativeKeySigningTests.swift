@@ -73,7 +73,7 @@ final class NativeKeySigningTests: XCTestCase {
     func testAnRSAPublicKeyVerifiesAsItselfExactlyLikeItsJWK() throws {
         let privateJWK = try Self.rsaKey.jwk
         let publicKey = Self.rsaKey.publicKey
-        let publicJWK = try JWK(publicKeyMaterial: publicKey.publicKeyMaterial)
+        let publicJWK = try JWK(publicKeyMaterial: publicKey.material)
 
         for algorithm in [SigningAlgorithm.RS256, .RS384, .RS512, .PS256, .PS384, .PS512] {
             let verifier = try XCTUnwrap(algorithm.cryptoVerifier)
