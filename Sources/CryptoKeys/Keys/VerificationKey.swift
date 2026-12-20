@@ -17,7 +17,7 @@
 import Foundation
 
 /// A key that verifies a signature.
-public protocol VerificationKey: CryptographicKey {
+public protocol VerificationKey: PublicKey {
     /// Whether the key can verify `algorithm`.
     func supports(_ algorithm: SignatureAlgorithm) -> Bool
 

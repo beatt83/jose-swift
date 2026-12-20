@@ -80,23 +80,22 @@ final class CryptoKeysTests: XCTestCase {
 
     func testAKeyWrittenAgainstTheContractsAloneWorksInEveryRole() throws {
         let key = ContractOnlyKey()
+        let publicKey = ContractOnlyPublicKey()
         let message = Data("message".utf8)
 
         let signature = try sign(message, with: key)
-        XCTAssertTrue(try verify(signature, for: message, with: key))
-        XCTAssertFalse(try verify(signature, for: Data("other".utf8), with: key))
+        XCTAssertTrue(try verify(signature, for: message, with: publicKey))
+        XCTAssertFalse(try verify(signature, for: Data("other".utf8), with: publicKey))
 
         let peer = PublicKeyMaterial.octetKeyPair(curve: .x25519, x: Data(repeating: 7, count: 32))
         XCTAssertEqual(try agree(with: peer, using: key).count, 32)
 
-        let wrapped = try wrap(Data(repeating: 9, count: 32), with: key)
+        let wrapped = try wrap(Data(repeating: 9, count: 32), with: publicKey)
         XCTAssertEqual(wrapped.nonce?.count, 12)
         XCTAssertEqual(try unwrap(wrapped, with: key), Data(repeating: 9, count: 32))
 
-        XCTAssertEqual(key.calls, [
-            "sign ECDSA-SHA256", "verify ECDSA-SHA256", "verify ECDSA-SHA256",
-            "sharedSecret ECDH", "wrap RSA-OAEP-SHA256", "unwrap RSA-OAEP-SHA256",
-        ])
+        XCTAssertEqual(key.calls, ["sign ECDSA-SHA256", "sharedSecret ECDH", "unwrap RSA-OAEP-SHA256"])
+        XCTAssertEqual(publicKey.calls, ["verify ECDSA-SHA256", "verify ECDSA-SHA256", "wrap RSA-OAEP-SHA256"])
     }
 
     func testAKeySaysWhichAlgorithmsItSupports() {
@@ -106,6 +105,13 @@ final class CryptoKeysTests: XCTestCase {
         XCTAssertFalse(key.supports(SignatureAlgorithm.ed25519))
         XCTAssertTrue(key.supports(KeyEncryptionAlgorithm.rsaOAEPSHA256))
         XCTAssertFalse(key.supports(KeyEncryptionAlgorithm.rsaPKCS1))
+
+        let publicKey = ContractOnlyPublicKey()
+
+        XCTAssertTrue(publicKey.supports(SignatureAlgorithm.ecdsaSHA256))
+        XCTAssertFalse(publicKey.supports(SignatureAlgorithm.ed25519))
+        XCTAssertTrue(publicKey.supports(KeyEncryptionAlgorithm.rsaOAEPSHA256))
+        XCTAssertFalse(publicKey.supports(KeyEncryptionAlgorithm.rsaPKCS1))
     }
 
     private func sign(_ message: Data, with key: some SigningKey) throws -> Data {

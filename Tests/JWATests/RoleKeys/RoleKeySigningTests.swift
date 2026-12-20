@@ -104,12 +104,12 @@ final class RoleKeySigningTests: XCTestCase {
 
             let verifier = try XCTUnwrap(algorithm.cryptoVerifier)
 
-            XCTAssertTrue(try verifier.verify(data: message, signature: signature, key: key), algorithm.rawValue)
+            XCTAssertTrue(try verifier.verify(data: message, signature: signature, key: key.publicKey), algorithm.rawValue)
             XCTAssertFalse(
-                try verifier.verify(data: Data("another message".utf8), signature: signature, key: key),
+                try verifier.verify(data: Data("another message".utf8), signature: signature, key: key.publicKey),
                 algorithm.rawValue
             )
-            XCTAssertEqual(key.verifyCalls, 2, algorithm.rawValue)
+            XCTAssertEqual(key.publicKey.verifyCalls, 2, algorithm.rawValue)
         }
     }
 
@@ -138,11 +138,11 @@ final class RoleKeySigningTests: XCTestCase {
         XCTAssertThrowsError(try XCTUnwrap(SigningAlgorithm.ES256.cryptoSigner).sign(data: message, key: key)) { error in
             guard case .notValidPrivateKey? = error as? JSONWebAlgorithms.CryptoError else { return XCTFail("\(error)") }
         }
-        XCTAssertThrowsError(try XCTUnwrap(SigningAlgorithm.ES256.cryptoVerifier).verify(data: message, signature: Data(count: 64), key: key)) { error in
+        XCTAssertThrowsError(try XCTUnwrap(SigningAlgorithm.ES256.cryptoVerifier).verify(data: message, signature: Data(count: 64), key: key.publicKey)) { error in
             guard case .notValidPublicKey? = error as? JSONWebAlgorithms.CryptoError else { return XCTFail("\(error)") }
         }
         XCTAssertEqual(key.signCalls, 0)
-        XCTAssertEqual(key.verifyCalls, 0)
+        XCTAssertEqual(key.publicKey.verifyCalls, 0)
     }
 
     func testASignerRefusesAKeyOnAnotherCurveWithoutCallingIt() throws {
@@ -155,8 +155,8 @@ final class RoleKeySigningTests: XCTestCase {
         XCTAssertThrowsError(try XCTUnwrap(SigningAlgorithm.ES256K.cryptoSigner).sign(data: message, key: p256Key)) { error in
             guard case .notValidPrivateKey? = error as? JSONWebAlgorithms.CryptoError else { return XCTFail("\(error)") }
         }
-        XCTAssertThrowsError(try XCTUnwrap(SigningAlgorithm.ES256.cryptoVerifier).verify(data: message, signature: Data(count: 64), key: secp256k1Key))
-        XCTAssertEqual(secp256k1Key.signCalls + secp256k1Key.verifyCalls + p256Key.signCalls, 0)
+        XCTAssertThrowsError(try XCTUnwrap(SigningAlgorithm.ES256.cryptoVerifier).verify(data: message, signature: Data(count: 64), key: secp256k1Key.publicKey))
+        XCTAssertEqual(secp256k1Key.signCalls + secp256k1Key.publicKey.verifyCalls + p256Key.signCalls, 0)
     }
 
     func testASignatureOfTheWrongLengthFromAKeyIsRejected() throws {

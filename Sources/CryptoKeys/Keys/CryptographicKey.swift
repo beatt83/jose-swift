@@ -21,12 +21,11 @@ import Foundation
 /// Software keys, platform keys and keys held by a hardware security module (HSM), a smart card or YubiKey, or a key
 /// management service (KMS) can all be one. A key adopts the roles its device supports:
 /// - ``SigningKey`` signs.
-/// - ``VerificationKey`` verifies a signature.
 /// - ``KeyAgreementKey`` computes a shared secret with another party's public key.
 /// - ``KeyDecryptionKey`` decrypts a key.
-/// - ``KeyEncryptionKey`` encrypts a key.
 ///
-/// A secret key, such as an HMAC or AES key wrapping key, adopts ``MACKey`` or ``KeyWrappingKey`` instead.
+/// A public key adopts ``VerificationKey`` or ``KeyEncryptionKey`` instead, and a secret key, such as an HMAC or AES
+/// key wrapping key, ``MACKey`` or ``KeyWrappingKey``.
 ///
 /// A key is asked whether it supports an algorithm before every operation, and is never asked for one it refuses.
 public protocol CryptographicKey {

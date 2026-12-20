@@ -45,15 +45,15 @@ final class JWSRoleKeyTests: XCTestCase {
         XCTAssertTrue(try jws.verify(key: try key.jwk))
     }
 
-    func testAKeyThatVerifiesItselfVerifiesAJWS() throws {
+    func testThePublicKeyOfAKeyThatSignsItselfVerifiesAsItselfAJWS() throws {
         let key = HeldP256Key()
         let jws = try JWS(payload: payload, protectedHeader: DefaultJWSHeaderImpl(algorithm: .ES256), key: key)
 
         let otherJWS = try JWS(payload: payload, protectedHeader: DefaultJWSHeaderImpl(algorithm: .ES256), key: HeldP256Key())
 
-        XCTAssertTrue(try jws.verify(key: key))
-        XCTAssertFalse(try otherJWS.verify(key: key))
-        XCTAssertEqual(key.verifyCalls, 2)
+        XCTAssertTrue(try jws.verify(key: key.publicKey))
+        XCTAssertFalse(try otherJWS.verify(key: key.publicKey))
+        XCTAssertEqual(key.publicKey.verifyCalls, 2)
     }
 
     func testAMACKeySignsAndVerifiesAnHS256JWS() throws {
@@ -77,9 +77,9 @@ final class JWSRoleKeyTests: XCTestCase {
         let json = try JWS.jsonSerialization(payload: payload, keys: [key, other])
 
         XCTAssertEqual(key.signCalls, 1)
-        XCTAssertTrue(try JWS.verify(jwsJson: json, key: key))
-        XCTAssertTrue(try JWS.verify(jwsJson: json, keys: [key, other], allNeedToVerify: true))
-        XCTAssertGreaterThan(key.verifyCalls, 0)
+        XCTAssertTrue(try JWS.verify(jwsJson: json, key: key.publicKey))
+        XCTAssertTrue(try JWS.verify(jwsJson: json, keys: [key.publicKey, other], allNeedToVerify: true))
+        XCTAssertGreaterThan(key.publicKey.verifyCalls, 0)
     }
 
     func testAKeyThatSignsItselfIsRefusedForAnotherAlgorithmWithoutBeingCalled() throws {

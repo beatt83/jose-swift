@@ -24,7 +24,7 @@ import Foundation
 extension _RSA.Signing.PrivateKey: SigningKey {
     /// The public key.
     public var publicKeyMaterial: PublicKeyMaterial? {
-        get throws { try publicKey.publicKeyMaterial }
+        get throws { try publicKey.material }
     }
 
     /// Whether `algorithm` is RSASSA-PKCS1-v1_5 or RSASSA-PSS.

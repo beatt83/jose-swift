@@ -22,8 +22,11 @@ import Foundation
 
 /// An RSA public key verifies RS256/384/512 and PS256/384/512 without being converted to a JWK.
 extension _RSA.Signing.PublicKey: VerificationKey {
+    /// The key's modulus length, in bytes.
+    public var parameter: KeyParameter? { .rsa(modulusLength: (keySizeInBits + 7) / 8) }
+
     /// The modulus and exponent.
-    public var publicKeyMaterial: PublicKeyMaterial? {
+    public var material: PublicKeyMaterial {
         get throws {
             let jwk = try self.jwk
             guard let n = jwk.n, let e = jwk.e else { throw CryptoError.notValidPublicKey }

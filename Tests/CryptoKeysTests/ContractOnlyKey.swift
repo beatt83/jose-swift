@@ -17,9 +17,9 @@
 import CryptoKeys
 import Foundation
 
-/// A key written against `CryptoKeys` alone, with no JOSE import. Its "cryptography" is a stand-in: it only shows
-/// that every role can be adopted and called through the contracts.
-final class ContractOnlyKey: SigningKey, VerificationKey, KeyAgreementKey, KeyDecryptionKey, KeyEncryptionKey {
+/// A private key written against `CryptoKeys` alone, with no JOSE import. Its "cryptography" is a stand-in: it only
+/// shows that every private role can be adopted and called through the contracts.
+final class ContractOnlyKey: SigningKey, KeyAgreementKey, KeyDecryptionKey {
     private(set) var calls: [String] = []
     let secret = Data([0x2A, 0x17, 0x99])
 
@@ -34,11 +34,6 @@ final class ContractOnlyKey: SigningKey, VerificationKey, KeyAgreementKey, KeyDe
     func sign(_ message: Data, using algorithm: SignatureAlgorithm) throws -> Data {
         calls.append("sign \(algorithm.name)")
         return mixed(message)
-    }
-
-    func verify(_ signature: Data, for message: Data, using algorithm: SignatureAlgorithm) throws -> Bool {
-        calls.append("verify \(algorithm.name)")
-        return signature == mixed(message)
     }
 
     func supports(_ algorithm: KeyAgreementAlgorithm) -> Bool {
@@ -58,11 +53,6 @@ final class ContractOnlyKey: SigningKey, VerificationKey, KeyAgreementKey, KeyDe
     func unwrapKey(_ wrappedKey: WrappedKey, using algorithm: KeyEncryptionAlgorithm) throws -> Data {
         calls.append("unwrap \(algorithm.name)")
         return mixed(wrappedKey.encryptedKey)
-    }
-
-    func wrapKey(_ key: Data, using algorithm: KeyEncryptionAlgorithm, nonce: Data?) throws -> WrappedKey {
-        calls.append("wrap \(algorithm.name)")
-        return WrappedKey(encryptedKey: mixed(key), nonce: nonce ?? Data(repeating: 0, count: 12), tag: Data([1]))
     }
 
     private func mixed(_ data: Data) -> Data {
