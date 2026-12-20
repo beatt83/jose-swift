@@ -558,14 +558,14 @@ func prepareSenderKey(key: KeyRepresentable) throws -> KeyRepresentable {
 }
 
 func prepareEncryptionKey(key: KeyRepresentable) throws -> KeyRepresentable {
-    if !(key is JWK), key is any KeyEncryptionKey {
+    if !(key is JWK), key is any KeyEncryptionKey || key is any KeyWrappingKey {
         return key
     }
     return try prepareJWK(key: key)
 }
 
 func prepareDecryptionKey(key: KeyRepresentable) throws -> KeyRepresentable {
-    if !(key is JWK), key is any KeyDecryptionKey || key is any KeyAgreementKey {
+    if !(key is JWK), key is any KeyDecryptionKey || key is any KeyWrappingKey || key is any KeyAgreementKey {
         return key
     }
     return try prepareJWK(key: key)

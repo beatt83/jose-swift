@@ -32,8 +32,8 @@ public struct HS384Signer: Signer {
     /// - Throws: An error if the symmetric key is not valid or if the signing process fails.
     /// - Returns: The signature as a `Data` object.
     public func sign(data: Data, key: some KeyRepresentable) throws -> Data {
-        if let signingKey = key as? any SigningKey {
-            let signature = try signingKey.signIfSupported(data, using: .hmacSHA384)
+        if let macKey = key as? any MACKey {
+            let signature = try macKey.authenticationCodeIfSupported(for: data, using: .hmacSHA384)
             return try RoleKeyOutput.checkedLength(signature, expected: 48, algorithm: algorithm)
         }
         return try sign(data: data, jwk: key.jwk)

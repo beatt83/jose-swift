@@ -33,8 +33,8 @@ public struct HS384Verifier: Verifier {
     /// - Throws: An error if the symmetric key is not valid or if the verification process fails.
     /// - Returns: A boolean value indicating whether the signature is valid.
     public func verify(data: Data, signature: Data, key: (any KeyRepresentable)?) throws -> Bool {
-        if let verificationKey = key as? any VerificationKey {
-            return try verificationKey.verifyIfSupported(signature, for: data, using: .hmacSHA384)
+        if let macKey = key as? any MACKey {
+            return try macKey.isValidAuthenticationCodeIfSupported(signature, for: data, using: .hmacSHA384)
         }
         return try verify(data: data, signature: signature, jwk: key?.jwk)
     }

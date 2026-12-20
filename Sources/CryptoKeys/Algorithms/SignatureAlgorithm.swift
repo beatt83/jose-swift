@@ -16,7 +16,7 @@
 
 import Foundation
 
-/// A signature or message authentication algorithm.
+/// A signature algorithm.
 ///
 /// A key that signs with ECDSA returns `r` and `s` concatenated, each as long as the curve's order, or a DER encoded
 /// `ECDSA-Sig-Value`. The curve is the key's own.
@@ -53,10 +53,4 @@ public struct SignatureAlgorithm: Hashable, Sendable {
     public static let mlDSA65 = SignatureAlgorithm(name: "ML-DSA-65")
     /// ML-DSA-87.
     public static let mlDSA87 = SignatureAlgorithm(name: "ML-DSA-87")
-    /// HMAC with SHA-256.
-    public static let hmacSHA256 = SignatureAlgorithm(name: "HMAC-SHA256")
-    /// HMAC with SHA-384.
-    public static let hmacSHA384 = SignatureAlgorithm(name: "HMAC-SHA384")
-    /// HMAC with SHA-512.
-    public static let hmacSHA512 = SignatureAlgorithm(name: "HMAC-SHA512")
 }

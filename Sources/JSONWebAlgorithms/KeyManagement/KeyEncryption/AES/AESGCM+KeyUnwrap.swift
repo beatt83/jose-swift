@@ -34,8 +34,8 @@ extension AESGCM: KeyUnwrapping {
         using: some KeyRepresentable,
         arguments: [KeyEncryptionArguments]
     ) throws -> Data {
-        if let decryptionKey = using as? any KeyDecryptionKey {
-            return try decryptionKey.unwrapIfSupported(encryptedKey, using: keyEncryptionAlgorithm, arguments: arguments)
+        if let wrappingKey = using as? any KeyWrappingKey {
+            return try wrappingKey.unwrapIfSupported(encryptedKey, using: keyWrappingAlgorithm, arguments: arguments)
         }
         return try contentKeyDecrypt(encryptedKey: encryptedKey, jwk: using.jwk, arguments: arguments)
     }

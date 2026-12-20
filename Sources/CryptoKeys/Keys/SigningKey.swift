@@ -16,7 +16,7 @@
 
 import Foundation
 
-/// A key that signs, or computes a MAC.
+/// A key that signs.
 public protocol SigningKey: CryptographicKey {
     /// Whether the key can sign with `algorithm`.
     func supports(_ algorithm: SignatureAlgorithm) -> Bool

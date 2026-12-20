@@ -41,9 +41,6 @@ final class RoleKeySigningTests: XCTestCase {
         case .ES512: (privateJWK, signatureAlgorithm) = (.testingES521Pair, .ecdsaSHA512)
         case .ES256K: (privateJWK, signatureAlgorithm) = (.testingES256KSigningPair, .ecdsaSHA256)
         case .EdDSA: (privateJWK, signatureAlgorithm) = (.testingCurve25519KPair, .ed25519)
-        case .HS256: (privateJWK, signatureAlgorithm) = (Self.octJWK(bytes: 32), .hmacSHA256)
-        case .HS384: (privateJWK, signatureAlgorithm) = (Self.octJWK(bytes: 48), .hmacSHA384)
-        case .HS512: (privateJWK, signatureAlgorithm) = (Self.octJWK(bytes: 64), .hmacSHA512)
         case .RS256: (privateJWK, signatureAlgorithm) = (Self.rsaJWK, .rsaPKCS1SHA256)
         case .RS384: (privateJWK, signatureAlgorithm) = (Self.rsaJWK, .rsaPKCS1SHA384)
         case .RS512: (privateJWK, signatureAlgorithm) = (Self.rsaJWK, .rsaPKCS1SHA512)
@@ -67,14 +64,9 @@ final class RoleKeySigningTests: XCTestCase {
         )
     }
 
-    private static func octJWK(bytes: Int) -> JWK {
-        JWK(keyType: .octetSequence, key: SymmetricKey(size: .init(bitCount: bytes * 8)).withUnsafeBytes { Data($0) })
-    }
-
     private static var everyAlgorithm: [SigningAlgorithm] {
         let classical: [SigningAlgorithm] = [
             .ES256, .ES384, .ES512, .ES256K, .EdDSA,
-            .HS256, .HS384, .HS512,
             .RS256, .RS384, .RS512, .PS256, .PS384, .PS512,
         ]
         guard #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *) else {
@@ -84,7 +76,7 @@ final class RoleKeySigningTests: XCTestCase {
     }
 
     private func softwareVerificationJWK(of key: RecordingSigningKey) throws -> JWK {
-        key.privateJWK.keyType == .octetSequence ? key.privateJWK : try JWK(publicKeyMaterial: key.publicKeyMaterial)
+        try JWK(publicKeyMaterial: key.publicKeyMaterial)
     }
 
     func testEverySignerAsksARoleKeyToSignAndTheSignatureVerifiesInSoftware() throws {
@@ -169,7 +161,7 @@ final class RoleKeySigningTests: XCTestCase {
 
     func testASignatureOfTheWrongLengthFromAKeyIsRejected() throws {
         var expectedLengths: [SigningAlgorithm: Int] = [
-            .ES256: 64, .ES512: 132, .EdDSA: 64, .HS256: 32, .HS512: 64, .RS256: 256, .PS512: 256,
+            .ES256: 64, .ES512: 132, .EdDSA: 64, .RS256: 256, .PS512: 256,
         ]
         if #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *) {
             expectedLengths[.MLDSA65] = 3309

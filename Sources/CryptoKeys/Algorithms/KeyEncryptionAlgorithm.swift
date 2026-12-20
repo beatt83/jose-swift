@@ -16,7 +16,7 @@
 
 import Foundation
 
-/// An algorithm that encrypts or wraps a key with another key.
+/// An algorithm that encrypts a key with an asymmetric key.
 public struct KeyEncryptionAlgorithm: Hashable, Sendable {
     /// The name of the algorithm.
     public let name: String
@@ -32,16 +32,4 @@ public struct KeyEncryptionAlgorithm: Hashable, Sendable {
     public static let rsaOAEPSHA1 = KeyEncryptionAlgorithm(name: "RSA-OAEP-SHA1")
     /// RSAES-OAEP with SHA-256 and MGF1 with SHA-256.
     public static let rsaOAEPSHA256 = KeyEncryptionAlgorithm(name: "RSA-OAEP-SHA256")
-    /// AES-128 key wrap, RFC 3394.
-    public static let aes128KeyWrap = KeyEncryptionAlgorithm(name: "AES-128-KW")
-    /// AES-192 key wrap, RFC 3394.
-    public static let aes192KeyWrap = KeyEncryptionAlgorithm(name: "AES-192-KW")
-    /// AES-256 key wrap, RFC 3394.
-    public static let aes256KeyWrap = KeyEncryptionAlgorithm(name: "AES-256-KW")
-    /// AES-128-GCM, with a 96-bit nonce and a 128-bit tag.
-    public static let aes128GCM = KeyEncryptionAlgorithm(name: "AES-128-GCM")
-    /// AES-192-GCM, with a 96-bit nonce and a 128-bit tag.
-    public static let aes192GCM = KeyEncryptionAlgorithm(name: "AES-192-GCM")
-    /// AES-256-GCM, with a 96-bit nonce and a 128-bit tag.
-    public static let aes256GCM = KeyEncryptionAlgorithm(name: "AES-256-GCM")
 }

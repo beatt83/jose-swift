@@ -22,7 +22,9 @@ final class CryptoKeysTests: XCTestCase {
     func testAlgorithmsAreEqualByName() {
         XCTAssertEqual(SignatureAlgorithm(name: "ECDSA-SHA256"), .ecdsaSHA256)
         XCTAssertEqual(KeyAgreementAlgorithm(name: "ECDH"), .ecdh)
-        XCTAssertEqual(KeyEncryptionAlgorithm(name: "AES-256-GCM"), .aes256GCM)
+        XCTAssertEqual(KeyEncryptionAlgorithm(name: "RSA-OAEP-SHA256"), .rsaOAEPSHA256)
+        XCTAssertEqual(MACAlgorithm(name: "HMAC-SHA256"), .hmacSHA256)
+        XCTAssertEqual(KeyWrappingAlgorithm(name: "AES-256-GCM"), .aes256GCM)
         XCTAssertEqual(EllipticCurve(name: "P-256"), .p256)
         XCTAssertNotEqual(SignatureAlgorithm.ecdsaSHA256, .ecdsaSHA384)
     }
@@ -33,10 +35,12 @@ final class CryptoKeysTests: XCTestCase {
             .rsaPKCS1SHA256, .rsaPKCS1SHA384, .rsaPKCS1SHA512,
             .rsaPSSSHA256, .rsaPSSSHA384, .rsaPSSSHA512,
             .ed25519, .mlDSA65, .mlDSA87,
-            .hmacSHA256, .hmacSHA384, .hmacSHA512,
         ]
+        let macs: [MACAlgorithm] = [.hmacSHA256, .hmacSHA384, .hmacSHA512]
         let keyEncryptions: [KeyEncryptionAlgorithm] = [
             .rsaPKCS1, .rsaOAEPSHA1, .rsaOAEPSHA256,
+        ]
+        let keyWrappings: [KeyWrappingAlgorithm] = [
             .aes128KeyWrap, .aes192KeyWrap, .aes256KeyWrap,
             .aes128GCM, .aes192GCM, .aes256GCM,
         ]
@@ -44,6 +48,8 @@ final class CryptoKeysTests: XCTestCase {
 
         XCTAssertEqual(Set(signatures).count, signatures.count)
         XCTAssertEqual(Set(keyEncryptions).count, keyEncryptions.count)
+        XCTAssertEqual(Set(macs).count, macs.count)
+        XCTAssertEqual(Set(keyWrappings).count, keyWrappings.count)
         XCTAssertEqual(Set(curves).count, curves.count)
     }
 
@@ -88,26 +94,26 @@ final class CryptoKeysTests: XCTestCase {
         XCTAssertEqual(try unwrap(wrapped, with: key), Data(repeating: 9, count: 32))
 
         XCTAssertEqual(key.calls, [
-            "sign HMAC-SHA256", "verify HMAC-SHA256", "verify HMAC-SHA256",
-            "sharedSecret ECDH", "wrap AES-256-GCM", "unwrap AES-256-GCM",
+            "sign ECDSA-SHA256", "verify ECDSA-SHA256", "verify ECDSA-SHA256",
+            "sharedSecret ECDH", "wrap RSA-OAEP-SHA256", "unwrap RSA-OAEP-SHA256",
         ])
     }
 
     func testAKeySaysWhichAlgorithmsItSupports() {
         let key = ContractOnlyKey()
 
-        XCTAssertTrue(key.supports(SignatureAlgorithm.hmacSHA256))
-        XCTAssertFalse(key.supports(SignatureAlgorithm.ecdsaSHA256))
-        XCTAssertTrue(key.supports(KeyEncryptionAlgorithm.aes256GCM))
-        XCTAssertFalse(key.supports(KeyEncryptionAlgorithm.rsaOAEPSHA256))
+        XCTAssertTrue(key.supports(SignatureAlgorithm.ecdsaSHA256))
+        XCTAssertFalse(key.supports(SignatureAlgorithm.ed25519))
+        XCTAssertTrue(key.supports(KeyEncryptionAlgorithm.rsaOAEPSHA256))
+        XCTAssertFalse(key.supports(KeyEncryptionAlgorithm.rsaPKCS1))
     }
 
     private func sign(_ message: Data, with key: some SigningKey) throws -> Data {
-        try key.sign(message, using: .hmacSHA256)
+        try key.sign(message, using: .ecdsaSHA256)
     }
 
     private func verify(_ signature: Data, for message: Data, with key: some VerificationKey) throws -> Bool {
-        try key.verify(signature, for: message, using: .hmacSHA256)
+        try key.verify(signature, for: message, using: .ecdsaSHA256)
     }
 
     private func agree(with peer: PublicKeyMaterial, using key: some KeyAgreementKey) throws -> Data {
@@ -115,10 +121,10 @@ final class CryptoKeysTests: XCTestCase {
     }
 
     private func wrap(_ cek: Data, with key: some KeyEncryptionKey) throws -> WrappedKey {
-        try key.wrapKey(cek, using: .aes256GCM, nonce: nil)
+        try key.wrapKey(cek, using: .rsaOAEPSHA256, nonce: nil)
     }
 
     private func unwrap(_ wrapped: WrappedKey, with key: some KeyDecryptionKey) throws -> Data {
-        try key.unwrapKey(wrapped, using: .aes256GCM)
+        try key.unwrapKey(wrapped, using: .rsaOAEPSHA256)
     }
 }

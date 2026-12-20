@@ -22,7 +22,7 @@ import Tools
 
 /// `AESKeyWrap` provides methods to encrypt content encryption keys (CEKs) using AES key wrapping.
 struct AESKeyWrap: KeyWrapping {
-    var keyEncryptionAlgorithm: KeyEncryptionAlgorithm?
+    var keyWrappingAlgorithm: KeyWrappingAlgorithm?
 
     
     /// Generates an initialization vector.
@@ -44,8 +44,8 @@ struct AESKeyWrap: KeyWrapping {
         using: some KeyRepresentable,
         arguments: [KeyEncryptionArguments]
     ) throws -> KeyEncriptionResultMetadata {
-        if let encryptionKey = using as? any KeyEncryptionKey {
-            return try encryptionKey.wrapIfSupported(cek, using: keyEncryptionAlgorithm, arguments: arguments)
+        if let wrappingKey = using as? any KeyWrappingKey {
+            return try wrappingKey.wrapIfSupported(cek, using: keyWrappingAlgorithm, arguments: arguments)
         }
         return try contentKeyEncrypt(cek: cek, jwk: using.jwk, arguments: arguments)
     }

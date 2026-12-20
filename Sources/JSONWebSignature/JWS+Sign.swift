@@ -416,12 +416,18 @@ func prepareSigningKey<Key>(header: Data?, key: Key) throws -> any KeyRepresenta
     if let signingKey = key as? any SigningKey & KeyRepresentable {
         return signingKey
     }
+    if let macKey = key as? any MACKey & KeyRepresentable {
+        return macKey
+    }
     return try prepareJWK(header: header, key: key, isPrivate: true)
 }
 
 func verificationKey<Key>(_ key: Key, preparedJWK: JWK) -> any KeyRepresentable {
     if let verificationKey = key as? any VerificationKey & KeyRepresentable {
         return verificationKey
+    }
+    if let macKey = key as? any MACKey & KeyRepresentable {
+        return macKey
     }
     return preparedJWK
 }

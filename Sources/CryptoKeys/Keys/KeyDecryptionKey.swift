@@ -16,7 +16,7 @@
 
 import Foundation
 
-/// A key that decrypts or unwraps another key.
+/// A key that decrypts another key, such as an RSA private key.
 public protocol KeyDecryptionKey: CryptographicKey {
     /// Whether the key can be used with `algorithm`.
     func supports(_ algorithm: KeyEncryptionAlgorithm) -> Bool

@@ -56,6 +56,20 @@ final class JWSRoleKeyTests: XCTestCase {
         XCTAssertEqual(key.verifyCalls, 2)
     }
 
+    func testAMACKeySignsAndVerifiesAnHS256JWS() throws {
+        let key = HeldHMACKey()
+
+        let jws = try JWS(payload: payload, protectedHeader: DefaultJWSHeaderImpl(algorithm: .HS256), key: key)
+        let otherJWS = try JWS(payload: payload, protectedHeader: DefaultJWSHeaderImpl(algorithm: .HS256), key: HeldHMACKey())
+
+        XCTAssertEqual(jws.signature.count, 32)
+        XCTAssertTrue(try JWS(jwsString: jws.compactSerialization).verify(key: key))
+        XCTAssertFalse(try otherJWS.verify(key: key))
+        XCTAssertTrue(try jws.verify(key: JWK(keyType: .octetSequence, key: key.secret.withUnsafeBytes { Data($0) })))
+        XCTAssertEqual(key.macCalls, 1)
+        XCTAssertEqual(key.checkCalls, 2)
+    }
+
     func testAKeyThatSignsItselfSignsAndVerifiesJSONSerializations() throws {
         let key = HeldP256Key()
         let other = JWK.testingES256Pair

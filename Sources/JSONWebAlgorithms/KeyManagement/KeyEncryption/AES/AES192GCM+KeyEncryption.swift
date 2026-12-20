@@ -34,8 +34,8 @@ extension AES192GCM: KeyWrapping {
         using: some KeyRepresentable,
         arguments: [KeyEncryptionArguments]
     ) throws -> KeyEncriptionResultMetadata {
-        if let encryptionKey = using as? any KeyEncryptionKey {
-            return try encryptionKey.wrapIfSupported(cek, using: .aes192GCM, arguments: arguments)
+        if let wrappingKey = using as? any KeyWrappingKey {
+            return try wrappingKey.wrapIfSupported(cek, using: .aes192GCM, arguments: arguments)
         }
         return try contentKeyEncrypt(cek: cek, jwk: using.jwk, arguments: arguments)
     }
