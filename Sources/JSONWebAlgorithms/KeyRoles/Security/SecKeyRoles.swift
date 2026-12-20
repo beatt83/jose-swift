@@ -28,6 +28,20 @@ enum SecKeyRoles {
         attribute(kSecAttrKeyType, of: key) == kSecAttrKeyTypeRSA as String
     }
 
+    static func parameter(of key: SecKey) -> KeyParameter? {
+        let attributes = SecKeyCopyAttributes(key) as? [String: Any]
+        guard let bits = (attributes?[kSecAttrKeySizeInBits as String] as? NSNumber)?.intValue else { return nil }
+        if isRSA(key) {
+            return .rsa(modulusLength: (bits + 7) / 8)
+        }
+        switch bits {
+        case 256: return .ellipticCurve(.p256)
+        case 384: return .ellipticCurve(.p384)
+        case 521: return .ellipticCurve(.p521)
+        default: return nil
+        }
+    }
+
     static func canDerive(_ key: SecKey) -> Bool {
         let attributes = SecKeyCopyAttributes(key) as? [String: Any]
         return (attributes?[kSecAttrCanDerive as String] as? Bool) ?? true

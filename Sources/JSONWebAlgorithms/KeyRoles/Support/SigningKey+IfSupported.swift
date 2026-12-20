@@ -24,7 +24,7 @@ extension SigningKey {
         using algorithm: SignatureAlgorithm,
         curve: EllipticCurve? = nil
     ) throws -> Data {
-        guard supports(algorithm), try isOn(curve) else {
+        guard supports(algorithm), isOn(curve) else {
             throw CryptoError.notValidPrivateKey
         }
         return try sign(message, using: algorithm)

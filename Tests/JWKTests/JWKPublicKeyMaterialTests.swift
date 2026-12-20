@@ -73,9 +73,9 @@ final class JWKPublicKeyMaterialTests: XCTestCase {
     func testTheJWKOfARoleKeyIsThePublicJWKOfTheSameKey() throws {
         let privateKey = P256.Signing.PrivateKey()
         let softwareJWK = privateKey.jwkRepresentation
-        let roleKey = PublicOnlyRoleKey(material: softwareJWK.publicKeyMaterial)
+        let roleKey = PublicOnlyRoleKey(publicKey: try XCTUnwrap(softwareJWK.publicKeyMaterial))
 
-        let jwk = try JWK(cryptographicKey: roleKey, keyID: "device-1")
+        let jwk = try JWK(publicKey: roleKey.publicKey, keyID: "device-1")
         let representedJWK = try roleKey.jwk
 
         XCTAssertEqual(try jwk.thumbprint(), try softwareJWK.thumbprint())

@@ -50,7 +50,7 @@ final class NativeKeySigningTests: XCTestCase {
     func testEveryNativeSigningKeySignsAsItselfAndTheSignatureVerifiesInSoftware() throws {
         for (algorithm, key) in try signingKeys {
             let signature = try XCTUnwrap(algorithm.cryptoSigner).sign(data: message, key: key)
-            let publicJWK = try JWK(publicKeyMaterial: key.publicKeyMaterial)
+            let publicJWK = try JWK(publicKeyMaterial: key.publicKey.material)
 
             XCTAssertTrue(
                 try XCTUnwrap(algorithm.cryptoVerifier).verify(data: message, signature: signature, key: publicJWK),
@@ -61,7 +61,8 @@ final class NativeKeySigningTests: XCTestCase {
 
     func testTheRolesOfANativeKeyAndItsJWKDescribeTheSamePublicKey() throws {
         for (algorithm, key) in try signingKeys {
-            XCTAssertEqual(try key.jwk.publicKeyMaterial, try key.publicKeyMaterial, algorithm.rawValue)
+            XCTAssertEqual(try key.jwk.publicKeyMaterial, try key.publicKey.material, algorithm.rawValue)
+            XCTAssertEqual(key.parameter, try key.publicKey.parameter, algorithm.rawValue)
         }
     }
 

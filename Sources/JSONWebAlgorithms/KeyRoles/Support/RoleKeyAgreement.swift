@@ -25,7 +25,7 @@ struct RoleKeyAgreement<Key: KeyAgreementKey>: SharedKeyAgreement {
         guard let publicKey = publicKeyShare.publicKeyMaterial else {
             throw CryptoError.notValidPublicKey
         }
-        guard let peerCurve = publicKeyShare.curve, try key.isOn(EllipticCurve(name: peerCurve.rawValue)) else {
+        guard let peerCurve = publicKeyShare.curve, key.isOn(EllipticCurve(name: peerCurve.rawValue)) else {
             throw CryptoError.notValidPrivateKey
         }
         let secret = try key.sharedSecret(with: publicKey, using: .ecdh)

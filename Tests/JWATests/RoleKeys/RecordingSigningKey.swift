@@ -51,8 +51,8 @@ final class RecordingSigningKey: SigningKey, KeyRepresentable {
         self.output = output
     }
 
-    var publicKeyMaterial: PublicKeyMaterial? {
-        privateJWK.publicKeyMaterial
+    var parameter: KeyParameter? {
+        privateJWK.publicKeyMaterial?.parameter
     }
 
     func supports(_ algorithm: SignatureAlgorithm) -> Bool {

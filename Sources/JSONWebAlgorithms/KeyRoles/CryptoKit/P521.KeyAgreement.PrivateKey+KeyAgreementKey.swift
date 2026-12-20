@@ -20,10 +20,8 @@ import Foundation
 
 /// A P521 key agreement key computes ECDH shared secrets without being converted to a JWK.
 extension P521.KeyAgreement.PrivateKey: KeyAgreementKey {
-    /// The public key.
-    public var publicKeyMaterial: PublicKeyMaterial? {
-        .ellipticCurve(curve: .p521, x: publicKey.rawRepresentation.prefix(66), y: publicKey.rawRepresentation.suffix(66))
-    }
+    /// The key's curve, P-521.
+    public var parameter: KeyParameter? { .ellipticCurve(.p521) }
 
     /// Whether `algorithm` is ECDH.
     public func supports(_ algorithm: KeyAgreementAlgorithm) -> Bool { algorithm == .ecdh }

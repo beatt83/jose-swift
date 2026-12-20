@@ -22,10 +22,8 @@ import Foundation
 
 @available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
 extension MLDSA87.PrivateKey: SigningKey {
-    /// The public key.
-    public var publicKeyMaterial: PublicKeyMaterial? {
-        .algorithmKey(algorithm: .mlDSA87, publicKey: publicKey.rawRepresentation)
-    }
+    /// The key's algorithm, ML-DSA-87.
+    public var parameter: KeyParameter? { .algorithmKey(.mlDSA87) }
 
     /// Whether `algorithm` is ML-DSA-87.
     public func supports(_ algorithm: SignatureAlgorithm) -> Bool { algorithm == .mlDSA87 }

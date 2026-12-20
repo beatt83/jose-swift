@@ -23,10 +23,8 @@ import CryptoKit
 /// A Secure Enclave P-256 key agreement key computes ECDH shared secrets without leaving the Secure Enclave. Its JWK
 /// has only the public part: pass the key itself to decrypt.
 extension SecureEnclave.P256.KeyAgreement.PrivateKey: KeyAgreementKey, KeyRepresentable {
-    /// The public key.
-    public var publicKeyMaterial: PublicKeyMaterial? {
-        .ellipticCurve(curve: .p256, x: publicKey.rawRepresentation.prefix(32), y: publicKey.rawRepresentation.suffix(32))
-    }
+    /// The key's curve, P-256.
+    public var parameter: KeyParameter? { .ellipticCurve(.p256) }
 
     /// Whether `algorithm` is ECDH.
     public func supports(_ algorithm: KeyAgreementAlgorithm) -> Bool { algorithm == .ecdh }

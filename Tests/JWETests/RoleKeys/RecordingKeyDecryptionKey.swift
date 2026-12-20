@@ -39,8 +39,8 @@ final class RecordingKeyDecryptionKey: KeyDecryptionKey, KeyRepresentable {
         self.softwareAlgorithm = softwareAlgorithm
     }
 
-    var publicKeyMaterial: PublicKeyMaterial? {
-        privateJWK.publicKeyMaterial
+    var parameter: KeyParameter? {
+        privateJWK.publicKeyMaterial?.parameter
     }
 
     func supports(_ algorithm: KeyEncryptionAlgorithm) -> Bool {

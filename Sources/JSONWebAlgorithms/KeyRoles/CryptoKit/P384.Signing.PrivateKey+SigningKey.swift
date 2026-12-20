@@ -20,10 +20,8 @@ import Foundation
 
 /// A P-384 signing key signs ECDSA with SHA-384 without being converted to a JWK.
 extension P384.Signing.PrivateKey: SigningKey {
-    /// The public key.
-    public var publicKeyMaterial: PublicKeyMaterial? {
-        .ellipticCurve(curve: .p384, x: publicKey.rawRepresentation.prefix(48), y: publicKey.rawRepresentation.suffix(48))
-    }
+    /// The key's curve, P-384.
+    public var parameter: KeyParameter? { .ellipticCurve(.p384) }
 
     /// Whether `algorithm` is ECDSA with SHA-384.
     public func supports(_ algorithm: SignatureAlgorithm) -> Bool { algorithm == .ecdsaSHA384 }

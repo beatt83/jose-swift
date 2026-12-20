@@ -27,9 +27,7 @@ final class HeldP256Key: SigningKey, KeyRepresentable {
     /// Its public key, which verifies and counts how often it does.
     private(set) lazy var publicKey = HeldP256PublicKey(publicKey: privateKey.publicKey)
 
-    var publicKeyMaterial: PublicKeyMaterial? {
-        get throws { try publicKey.material }
-    }
+    let parameter: KeyParameter? = .ellipticCurve(.p256)
 
     func supports(_ algorithm: SignatureAlgorithm) -> Bool {
         algorithm == .ecdsaSHA256

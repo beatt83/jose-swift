@@ -23,9 +23,8 @@ final class ContractOnlyKey: SigningKey, KeyAgreementKey, KeyDecryptionKey {
     private(set) var calls: [String] = []
     let secret = Data([0x2A, 0x17, 0x99])
 
-    var publicKeyMaterial: PublicKeyMaterial? {
-        .octetKeyPair(curve: .x25519, x: Data(repeating: 1, count: 32))
-    }
+    let parameter: KeyParameter? = .ellipticCurve(.x25519)
+    let publicKey = ContractOnlyPublicKey()
 
     func supports(_ algorithm: SignatureAlgorithm) -> Bool {
         algorithm == .ecdsaSHA256

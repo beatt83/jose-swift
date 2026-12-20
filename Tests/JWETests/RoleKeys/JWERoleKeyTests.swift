@@ -58,7 +58,7 @@ final class JWERoleKeyTests: XCTestCase {
             payload: payload,
             keyManagementAlg: .rsaOAEP256,
             encryptionAlgorithm: .a256GCM,
-            recipientKey: try JWK(publicKeyMaterial: key.publicKeyMaterial)
+            recipientKey: try JWK(publicKey: key.publicKey)
         )
 
         let decrypted = try JWE(compactString: jwe.compactSerialization).decrypt(recipientKey: key)

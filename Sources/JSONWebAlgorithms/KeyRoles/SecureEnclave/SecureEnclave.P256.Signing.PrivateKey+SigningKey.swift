@@ -23,10 +23,8 @@ import CryptoKit
 /// A Secure Enclave P-256 signing key signs ECDSA with SHA-256 without leaving the Secure Enclave. Its JWK has only the
 /// public part: pass the key itself to sign.
 extension SecureEnclave.P256.Signing.PrivateKey: SigningKey, KeyRepresentable {
-    /// The public key.
-    public var publicKeyMaterial: PublicKeyMaterial? {
-        .ellipticCurve(curve: .p256, x: publicKey.rawRepresentation.prefix(32), y: publicKey.rawRepresentation.suffix(32))
-    }
+    /// The key's curve, P-256.
+    public var parameter: KeyParameter? { .ellipticCurve(.p256) }
 
     /// Whether `algorithm` is ECDSA with SHA-256.
     public func supports(_ algorithm: SignatureAlgorithm) -> Bool { algorithm == .ecdsaSHA256 }

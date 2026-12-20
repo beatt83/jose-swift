@@ -309,7 +309,7 @@ final class JWESecKeyKeyAgreementTests: XCTestCase {
         #if canImport(CryptoKit) && (os(iOS) || os(macOS) || os(watchOS) || os(visionOS))
         guard SecureEnclave.isAvailable else { throw XCTSkip("The Secure Enclave is not available here") }
         let key = try SecureEnclave.P256.KeyAgreement.PrivateKey()
-        let publicKey = try JWK(publicKeyMaterial: key.publicKeyMaterial)
+        let publicKey = try JWK(publicKey: key.publicKey)
 
         for alg in [KeyManagementAlgorithm.ecdhES, .ecdhESA256KW] {
             let jwe = try JWE(payload: payload, keyManagementAlg: alg, encryptionAlgorithm: .a256GCM, recipientKey: publicKey)

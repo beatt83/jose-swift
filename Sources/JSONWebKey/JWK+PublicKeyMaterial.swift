@@ -57,16 +57,16 @@ extension JWK {
         }
     }
 
-    /// Creates the public JWK of a key that does its own cryptography, such as a hardware or KMS key whose private
-    /// part can't be read.
+    /// Creates the JWK of a public key, such as the public key of a hardware or KMS key whose private part can't be
+    /// read.
     ///
     /// - Parameters:
-    ///   - cryptographicKey: The key.
+    ///   - publicKey: The public key.
     ///   - keyID: The `kid` of the JWK.
     /// - Throws: `JWK.Error.notSupported` when the key is on a curve that a JWK can't name, or the error the key
-    ///   throws when its public part can't be read.
-    public init(cryptographicKey: some CryptographicKey, keyID: String? = nil) throws {
-        try self.init(publicKeyMaterial: try cryptographicKey.publicKeyMaterial)
+    ///   throws when its material can't be read.
+    public init(publicKey: some PublicKey, keyID: String? = nil) throws {
+        try self.init(publicKeyMaterial: try publicKey.material)
         self.keyID = keyID
     }
 

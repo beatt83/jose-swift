@@ -17,7 +17,7 @@
 import Foundation
 
 /// A key that signs.
-public protocol SigningKey: CryptographicKey {
+public protocol SigningKey: PrivateKey {
     /// Whether the key can sign with `algorithm`.
     func supports(_ algorithm: SignatureAlgorithm) -> Bool
 

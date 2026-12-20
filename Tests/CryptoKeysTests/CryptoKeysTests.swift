@@ -80,7 +80,7 @@ final class CryptoKeysTests: XCTestCase {
 
     func testAKeyWrittenAgainstTheContractsAloneWorksInEveryRole() throws {
         let key = ContractOnlyKey()
-        let publicKey = ContractOnlyPublicKey()
+        let publicKey = key.publicKey
         let message = Data("message".utf8)
 
         let signature = try sign(message, with: key)

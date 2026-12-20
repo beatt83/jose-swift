@@ -20,11 +20,11 @@ import Foundation
 import JSONWebAlgorithms
 import JSONWebKey
 
-/// A key that gives out only its public part, as a hardware key does, and leaves `jwk` to the library.
-struct PublicOnlyRoleKey: CryptographicKey, KeyRepresentable {
-    let material: PublicKeyMaterial?
+/// A private key that gives out only its public key, as a hardware key does, and leaves `jwk` to the library.
+struct PublicOnlyRoleKey: CryptoKeys.PrivateKey, KeyRepresentable {
+    let publicKey: PublicKeyMaterial
 
-    var publicKeyMaterial: PublicKeyMaterial? {
-        material
+    var parameter: KeyParameter? {
+        publicKey.parameter
     }
 }
