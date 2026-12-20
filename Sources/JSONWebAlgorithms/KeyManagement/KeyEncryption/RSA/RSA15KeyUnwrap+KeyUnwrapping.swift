@@ -35,7 +35,7 @@ public struct RSA15KeyUnwrap: KeyUnwrapping {
         using: some KeyRepresentable,
         arguments: [KeyEncryptionArguments]
     ) throws -> Data {
-        if let decryptionKey = using as? any KeyDecryptionKey {
+        if let decryptionKey = using.roleKey as? any KeyDecryptionKey {
             return try decryptionKey.unwrapIfSupported(encryptedKey, using: .rsaPKCS1, arguments: arguments)
         }
         return try contentKeyDecrypt(encryptedKey: encryptedKey, jwk: using.jwk, arguments: arguments)

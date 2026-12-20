@@ -28,7 +28,7 @@ enum RSAPSS {
         hash: Hash.Type,
         algorithm: SignatureAlgorithm
     ) throws -> Data {
-        if let signingKey = key as? any SigningKey {
+        if let signingKey = key.roleKey as? any SigningKey {
             let signature = try signingKey.signIfSupported(data, using: algorithm)
             return try RoleKeyOutput.checkedLength(signature, expected: signingKey.modulusLength, algorithm: algorithm.name)
         }
@@ -42,7 +42,7 @@ enum RSAPSS {
         hash: Hash.Type,
         algorithm: SignatureAlgorithm
     ) throws -> Bool {
-        if let verificationKey = key as? any VerificationKey {
+        if let verificationKey = key?.roleKey as? any VerificationKey {
             return try verificationKey.verifyIfSupported(signature, for: data, using: algorithm)
         }
         return try verify(data: data, signature: signature, jwk: key?.jwk, hash: hash)

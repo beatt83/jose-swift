@@ -120,7 +120,7 @@ final class JWESecKeyKeyAgreementTests: XCTestCase {
             let prepared = try prepareDecryptionKey(key: secKey)
             let jwk = try secKey.jwk
 
-            XCTAssertTrue((prepared as AnyObject) === secKey, label)
+            XCTAssertTrue((prepared as? ECPrivateSecKey)?.secKey === secKey, label)
             XCTAssertEqual(jwk.keyType, .ellipticCurve, label)
             XCTAssertEqual(jwk.curve, curve, label)
             XCTAssertNil(jwk.d, label)
@@ -133,7 +133,7 @@ final class JWESecKeyKeyAgreementTests: XCTestCase {
 
         let prepared = try prepareDecryptionKey(key: secKey)
 
-        XCTAssertTrue((prepared as AnyObject) === secKey)
+        XCTAssertTrue((prepared as? ECPrivateSecKey)?.secKey === secKey)
         XCTAssertEqual(try secKey.jwk, try SecKeyExtended(secKey: secKey).jwk())
         XCTAssertNotNil(try secKey.jwk.d)
     }
@@ -160,7 +160,7 @@ final class JWESecKeyKeyAgreementTests: XCTestCase {
             recipientKey: try XCTUnwrap(SecKeyCopyPublicKey(rsaKey))
         )
 
-        XCTAssertTrue((try prepareDecryptionKey(key: rsaKey) as AnyObject) === rsaKey)
+        XCTAssertTrue((try prepareDecryptionKey(key: rsaKey) as? RSAPrivateSecKey)?.secKey === rsaKey)
         XCTAssertEqual(try JWE.decrypt(compactString: jwe.compactSerialization, recipientKey: rsaKey), payload)
     }
 
@@ -251,7 +251,7 @@ final class JWESecKeyKeyAgreementTests: XCTestCase {
         let cryptoKitKey = try P256.KeyAgreement.PrivateKey(x963Representation: x963)
         let peerJWK = P256.KeyAgreement.PrivateKey().publicKey.jwkRepresentation
 
-        let fromSecKey = try secKey.sharedSecret(with: XCTUnwrap(peerJWK.publicKeyMaterial), using: .ecdh)
+        let fromSecKey = try XCTUnwrap(secKey.roleKey as? any KeyAgreementKey).sharedSecret(with: XCTUnwrap(peerJWK.publicKeyMaterial), using: .ecdh)
         let fromCryptoKit = try cryptoKitKey.sharedSecretFromKeyAgreement(publicKeyShare: peerJWK)
 
         XCTAssertEqual(fromSecKey, fromCryptoKit)

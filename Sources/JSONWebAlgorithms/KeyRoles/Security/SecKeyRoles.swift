@@ -20,6 +20,22 @@ import Foundation
 import Security
 
 enum SecKeyRoles {
+    static func secKey(from key: some KeyRepresentable) -> SecKey? {
+        guard
+            type(of: key) is AnyClass,
+            CFGetTypeID(key as CFTypeRef) == SecKeyGetTypeID()
+        else { return nil }
+        return (key as! SecKey)
+    }
+
+    static func roleKey(for key: SecKey) -> any Key & KeyRepresentable {
+        switch (isPrivate(key), isRSA(key)) {
+        case (true, false): ECPrivateSecKey(secKey: key)
+        case (true, true): RSAPrivateSecKey(secKey: key)
+        case (false, _): PublicSecKey(secKey: key)
+        }
+    }
+
     static func isPrivate(_ key: SecKey) -> Bool {
         attribute(kSecAttrKeyClass, of: key) == kSecAttrKeyClassPrivate as String
     }
@@ -51,19 +67,38 @@ enum SecKeyRoles {
         isPrivate(key) && SecKeyCopyExternalRepresentation(key, nil) == nil
     }
 
-    static func signatureAlgorithm(_ algorithm: SignatureAlgorithm, isRSA: Bool) -> SecKeyAlgorithm? {
-        switch (algorithm, isRSA) {
-        case (.ecdsaSHA256, false): return .ecdsaSignatureMessageX962SHA256
-        case (.ecdsaSHA384, false): return .ecdsaSignatureMessageX962SHA384
-        case (.ecdsaSHA512, false): return .ecdsaSignatureMessageX962SHA512
-        case (.rsaPKCS1SHA256, true): return .rsaSignatureMessagePKCS1v15SHA256
-        case (.rsaPKCS1SHA384, true): return .rsaSignatureMessagePKCS1v15SHA384
-        case (.rsaPKCS1SHA512, true): return .rsaSignatureMessagePKCS1v15SHA512
-        case (.rsaPSSSHA256, true): return .rsaSignatureMessagePSSSHA256
-        case (.rsaPSSSHA384, true): return .rsaSignatureMessagePSSSHA384
-        case (.rsaPSSSHA512, true): return .rsaSignatureMessagePSSSHA512
+    static func ecdsaAlgorithm(_ algorithm: SignatureAlgorithm) -> SecKeyAlgorithm? {
+        switch algorithm {
+        case .ecdsaSHA256: return .ecdsaSignatureMessageX962SHA256
+        case .ecdsaSHA384: return .ecdsaSignatureMessageX962SHA384
+        case .ecdsaSHA512: return .ecdsaSignatureMessageX962SHA512
         default: return nil
         }
+    }
+
+    static func rsaSignatureAlgorithm(_ algorithm: SignatureAlgorithm) -> SecKeyAlgorithm? {
+        switch algorithm {
+        case .rsaPKCS1SHA256: return .rsaSignatureMessagePKCS1v15SHA256
+        case .rsaPKCS1SHA384: return .rsaSignatureMessagePKCS1v15SHA384
+        case .rsaPKCS1SHA512: return .rsaSignatureMessagePKCS1v15SHA512
+        case .rsaPSSSHA256: return .rsaSignatureMessagePSSSHA256
+        case .rsaPSSSHA384: return .rsaSignatureMessagePSSSHA384
+        case .rsaPSSSHA512: return .rsaSignatureMessagePSSSHA512
+        default: return nil
+        }
+    }
+
+    static func signature(for message: Data, with key: SecKey, using algorithm: SecKeyAlgorithm) throws -> Data {
+        var error: Unmanaged<CFError>?
+        guard let signature = SecKeyCreateSignature(key, algorithm, message as CFData, &error) else {
+            throw securityLayerError(error)
+        }
+        return signature as Data
+    }
+
+    static func publicKey(of key: SecKey) throws -> PublicSecKey {
+        guard let publicKey = SecKeyCopyPublicKey(key) else { throw CryptoError.notValidPublicKey }
+        return PublicSecKey(secKey: publicKey)
     }
 
     static func encryptionAlgorithm(_ algorithm: KeyEncryptionAlgorithm) -> SecKeyAlgorithm? {

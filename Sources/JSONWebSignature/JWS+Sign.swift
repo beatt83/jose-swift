@@ -413,7 +413,7 @@ func prepareHeaderForJWK(header: Data, jwk: JWK?) throws -> Data {
 }
 
 func prepareSigningKey<Key>(header: Data?, key: Key) throws -> any KeyRepresentable {
-    if let signingKey = key as? any SigningKey & KeyRepresentable {
+    if let signingKey = (key as? any KeyRepresentable)?.roleKey as? any SigningKey & KeyRepresentable {
         return signingKey
     }
     if let macKey = key as? any MACKey & KeyRepresentable {
@@ -423,7 +423,7 @@ func prepareSigningKey<Key>(header: Data?, key: Key) throws -> any KeyRepresenta
 }
 
 func verificationKey<Key>(_ key: Key, preparedJWK: JWK) -> any KeyRepresentable {
-    if let verificationKey = key as? any VerificationKey & KeyRepresentable {
+    if let verificationKey = (key as? any KeyRepresentable)?.roleKey as? any VerificationKey & KeyRepresentable {
         return verificationKey
     }
     if let macKey = key as? any MACKey & KeyRepresentable {

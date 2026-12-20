@@ -128,7 +128,7 @@ extension SecKey: KeyRepresentable {
             guard SecKeyRoles.cannotBeExported(self) else {
                 return try SecKeyExtended(secKey: self).jwk()
             }
-            return try JWK(publicKey: publicKey)
+            return try JWK(publicKey: PublicSecKey(secKey: SecKeyCopyPublicKey(self) ?? self))
         }
     }
 }

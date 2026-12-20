@@ -50,7 +50,7 @@ final class PrivateKeyKindTests: XCTestCase {
     }
 
     #if canImport(Security)
-    func testASecKeyReadsItsParameterFromItsAttributes() throws {
+    func testASecKeyIsUsedAsAPrivateOrPublicKeyThatReadsItsParameterFromItsAttributes() throws {
         let ecKey = try XCTUnwrap(SecKeyCreateRandomKey([
             kSecAttrKeyType: kSecAttrKeyTypeECSECPrimeRandom,
             kSecAttrKeySizeInBits: 384,
@@ -60,10 +60,73 @@ final class PrivateKeyKindTests: XCTestCase {
             kSecAttrKeySizeInBits: 2048,
         ] as CFDictionary, nil))
 
-        XCTAssertEqual(ecKey.parameter, .ellipticCurve(.p384))
-        XCTAssertEqual(try ecKey.publicKey.parameter, .ellipticCurve(.p384))
-        XCTAssertEqual(rsaKey.parameter, .rsa(modulusLength: 256))
-        XCTAssertEqual(try rsaKey.publicKey.parameter, .rsa(modulusLength: 256))
+        let ecPrivateKey = try XCTUnwrap(ecKey.roleKey as? any CryptoKeys.PrivateKey)
+        let rsaPrivateKey = try XCTUnwrap(rsaKey.roleKey as? any CryptoKeys.PrivateKey)
+        let ecPublicKey = try XCTUnwrap(XCTUnwrap(SecKeyCopyPublicKey(ecKey)).roleKey as? any CryptoKeys.PublicKey)
+
+        XCTAssertEqual(ecPrivateKey.parameter, .ellipticCurve(.p384))
+        XCTAssertEqual(try ecPrivateKey.publicKey.parameter, .ellipticCurve(.p384))
+        XCTAssertEqual(try ecPrivateKey.publicKey.material, try ecKey.jwk.publicKeyMaterial)
+        XCTAssertEqual(ecPublicKey.parameter, .ellipticCurve(.p384))
+        XCTAssertEqual(try ecPublicKey.material, try ecKey.jwk.publicKeyMaterial)
+        XCTAssertEqual(rsaPrivateKey.parameter, .rsa(modulusLength: 256))
+        XCTAssertEqual(try rsaPrivateKey.publicKey.parameter, .rsa(modulusLength: 256))
+    }
+
+    func testASecKeyIsNeverAKeyRoleItself() throws {
+        let key = try XCTUnwrap(SecKeyCreateRandomKey([
+            kSecAttrKeyType: kSecAttrKeyTypeECSECPrimeRandom,
+            kSecAttrKeySizeInBits: 256,
+        ] as CFDictionary, nil))
+        let anyKey: Any = key
+
+        XCTAssertFalse(anyKey is any CryptoKeys.Key)
+        XCTAssertTrue(key.roleKey is any SigningKey)
+        XCTAssertTrue(key.roleKey is any KeyAgreementKey)
+        XCTAssertEqual(try key.roleKey.jwk, try key.jwk)
+    }
+
+    func testEachKindOfSecKeyGetsOnlyTheRolesItCanDo() throws {
+        let ecKey = try XCTUnwrap(SecKeyCreateRandomKey([
+            kSecAttrKeyType: kSecAttrKeyTypeECSECPrimeRandom,
+            kSecAttrKeySizeInBits: 256,
+        ] as CFDictionary, nil))
+        let rsaKey = try XCTUnwrap(SecKeyCreateRandomKey([
+            kSecAttrKeyType: kSecAttrKeyTypeRSA,
+            kSecAttrKeySizeInBits: 2048,
+        ] as CFDictionary, nil))
+        let ecPublicKey = try XCTUnwrap(SecKeyCopyPublicKey(ecKey))
+        let rsaPublicKey = try XCTUnwrap(SecKeyCopyPublicKey(rsaKey))
+
+        XCTAssertTrue(ecKey.roleKey is any SigningKey)
+        XCTAssertTrue(ecKey.roleKey is any KeyAgreementKey)
+        XCTAssertFalse(ecKey.roleKey is any KeyDecryptionKey)
+
+        XCTAssertTrue(rsaKey.roleKey is any SigningKey)
+        XCTAssertTrue(rsaKey.roleKey is any KeyDecryptionKey)
+        XCTAssertFalse(rsaKey.roleKey is any KeyAgreementKey)
+
+        for publicKey in [ecPublicKey, rsaPublicKey] {
+            XCTAssertTrue(publicKey.roleKey is any CryptoKeys.PublicKey)
+            XCTAssertFalse(publicKey.roleKey is any CryptoKeys.PrivateKey)
+            XCTAssertFalse(publicKey.roleKey is any VerificationKey)
+            XCTAssertFalse(publicKey.roleKey is any KeyEncryptionKey)
+        }
+    }
+
+    func testAPublicSecKeyIsRefusedToSignBeforeTheSecurityFrameworkIsAsked() throws {
+        let key = try XCTUnwrap(SecKeyCreateRandomKey([
+            kSecAttrKeyType: kSecAttrKeyTypeECSECPrimeRandom,
+            kSecAttrKeySizeInBits: 256,
+        ] as CFDictionary, nil))
+        let publicKey = try XCTUnwrap(SecKeyCopyPublicKey(key))
+
+        XCTAssertFalse(publicKey.roleKey is any SigningKey)
+        XCTAssertThrowsError(
+            try XCTUnwrap(SigningAlgorithm.ES256.cryptoSigner).sign(data: Data("message".utf8), key: publicKey)
+        ) { error in
+            XCTAssertFalse("\(error)".contains("securityLayerError"), "\(error)")
+        }
     }
     #endif
 }
