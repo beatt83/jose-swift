@@ -20,10 +20,8 @@ import Foundation
 
 /// A P384 key agreement key computes ECDH shared secrets without being converted to a JWK.
 extension P384.KeyAgreement.PrivateKey: KeyAgreementKey {
-    /// The public key.
-    public var publicKeyMaterial: PublicKeyMaterial? {
-        .ellipticCurve(curve: .p384, x: publicKey.rawRepresentation.prefix(48), y: publicKey.rawRepresentation.suffix(48))
-    }
+    /// The key's curve, P-384.
+    public var parameter: KeyParameter? { .ellipticCurve(.p384) }
 
     /// Whether `algorithm` is ECDH.
     public func supports(_ algorithm: KeyAgreementAlgorithm) -> Bool { algorithm == .ecdh }

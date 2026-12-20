@@ -14,19 +14,17 @@
  * limitations under the License.
  */
 
-#if canImport(Security)
 import CryptoKeys
 import Foundation
-import Security
 
-/// A `SecKey` describes its public key, so a key in the Secure Enclave, on a smart card or YubiKey, or created as not
-/// extractable can be used as any other key.
-extension SecKey: CryptographicKey {
-    /// The public part of the key, read from `SecKeyCopyPublicKey`.
-    public var publicKeyMaterial: PublicKeyMaterial? {
+extension PrivateKey {
+    package var modulusLength: Int? {
         get throws {
-            try SecKeyExtended(secKey: SecKeyCopyPublicKey(self) ?? self).jwk().publicKeyMaterial
+            if let modulusLength = parameter?.modulusLength {
+                return modulusLength
+            }
+            guard case let .rsa(modulus, _) = try publicKey.material else { return nil }
+            return modulus.drop { $0 == 0 }.count
         }
     }
 }
-#endif

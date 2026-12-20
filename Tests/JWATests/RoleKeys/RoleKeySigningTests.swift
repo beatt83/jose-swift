@@ -76,7 +76,7 @@ final class RoleKeySigningTests: XCTestCase {
     }
 
     private func softwareVerificationJWK(of key: RecordingSigningKey) throws -> JWK {
-        try JWK(publicKeyMaterial: key.publicKeyMaterial)
+        try JWK(publicKey: key.publicKey)
     }
 
     func testEverySignerAsksARoleKeyToSignAndTheSignatureVerifiesInSoftware() throws {

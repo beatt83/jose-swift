@@ -18,11 +18,11 @@ import CryptoKeys
 import Foundation
 import JSONWebKey
 
-extension KeyRepresentable where Self: CryptographicKey {
-    /// The JWK of the key's public part, read from `publicKeyMaterial`.
+extension KeyRepresentable where Self: PrivateKey {
+    /// The JWK of the key's public key: a private key that does its own cryptography never gives its private part.
     public var jwk: JWK {
         get throws {
-            try JWK(cryptographicKey: self)
+            try JWK(publicKey: publicKey)
         }
     }
 }

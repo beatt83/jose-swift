@@ -32,13 +32,20 @@ final class RecordingAgreementKey: KeyAgreementKey, KeyRepresentable {
         self.truncatesSecret = truncatesSecret
     }
 
-    var publicKeyMaterial: PublicKeyMaterial? {
-        privateJWK.publicKeyMaterial
+    var parameter: KeyParameter? {
+        privateJWK.publicKeyMaterial?.parameter
+    }
+
+    var publicKey: PublicKeyMaterial {
+        get throws {
+            guard let material = privateJWK.publicKeyMaterial else { throw CryptoError.notValidPublicKey }
+            return material
+        }
     }
 
     var publicJWK: JWK {
         get throws {
-            try JWK(publicKeyMaterial: publicKeyMaterial)
+            try JWK(publicKey: publicKey)
         }
     }
 

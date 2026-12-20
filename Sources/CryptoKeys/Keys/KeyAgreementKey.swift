@@ -17,7 +17,7 @@
 import Foundation
 
 /// A key that computes a shared secret with another party's public key.
-public protocol KeyAgreementKey: CryptographicKey {
+public protocol KeyAgreementKey: PrivateKey {
     /// Whether the key can be used with `algorithm`.
     func supports(_ algorithm: KeyAgreementAlgorithm) -> Bool
 

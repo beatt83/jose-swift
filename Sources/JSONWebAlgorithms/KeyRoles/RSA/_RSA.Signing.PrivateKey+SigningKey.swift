@@ -22,10 +22,8 @@ import Foundation
 
 /// An RSA signing key signs RS256/384/512 and PS256/384/512 without being converted to a JWK.
 extension _RSA.Signing.PrivateKey: SigningKey {
-    /// The public key.
-    public var publicKeyMaterial: PublicKeyMaterial? {
-        get throws { try publicKey.material }
-    }
+    /// The key's modulus length, in bytes.
+    public var parameter: KeyParameter? { .rsa(modulusLength: (keySizeInBits + 7) / 8) }
 
     /// Whether `algorithm` is RSASSA-PKCS1-v1_5 or RSASSA-PSS.
     public func supports(_ algorithm: SignatureAlgorithm) -> Bool {

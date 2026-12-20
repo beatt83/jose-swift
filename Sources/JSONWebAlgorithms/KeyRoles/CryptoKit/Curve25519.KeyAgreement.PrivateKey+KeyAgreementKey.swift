@@ -20,10 +20,8 @@ import Foundation
 
 /// An X25519 key agreement key computes ECDH shared secrets without being converted to a JWK.
 extension Curve25519.KeyAgreement.PrivateKey: KeyAgreementKey {
-    /// The public key.
-    public var publicKeyMaterial: PublicKeyMaterial? {
-        .octetKeyPair(curve: .x25519, x: publicKey.rawRepresentation)
-    }
+    /// The key's curve, X25519.
+    public var parameter: KeyParameter? { .ellipticCurve(.x25519) }
 
     /// Whether `algorithm` is ECDH.
     public func supports(_ algorithm: KeyAgreementAlgorithm) -> Bool { algorithm == .ecdh }

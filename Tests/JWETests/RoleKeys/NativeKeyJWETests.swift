@@ -47,7 +47,7 @@ final class NativeKeyJWETests: XCTestCase {
                     payload: payload,
                     keyManagementAlg: keyManagementAlg,
                     encryptionAlgorithm: .a256GCM,
-                    recipientKey: try JWK(publicKeyMaterial: key.publicKeyMaterial)
+                    recipientKey: try JWK(publicKey: key.publicKey)
                 )
 
                 XCTAssertEqual(try decrypt(jwe, with: key), payload, "\(name) \(keyManagementAlg.rawValue)")
@@ -64,11 +64,11 @@ final class NativeKeyJWETests: XCTestCase {
             keyManagementAlg: .ecdh1PU,
             encryptionAlgorithm: .a256GCM,
             senderKey: sender,
-            recipientKey: try JWK(publicKeyMaterial: recipient.publicKeyMaterial)
+            recipientKey: try JWK(publicKey: recipient.publicKey)
         )
 
         let decrypted = try JWE(compactString: jwe.compactSerialization).decrypt(
-            senderKey: try JWK(publicKeyMaterial: sender.publicKeyMaterial),
+            senderKey: try JWK(publicKey: sender.publicKey),
             recipientKey: recipient
         )
 
@@ -76,7 +76,7 @@ final class NativeKeyJWETests: XCTestCase {
     }
 
     func testANativeRSAKeyDecryptsAsItselfLikeItsJWK() throws {
-        let publicJWK = try JWK(publicKeyMaterial: Self.rsaKey.publicKeyMaterial)
+        let publicJWK = try JWK(publicKey: Self.rsaKey.publicKey)
         for keyManagementAlg in [KeyManagementAlgorithm.rsa1_5, .rsaOAEP, .rsaOAEP256] {
             let jwe = try JWE(
                 payload: payload,
@@ -105,7 +105,7 @@ final class NativeKeyJWETests: XCTestCase {
     }
 
     func testANativeRSAKeyFailsLikeItsJWKOnAChangedEncryptedKey() throws {
-        let publicJWK = try JWK(publicKeyMaterial: Self.rsaKey.publicKeyMaterial)
+        let publicJWK = try JWK(publicKey: Self.rsaKey.publicKey)
         for keyManagementAlg in [KeyManagementAlgorithm.rsa1_5, .rsaOAEP, .rsaOAEP256] {
             let jwe = try JWE(
                 payload: payload,

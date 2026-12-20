@@ -20,10 +20,8 @@ import Foundation
 
 /// A P-521 signing key signs ECDSA with SHA-512 without being converted to a JWK.
 extension P521.Signing.PrivateKey: SigningKey {
-    /// The public key.
-    public var publicKeyMaterial: PublicKeyMaterial? {
-        .ellipticCurve(curve: .p521, x: publicKey.rawRepresentation.prefix(66), y: publicKey.rawRepresentation.suffix(66))
-    }
+    /// The key's curve, P-521.
+    public var parameter: KeyParameter? { .ellipticCurve(.p521) }
 
     /// Whether `algorithm` is ECDSA with SHA-512.
     public func supports(_ algorithm: SignatureAlgorithm) -> Bool { algorithm == .ecdsaSHA512 }

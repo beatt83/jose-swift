@@ -46,7 +46,9 @@ final class KeysArticleExampleTests: XCTestCase {
     struct DeviceSigningKey: SigningKey, KeyRepresentable {
         let device: SigningDevice
         let keyLabel: String
-        let publicKeyMaterial: PublicKeyMaterial?
+        let publicKey: PublicKeyMaterial
+
+        var parameter: KeyParameter? { .ellipticCurve(.p256) }
 
         func supports(_ algorithm: SignatureAlgorithm) -> Bool {
             algorithm == .ecdsaSHA256
@@ -80,7 +82,8 @@ final class KeysArticleExampleTests: XCTestCase {
     struct DeviceAgreementKey: KeyAgreementKey, KeyRepresentable {
         let privateKey = P256.KeyAgreement.PrivateKey()
 
-        var publicKeyMaterial: PublicKeyMaterial? { get throws { try privateKey.publicKeyMaterial } }
+        var parameter: KeyParameter? { .ellipticCurve(.p256) }
+        var publicKey: P256.KeyAgreement.PublicKey { privateKey.publicKey }
 
         func supports(_ algorithm: KeyAgreementAlgorithm) -> Bool {
             algorithm == .ecdh
@@ -99,7 +102,7 @@ final class KeysArticleExampleTests: XCTestCase {
         let deviceKey = DeviceSigningKey(
             device: device,
             keyLabel: "token-signing",
-            publicKeyMaterial: try device.privateKey.publicKey.jwk.publicKeyMaterial
+            publicKey: try device.privateKey.publicKey.material
         )
 
         let keys: [KeyRepresentable] = [P256.Signing.PrivateKey(), P256.Signing.PrivateKey().jwk, deviceKey]
@@ -177,9 +180,9 @@ final class KeysArticleExampleTests: XCTestCase {
 
     func testWritingYourOwnKeySigningKey() throws {
         let device = SigningDevice()
-        let publicKeyMaterial = try device.privateKey.publicKey.jwk.publicKeyMaterial
+        let publicKey = try device.privateKey.publicKey.material
 
-        let key = DeviceSigningKey(device: device, keyLabel: "token-signing", publicKeyMaterial: publicKeyMaterial)
+        let key = DeviceSigningKey(device: device, keyLabel: "token-signing", publicKey: publicKey)
 
         let jws = try JWS(
             payload: Data("Hello".utf8),
@@ -197,7 +200,7 @@ final class KeysArticleExampleTests: XCTestCase {
         let key = DeviceSigningKey(
             device: device,
             keyLabel: "token-signing",
-            publicKeyMaterial: try device.privateKey.publicKey.jwk.publicKeyMaterial
+            publicKey: try device.privateKey.publicKey.material
         )
 
         XCTAssertThrowsError(try JWS(
@@ -234,10 +237,10 @@ final class KeysArticleExampleTests: XCTestCase {
         let key = DeviceSigningKey(
             device: device,
             keyLabel: "token-signing",
-            publicKeyMaterial: try device.privateKey.publicKey.jwk.publicKeyMaterial
+            publicKey: try device.privateKey.publicKey.material
         )
 
-        let publicJWK = try JWK(publicKeyMaterial: key.publicKeyMaterial)
+        let publicJWK = try JWK(publicKey: key.publicKey)
 
         for algorithm in [SigningAlgorithm.ES256] {
             let jws = try JWS(payload: Data("Test".utf8), protectedHeader: DefaultJWSHeaderImpl(algorithm: algorithm), key: key)
@@ -279,9 +282,9 @@ final class KeysArticleExampleTests: XCTestCase {
 
         let peer = P256.KeyAgreement.PrivateKey()
 
-        let fromYourKey = try agreementKey.sharedSecret(with: peer.publicKeyMaterial!, using: .ecdh)
+        let fromYourKey = try agreementKey.sharedSecret(with: peer.publicKey.material, using: .ecdh)
         let fromPeer = try peer.sharedSecretFromKeyAgreement(
-            publicKeyShare: JWK(publicKeyMaterial: agreementKey.publicKeyMaterial)
+            publicKeyShare: JWK(publicKey: agreementKey.publicKey)
         )
         // fromYourKey must equal fromPeer
         XCTAssertEqual(fromYourKey, fromPeer)

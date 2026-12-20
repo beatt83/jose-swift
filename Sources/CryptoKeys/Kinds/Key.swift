@@ -18,8 +18,16 @@ import Foundation
 
 /// A cryptographic key of any kind: public, private or secret.
 ///
-/// A key adopts one of its kinds, ``PublicKey``, ``PrivateKey`` or ``SecretKey``, and the roles of that kind that
-/// its device supports.
+/// A key that does its own cryptographic operations never gives its private or secret part to whoever uses it.
+/// Software keys, platform keys and keys held by a hardware security module (HSM), a smart card or YubiKey, or a key
+/// management service (KMS) can all be one. A key adopts one kind, and the roles of that kind its device supports:
+/// - A ``PrivateKey``: ``SigningKey`` signs, ``KeyAgreementKey`` computes a shared secret with another party's public
+///   key, ``KeyDecryptionKey`` decrypts a key.
+/// - A ``PublicKey``: ``VerificationKey`` verifies a signature, ``KeyEncryptionKey`` encrypts a key.
+/// - A ``SecretKey``: ``MACKey`` computes and checks message authentication codes, ``KeyWrappingKey`` wraps and
+///   unwraps keys.
+///
+/// A key is asked whether it supports an algorithm before every operation, and is never asked for one it refuses.
 public protocol Key {
     /// What the key is, such as its curve or its size, or `nil` when the key can't tell, for example a key in a
     /// device that doesn't expose its attributes.

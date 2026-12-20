@@ -20,10 +20,8 @@ import Foundation
 
 /// An Ed25519 signing key signs EdDSA without being converted to a JWK.
 extension Curve25519.Signing.PrivateKey: SigningKey {
-    /// The public key.
-    public var publicKeyMaterial: PublicKeyMaterial? {
-        .octetKeyPair(curve: .ed25519, x: publicKey.rawRepresentation)
-    }
+    /// The key's curve, Ed25519.
+    public var parameter: KeyParameter? { .ellipticCurve(.ed25519) }
 
     /// Whether `algorithm` is Ed25519.
     public func supports(_ algorithm: SignatureAlgorithm) -> Bool { algorithm == .ed25519 }
