@@ -396,8 +396,7 @@ func setUnencodedPayloadHeader(header: Data) throws -> Data {
     var newCritical = (json["crit"] as? [String]).map { Set($0) } ?? Set()
     newCritical.insert("b64")
     json["crit"] = Array(newCritical)
-    let jsonData = try JSONSerialization.data(withJSONObject: json)
-    return jsonData
+    return try JSONSerialization.joseSerialization(withJSONObject: json)
 }
 
 func prepareHeaderForJWK(header: Data, jwk: JWK?) throws -> Data {
