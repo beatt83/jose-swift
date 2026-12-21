@@ -142,4 +142,17 @@ final class JWSUnencodedPayloadHeaderTests: XCTestCase {
         XCTAssertEqual(parts(fromHeader.compactSerialization)[1], "")
         XCTAssertTrue(try JWS.verify(jwsString: fromHeader.compactSerialization, payload: payload, key: key))
     }
+
+    func testTheUnencodedOptionWritesTheHeaderMembersInSortedOrder() throws {
+        let key = JWK(keyType: .octetSequence, key: Data(repeating: 7, count: 32))
+        let header = DefaultJWSHeaderImpl(algorithm: .HS256, keyID: "key-1", type: "JWT")
+
+        let jws = try JWS(payload: payload, protectedHeader: header, key: key, options: [.unencodedPayload])
+
+        let signedHeader = try Base64URL.decode(parts(jws.compactSerialization)[0])
+        XCTAssertEqual(
+            String(decoding: signedHeader, as: UTF8.self),
+            #"{"alg":"HS256","b64":false,"crit":["b64"],"kid":"key-1","typ":"JWT"}"#
+        )
+    }
 }
