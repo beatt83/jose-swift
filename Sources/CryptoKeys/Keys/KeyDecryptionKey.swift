@@ -21,6 +21,6 @@ public protocol KeyDecryptionKey: PrivateKey {
     /// Whether the key can be used with `algorithm`.
     func supports(_ algorithm: KeyEncryptionAlgorithm) -> Bool
 
-    /// Decrypts or unwraps a key.
-    func unwrapKey(_ wrappedKey: WrappedKey, using algorithm: KeyEncryptionAlgorithm) throws -> Data
+    /// Decrypts an encrypted key and returns the key.
+    func decryptKey(_ encryptedKey: Data, using algorithm: KeyEncryptionAlgorithm) throws -> Data
 }

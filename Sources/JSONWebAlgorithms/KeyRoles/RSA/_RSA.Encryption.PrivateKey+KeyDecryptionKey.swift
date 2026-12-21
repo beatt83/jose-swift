@@ -31,9 +31,9 @@ extension _RSA.Encryption.PrivateKey: KeyDecryptionKey {
     }
 
     /// Decrypts with swift-crypto.
-    public func unwrapKey(_ wrappedKey: WrappedKey, using algorithm: KeyEncryptionAlgorithm) throws -> Data {
+    public func decryptKey(_ encryptedKey: Data, using algorithm: KeyEncryptionAlgorithm) throws -> Data {
         guard let padding = RSAEncryptionPadding.padding(for: algorithm) else { throw CryptoError.notValidPrivateKey }
-        guard let key = try? decrypt(wrappedKey.encryptedKey, padding: padding) else {
+        guard let key = try? decrypt(encryptedKey, padding: padding) else {
             throw algorithm == .rsaPKCS1
                 ? CryptoError.securityLayerError(internalStatus: nil, internalError: nil)
                 : CryptoError.failedRSAKeyUnwrap

@@ -49,9 +49,9 @@ final class ContractOnlyKey: SigningKey, KeyAgreementKey, KeyDecryptionKey {
         algorithm == .rsaOAEPSHA256
     }
 
-    func unwrapKey(_ wrappedKey: WrappedKey, using algorithm: KeyEncryptionAlgorithm) throws -> Data {
+    func decryptKey(_ encryptedKey: Data, using algorithm: KeyEncryptionAlgorithm) throws -> Data {
         calls.append("unwrap \(algorithm.name)")
-        return mixed(wrappedKey.encryptedKey)
+        return mixed(encryptedKey)
     }
 
     private func mixed(_ data: Data) -> Data {

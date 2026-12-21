@@ -27,11 +27,6 @@ extension KeyDecryptionKey {
         guard let algorithm, supports(algorithm) else {
             throw CryptoError.notValidPrivateKey
         }
-        let wrappedKey = WrappedKey(
-            encryptedKey: encryptedKey,
-            nonce: arguments.initializationVector,
-            tag: arguments.authenticationTag
-        )
-        return try unwrapKey(wrappedKey, using: algorithm)
+        return try decryptKey(encryptedKey, using: algorithm)
     }
 }

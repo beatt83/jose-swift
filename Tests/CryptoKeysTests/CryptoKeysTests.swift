@@ -91,7 +91,7 @@ final class CryptoKeysTests: XCTestCase {
         XCTAssertEqual(try agree(with: peer, using: key).count, 32)
 
         let wrapped = try wrap(Data(repeating: 9, count: 32), with: publicKey)
-        XCTAssertEqual(wrapped.nonce?.count, 12)
+        XCTAssertEqual(wrapped.count, 32)
         XCTAssertEqual(try unwrap(wrapped, with: key), Data(repeating: 9, count: 32))
 
         XCTAssertEqual(key.calls, ["sign ECDSA-SHA256", "sharedSecret ECDH", "unwrap RSA-OAEP-SHA256"])
@@ -126,11 +126,11 @@ final class CryptoKeysTests: XCTestCase {
         try key.sharedSecret(with: peer, using: .ecdh)
     }
 
-    private func wrap(_ cek: Data, with key: some KeyEncryptionKey) throws -> WrappedKey {
-        try key.wrapKey(cek, using: .rsaOAEPSHA256, nonce: nil)
+    private func wrap(_ cek: Data, with key: some KeyEncryptionKey) throws -> Data {
+        try key.encryptKey(cek, using: .rsaOAEPSHA256)
     }
 
-    private func unwrap(_ wrapped: WrappedKey, with key: some KeyDecryptionKey) throws -> Data {
-        try key.unwrapKey(wrapped, using: .rsaOAEPSHA256)
+    private func unwrap(_ wrapped: Data, with key: some KeyDecryptionKey) throws -> Data {
+        try key.decryptKey(wrapped, using: .rsaOAEPSHA256)
     }
 }
