@@ -26,7 +26,7 @@ final class RecordingKeyDecryptionKey: KeyDecryptionKey, KeyRepresentable {
     let keyEncryptionAlgorithm: KeyEncryptionAlgorithm
     let softwareAlgorithm: KeyManagementAlgorithm
     private(set) var unwrapCalls = 0
-    private(set) var lastUnwrappedKey: WrappedKey?
+    private(set) var lastEncryptedKey: Data?
     private(set) lazy var publicKey = RecordingKeyEncryptionKey(
         publicJWK: try! JWK(publicKeyMaterial: privateJWK.publicKeyMaterial),
         keyEncryptionAlgorithm: keyEncryptionAlgorithm,
@@ -47,11 +47,11 @@ final class RecordingKeyDecryptionKey: KeyDecryptionKey, KeyRepresentable {
         algorithm == keyEncryptionAlgorithm
     }
 
-    func unwrapKey(_ wrappedKey: WrappedKey, using algorithm: KeyEncryptionAlgorithm) throws -> Data {
+    func decryptKey(_ encryptedKey: Data, using algorithm: KeyEncryptionAlgorithm) throws -> Data {
         unwrapCalls += 1
-        lastUnwrappedKey = wrappedKey
+        lastEncryptedKey = encryptedKey
         return try softwareAlgorithm.unwrapper!.contentKeyDecrypt(
-            encryptedKey: wrappedKey.encryptedKey,
+            encryptedKey: encryptedKey,
             using: privateJWK,
             arguments: []
         )

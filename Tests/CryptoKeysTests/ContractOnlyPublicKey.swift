@@ -42,9 +42,9 @@ final class ContractOnlyPublicKey: VerificationKey, KeyEncryptionKey {
         algorithm == .rsaOAEPSHA256
     }
 
-    func wrapKey(_ key: Data, using algorithm: KeyEncryptionAlgorithm, nonce: Data?) throws -> WrappedKey {
+    func encryptKey(_ key: Data, using algorithm: KeyEncryptionAlgorithm) throws -> Data {
         calls.append("wrap \(algorithm.name)")
-        return WrappedKey(encryptedKey: mixed(key), nonce: nonce ?? Data(repeating: 0, count: 12), tag: Data([1]))
+        return mixed(key)
     }
 
     private func mixed(_ data: Data) -> Data {

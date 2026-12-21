@@ -27,11 +27,6 @@ extension KeyEncryptionKey {
         guard let algorithm, supports(algorithm) else {
             throw CryptoError.notValidPublicKey
         }
-        let wrappedKey = try wrapKey(cek, using: algorithm, nonce: arguments.initializationVector)
-        return KeyEncriptionResultMetadata(
-            encryptedKey: wrappedKey.encryptedKey,
-            initializationVector: wrappedKey.nonce,
-            authenticationTag: wrappedKey.tag
-        )
+        return KeyEncriptionResultMetadata(encryptedKey: try encryptKey(cek, using: algorithm))
     }
 }

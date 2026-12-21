@@ -37,12 +37,12 @@ extension _RSA.Encryption.PublicKey: KeyEncryptionKey {
         RSAEncryptionPadding.padding(for: algorithm) != nil
     }
 
-    /// Encrypts with swift-crypto. RSA uses no nonce, so `nonce` is ignored.
-    public func wrapKey(_ key: Data, using algorithm: KeyEncryptionAlgorithm, nonce: Data?) throws -> WrappedKey {
+    /// Encrypts with swift-crypto.
+    public func encryptKey(_ key: Data, using algorithm: KeyEncryptionAlgorithm) throws -> Data {
         guard let padding = RSAEncryptionPadding.padding(for: algorithm) else { throw CryptoError.notValidPublicKey }
         guard let encryptedKey = try? encrypt(key, padding: padding) else {
             throw CryptoError.securityLayerError(internalStatus: nil, internalError: nil)
         }
-        return WrappedKey(encryptedKey: Data(encryptedKey))
+        return Data(encryptedKey)
     }
 }

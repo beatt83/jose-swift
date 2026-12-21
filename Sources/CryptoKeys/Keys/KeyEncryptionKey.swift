@@ -21,7 +21,6 @@ public protocol KeyEncryptionKey: PublicKey {
     /// Whether the key can be used with `algorithm`.
     func supports(_ algorithm: KeyEncryptionAlgorithm) -> Bool
 
-    /// Encrypts or wraps a key. `nonce` is given for an algorithm that uses one; when it is `nil`, the key chooses
-    /// it and returns it in the result.
-    func wrapKey(_ key: Data, using algorithm: KeyEncryptionAlgorithm, nonce: Data?) throws -> WrappedKey
+    /// Encrypts a key and returns the encrypted key.
+    func encryptKey(_ key: Data, using algorithm: KeyEncryptionAlgorithm) throws -> Data
 }

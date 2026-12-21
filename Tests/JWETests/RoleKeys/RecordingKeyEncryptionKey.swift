@@ -47,9 +47,9 @@ final class RecordingKeyEncryptionKey: KeyEncryptionKey, KeyRepresentable {
         algorithm == keyEncryptionAlgorithm
     }
 
-    func wrapKey(_ key: Data, using algorithm: KeyEncryptionAlgorithm, nonce: Data?) throws -> WrappedKey {
+    func encryptKey(_ key: Data, using algorithm: KeyEncryptionAlgorithm) throws -> Data {
         wrapCalls += 1
         let result = try softwareAlgorithm.wrapper!.contentKeyEncrypt(cek: key, using: publicJWK, arguments: [])
-        return WrappedKey(encryptedKey: result.encryptedKey)
+        return result.encryptedKey
     }
 }

@@ -25,12 +25,12 @@ extension RSAPrivateSecKey: KeyDecryptionKey {
         return SecKeyIsAlgorithmSupported(secKey, .decrypt, secAlgorithm)
     }
 
-    func unwrapKey(_ wrappedKey: WrappedKey, using algorithm: KeyEncryptionAlgorithm) throws -> Data {
+    func decryptKey(_ encryptedKey: Data, using algorithm: KeyEncryptionAlgorithm) throws -> Data {
         guard let secAlgorithm = SecKeyRoles.encryptionAlgorithm(algorithm) else {
             throw CryptoError.notValidPrivateKey
         }
         var error: Unmanaged<CFError>?
-        guard let key = SecKeyCreateDecryptedData(secKey, secAlgorithm, wrappedKey.encryptedKey as CFData, &error) else {
+        guard let key = SecKeyCreateDecryptedData(secKey, secAlgorithm, encryptedKey as CFData, &error) else {
             throw algorithm == .rsaPKCS1
                 ? CryptoError.securityLayerError(internalStatus: nil, internalError: nil)
                 : CryptoError.failedRSAKeyUnwrap
