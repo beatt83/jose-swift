@@ -233,6 +233,20 @@ final class JWESecKeyKeyAgreementTests: XCTestCase {
         XCTAssertEqual(try JWE.decrypt(jweJson: data, recipientKey: secKey), payload)
     }
 
+    func testJSONDecryptionWorksWithANonExportableSecKey() throws {
+        let secKey = try makeNonExportableSecKey(sizeInBits: p256Bits)
+        let publicKey = try XCTUnwrap(SecKeyCopyPublicKey(secKey))
+
+        let json = try JWE.jsonSerialization(
+            payload: payload,
+            protectedHeader: DefaultJWEHeaderImpl(encodingAlgorithm: .a256GCM),
+            recipients: [(DefaultJWEHeaderImpl(keyManagementAlgorithm: .ecdhES, keyID: try publicKey.jwk.thumbprint()), publicKey)]
+        )
+        let data = try JSONEncoder.jose.encode(json)
+
+        XCTAssertEqual(try JWE.decrypt(jweJson: data, recipientKey: secKey), payload)
+    }
+
     func testSecKeyKeyAgreementRefusesAPeerKeyWithoutCoordinates() throws {
         let agreement = try makeSecKey(sizeInBits: p256Bits).sharedKeyAgreement()
         let peerWithoutCoordinates = JWK(keyType: .ellipticCurve, curve: .p256)
