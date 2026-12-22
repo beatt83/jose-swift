@@ -219,6 +219,26 @@ final class JWESecKeyKeyAgreementTests: XCTestCase {
         XCTAssertEqual(decrypted, payload)
     }
 
+    func testNonExportableSecKeySenderEncryptsECDH1PU() throws {
+        let secKey = try makeNonExportableSecKey(sizeInBits: p256Bits)
+        let recipient = P256.KeyAgreement.PrivateKey()
+
+        let jwe = try JWE(
+            payload: payload,
+            keyManagementAlg: .ecdh1PUA256KW,
+            encryptionAlgorithm: .a256CBCHS512,
+            senderKey: secKey,
+            recipientKey: recipient.publicKey
+        )
+        let decrypted = try JWE.decrypt(
+            compactString: jwe.compactSerialization,
+            senderKey: try XCTUnwrap(SecKeyCopyPublicKey(secKey)),
+            recipientKey: recipient
+        )
+
+        XCTAssertEqual(decrypted, payload)
+    }
+
     func testJSONDecryptionStillWorksWithAnExportableSecKey() throws {
         let secKey = try makeSecKey(sizeInBits: p256Bits)
         let publicKey = try XCTUnwrap(SecKeyCopyPublicKey(secKey))
