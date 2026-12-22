@@ -551,8 +551,9 @@ func prepareJWK(key: KeyRepresentable?) throws -> JWK {
 }
 
 func prepareSenderKey(key: KeyRepresentable) throws -> KeyRepresentable {
-    if !(key is JWK), key is any KeyAgreementKey {
-        return key
+    let roleKey = key.roleKey
+    if !(roleKey is JWK), roleKey is any KeyAgreementKey {
+        return roleKey
     }
     return try prepareJWK(key: key)
 }
