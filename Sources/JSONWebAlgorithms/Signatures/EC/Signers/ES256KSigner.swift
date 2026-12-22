@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import CryptoKeys
 import Foundation
 import JSONWebKey
 import P256K
@@ -58,7 +59,15 @@ public struct ES256KSigner: Signer {
     ///   - key: The `JWK` containing the private key to use for signing.
     /// - Throws: An error if the private key is not valid or if the signing process fails.
     /// - Returns: The signature as a `Data` object.
-    public func sign(data: Data, key: JWK) throws -> Data {
+    public func sign(data: Data, key: some KeyRepresentable) throws -> Data {
+        if let signingKey = key.roleKey as? any SigningKey {
+            let signature = try signingKey.signIfSupported(data, using: .ecdsaSHA256, curve: .secp256k1)
+            return try RoleKeyOutput.ecdsaSignature(signature, coordinateLength: 32, algorithm: algorithm)
+        }
+        return try sign(data: data, jwk: key.jwk)
+    }
+
+    private func sign(data: Data, jwk key: JWK) throws -> Data {
         guard let d = key.d else { throw CryptoError.notValidPrivateKey }
         let privateKey = try P256K.Signing.PrivateKey(dataRepresentation: d)
         let hash = SHA256.hash(data: data)

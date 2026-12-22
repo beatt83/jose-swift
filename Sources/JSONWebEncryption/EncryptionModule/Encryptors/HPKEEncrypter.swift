@@ -51,8 +51,8 @@ struct HPKEJWEEncryptor: JWEEncryptor {
         R: JWERegisteredFieldsHeader
     >(
         payload: Data,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         protectedHeader: P?,
         unprotectedHeader: U?,
         recipientHeader: R?,
@@ -191,7 +191,7 @@ struct HPKEJWEEncryptor: JWEEncryptor {
     >(
         alg: KeyManagementAlgorithm,
         payload: Data,
-        recipientKey: JWK?,
+        recipientKey: KeyRepresentable?,
         protectedHeader: P?,
         unprotectedHeader: U?,
         recipientHeader: R?,

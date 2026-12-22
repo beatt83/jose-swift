@@ -23,14 +23,14 @@ public struct ECDH1PU {
     
     /// Processes a shared key using the given private, public, and ephemeral keys.
     /// - Parameters:
-    ///   - privateKey: The private key as a JWK.
+    ///   - privateKey: The private key. A key that adopts `KeyAgreementKey` computes the shared secret itself; any other key computes it in software from its `jwk`.
     ///   - publicKey: The public key as a JWK.
     ///   - ephemeralKey: The ephemeral key as a JWK.
     ///   - sender: A boolean indicating if the sender is processing the shared key.
     /// - Throws: An error if the key agreement fails or if the private key is not valid.
     /// - Returns: The combined shared secret as a `Data` object.
     public func processSharedKey(
-        privateKey: JWK,
+        privateKey: some KeyRepresentable,
         publicKey: JWK,
         ephemeralKey: JWK,
         sender: Bool
@@ -39,23 +39,17 @@ public struct ECDH1PU {
         let zs: Data
         
         if sender {
-            guard
-                let epkAgreement = ephemeralKey.keyAgreement,
-                let privateKeyAgreement = privateKey.keyAgreement
-            else {
+            guard let epkAgreement = ephemeralKey.keyAgreement else {
                 throw CryptoError.notValidPrivateKey
             }
+            let privateKeyAgreement = try privateKey.sharedKeyAgreement()
             
             ze = try epkAgreement
                 .sharedSecretFromKeyAgreement(publicKeyShare: publicKey)
             zs = try privateKeyAgreement
                 .sharedSecretFromKeyAgreement(publicKeyShare: publicKey)
         } else {
-            guard
-                let privateKeyAgreement = privateKey.keyAgreement
-            else {
-                throw CryptoError.notValidPrivateKey
-            }
+            let privateKeyAgreement = try privateKey.sharedKeyAgreement()
             
             ze = try privateKeyAgreement
                 .sharedSecretFromKeyAgreement(publicKeyShare: ephemeralKey)

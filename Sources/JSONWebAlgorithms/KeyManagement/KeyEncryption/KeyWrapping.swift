@@ -87,13 +87,14 @@ public protocol KeyWrapping {
     /// Encrypts (wraps) a content encryption key using a specified JSON Web Key (JWK) and additional arguments.
     /// - Parameters:
     ///   - cek: The content encryption key to be encrypted (wrapped).
-    ///   - using: The `JWK` used for the encryption process.
+    ///   - using: The key to wrap with. A key that adopts `KeyEncryptionKey` wraps the key itself; any other
+    ///     key wraps in software from its `jwk`.
     ///   - arguments: An array of `KeyEncryptionArguments` providing additional information required for encryption.
     /// - Returns: A `KeyEncriptionResultMetadata` containing the encrypted key and associated metadata.
     /// - Throws: An error if key wrapping fails. This could be due to incorrect keys, incompatible arguments, or other cryptographic issues.
     func contentKeyEncrypt(
         cek: Data,
-        using: JWK,
+        using: some KeyRepresentable,
         arguments: [KeyEncryptionArguments]
     ) throws -> KeyEncriptionResultMetadata
 }

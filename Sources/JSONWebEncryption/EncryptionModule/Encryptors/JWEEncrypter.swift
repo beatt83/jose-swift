@@ -47,8 +47,8 @@ public protocol JWEEncryptor: Sendable {
     /// - Throws: Encryption related errors.
     func encrypt<P: JWERegisteredFieldsHeader, U: JWERegisteredFieldsHeader, R: JWERegisteredFieldsHeader>(
         payload: Data,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         protectedHeader: P?,
         unprotectedHeader: U?,
         recipientHeader: R?,
@@ -85,8 +85,8 @@ public protocol JWEMultiEncryptor: Sendable {
     /// - Throws: Encryption related errors.
     func encrypt<P: JWERegisteredFieldsHeader, U: JWERegisteredFieldsHeader, R: JWERegisteredFieldsHeader>(
         payload: Data,
-        senderKey: JWK?,
-        recipients: [(header: R?, key: JWK)],
+        senderKey: KeyRepresentable?,
+        recipients: [(header: R?, key: KeyRepresentable)],
         protectedHeader: P?,
         unprotectedHeader: U?,
         cek: Data?,
@@ -125,8 +125,8 @@ extension JWEEncryptor {
         R: JWERegisteredFieldsHeader
     >(
         payload: Data,
-        senderKey: JWK? = nil,
-        recipientKey: JWK? = nil,
+        senderKey: KeyRepresentable? = nil,
+        recipientKey: KeyRepresentable? = nil,
         protectedHeader: P? = nil as DefaultJWEHeaderImpl?,
         unprotectedHeader: U? = nil as DefaultJWEHeaderImpl?,
         recipientHeader: R? = nil as DefaultJWEHeaderImpl?,
@@ -197,7 +197,7 @@ extension JWEMultiEncryptor {
     ) throws -> [JWEParts<P, DefaultJWEHeaderImpl>] {
         try self.encrypt(
             payload: payload,
-            senderKey: senderKey,
+            senderKey: senderKey as KeyRepresentable?,
             recipients: recipientsKeys.map {
                 (DefaultJWEHeaderImpl(from: $0), $0)
             },

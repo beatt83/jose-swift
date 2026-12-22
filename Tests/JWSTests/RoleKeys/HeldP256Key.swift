@@ -1,0 +1,40 @@
+/*
+ * Copyright 2026 Gonçalo Frade
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import Crypto
+import CryptoKeys
+import Foundation
+import JSONWebAlgorithms
+
+/// A P-256 key that keeps its private part to itself, as a hardware key does, and counts how often it signs.
+final class HeldP256Key: SigningKey, KeyRepresentable {
+    private let privateKey = P256.Signing.PrivateKey()
+    private(set) var signCalls = 0
+
+    /// Its public key, which verifies and counts how often it does.
+    private(set) lazy var publicKey = HeldP256PublicKey(publicKey: privateKey.publicKey)
+
+    let parameter: KeyParameter? = .ellipticCurve(.p256)
+
+    func supports(_ algorithm: SignatureAlgorithm) -> Bool {
+        algorithm == .ecdsaSHA256
+    }
+
+    func sign(_ message: Data, using algorithm: SignatureAlgorithm) throws -> Data {
+        signCalls += 1
+        return try privateKey.signature(for: message).derRepresentation
+    }
+}

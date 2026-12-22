@@ -15,6 +15,7 @@
  */
 
 import Crypto
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
@@ -31,7 +32,14 @@ public struct HS512Verifier: Verifier {
     ///   - key: The `JWK` containing the symmetric key to use for verification.
     /// - Throws: An error if the symmetric key is not valid or if the verification process fails.
     /// - Returns: A boolean value indicating whether the signature is valid.
-    public func verify(data: Data, signature: Data, key: JWK?) throws -> Bool {
+    public func verify(data: Data, signature: Data, key: (any KeyRepresentable)?) throws -> Bool {
+        if let macKey = key as? any MACKey {
+            return try macKey.isValidAuthenticationCodeIfSupported(signature, for: data, using: .hmacSHA512)
+        }
+        return try verify(data: data, signature: signature, jwk: key?.jwk)
+    }
+
+    private func verify(data: Data, signature: Data, jwk key: JWK?) throws -> Bool {
         guard let k = key?.key else { throw CryptoError.notValidPrivateKey }
         let symmetryKey = SymmetricKey(data: k)
         return HMAC<SHA512>.isValidAuthenticationCode(signature, authenticating: data, using: symmetryKey)

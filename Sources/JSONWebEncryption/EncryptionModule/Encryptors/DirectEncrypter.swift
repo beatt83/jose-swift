@@ -41,8 +41,8 @@ struct DirectJWEEncryptor: JWEEncryptor {
         R: JWERegisteredFieldsHeader
     >(
         payload: Data,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         protectedHeader: P?,
         unprotectedHeader: U?,
         recipientHeader: R?,
@@ -120,8 +120,8 @@ struct DirectJWEEncryptor: JWEEncryptor {
         return parts
     }
 
-    private func directKey(cek: Data?, recipientKey: JWK?) throws -> Data {
-        switch (cek, recipientKey?.key) {
+    private func directKey(cek: Data?, recipientKey: KeyRepresentable?) throws -> Data {
+        switch (cek, try recipientKey?.jwk.key) {
         case let (cek?, key?):
             guard cek == key else { throw JWE.JWEError.cekDoesNotMatchRecipientKey }
             return cek

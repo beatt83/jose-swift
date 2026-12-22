@@ -15,6 +15,7 @@
  */
 
 @preconcurrency import CryptoSwift
+import CryptoKeys
 import Foundation
 import JSONWebKey
 import _CryptoExtras
@@ -38,9 +39,9 @@ public struct RSAOAEP256KeyWrapper: KeyWrapping {
     /// - Returns: A `KeyEncriptionResultMetadata` object containing the encrypted key and other metadata.
     public func contentKeyEncrypt(
         cek: Data,
-        using: JWK,
+        using: some KeyRepresentable,
         arguments: [KeyEncryptionArguments]
     ) throws -> KeyEncriptionResultMetadata {
-        try .init(encryptedKey: RSAOAEP.encrypt(cek: cek, using: using, padding: .PKCS1_OAEP_SHA256))
+        try RSAOAEP.encrypt(cek: cek, using: using, padding: .PKCS1_OAEP_SHA256, algorithm: .rsaOAEPSHA256)
     }
 }

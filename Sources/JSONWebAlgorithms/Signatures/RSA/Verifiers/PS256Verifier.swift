@@ -15,6 +15,7 @@
  */
 
 @preconcurrency import CryptoSwift
+import CryptoKeys
 import Foundation
 import JSONWebKey
 import Crypto
@@ -33,7 +34,7 @@ public struct PS256Verifier: Verifier {
     ///   - key: The `JWK` containing the public key to use for verification.
     /// - Throws: An error if the public key is not valid or if the verification process fails.
     /// - Returns: A boolean value indicating whether the signature is valid.
-    public func verify(data: Data, signature: Data, key: JWK?) throws -> Bool {
-        try RSAPSS.verify(data: data, signature: signature, key: key, hash: SHA256.self)
+    public func verify(data: Data, signature: Data, key: (any KeyRepresentable)?) throws -> Bool {
+        try RSAPSS.verify(data: data, signature: signature, key: key, hash: SHA256.self, algorithm: .rsaPSSSHA256)
     }
 }

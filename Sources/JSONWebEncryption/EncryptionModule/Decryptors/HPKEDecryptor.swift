@@ -58,8 +58,8 @@ struct HPKEJWEDecryptor: JWEDecryptor {
         initializationVector: Data?,
         authenticationTag: Data?,
         additionalAuthenticationData: Data?,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         password: Data?,
         hpkeParameters: HPKEParameters?
     ) throws -> Data {
@@ -184,7 +184,7 @@ struct HPKEJWEDecryptor: JWEDecryptor {
         initializationVector: Data?,
         authenticationTag: Data?,
         additionalAuthenticationData: Data?,
-        recipientKey: JWK?,
+        recipientKey: KeyRepresentable?,
         hpkeParameters: HPKEParameters?
     ) throws -> Data {
         guard protectedHeader?.keyManagementAlgorithm == alg else {

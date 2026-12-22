@@ -16,6 +16,7 @@
 
 @preconcurrency import CryptoSwift
 import _CryptoExtras
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
@@ -31,7 +32,18 @@ public struct RSA15KeyUnwrap: KeyUnwrapping {
     /// - Returns: The decrypted key as a `Data` object.
     public func contentKeyDecrypt(
         encryptedKey: Data,
-        using: JWK,
+        using: some KeyRepresentable,
+        arguments: [KeyEncryptionArguments]
+    ) throws -> Data {
+        if let decryptionKey = using.roleKey as? any KeyDecryptionKey {
+            return try decryptionKey.unwrapIfSupported(encryptedKey, using: .rsaPKCS1, arguments: arguments)
+        }
+        return try contentKeyDecrypt(encryptedKey: encryptedKey, jwk: using.jwk, arguments: arguments)
+    }
+
+    private func contentKeyDecrypt(
+        encryptedKey: Data,
+        jwk using: JWK,
         arguments: [KeyEncryptionArguments]
     ) throws -> Data {
         guard let n = using.n else {

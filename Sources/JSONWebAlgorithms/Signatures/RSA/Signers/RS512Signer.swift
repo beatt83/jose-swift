@@ -16,6 +16,7 @@
 
 import Crypto
 @preconcurrency import CryptoSwift
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
@@ -31,7 +32,7 @@ public struct RS512Signer: Signer {
     ///   - key: The `JWK` containing the private key to use for signing.
     /// - Throws: An error if the private key is not valid or if the signing process fails.
     /// - Returns: The signature as a `Data` object.
-    public func sign(data: Data, key: JWK) throws -> Data {
-        try RSAPKCS1.sign(data: data, key: key, hash: SHA512.self, variant: .message_pkcs1v15_SHA512)
+    public func sign(data: Data, key: some KeyRepresentable) throws -> Data {
+        try RSAPKCS1.sign(data: data, key: key, hash: SHA512.self, variant: .message_pkcs1v15_SHA512, algorithm: .rsaPKCS1SHA512)
     }
 }

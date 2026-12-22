@@ -27,8 +27,9 @@ public protocol Verifier {
     /// - Parameters:
     ///   - data: The data that was signed.
     ///   - signature: The signature to be verified.
-    ///   - key: The `JWK` containing the key to use for verification.
+    ///   - key: The key to verify with. A key that adopts `VerificationKey` verifies itself; any other
+    ///     key verifies in software from its `jwk`.
     /// - Throws: An error if the verification process fails.
     /// - Returns: A boolean value indicating whether the signature is valid.
-    func verify(data: Data, signature: Data, key: JWK?) throws -> Bool
+    func verify(data: Data, signature: Data, key: (any KeyRepresentable)?) throws -> Bool
 }

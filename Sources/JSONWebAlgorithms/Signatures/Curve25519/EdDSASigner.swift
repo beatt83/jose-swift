@@ -15,6 +15,7 @@
  */
 
 import Crypto
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
@@ -40,11 +41,16 @@ public struct EdDSASigner: Signer {
     /// - Throws: `CryptoError.notValidPrivateKey` if the key is not an `OKP` key on the `Ed25519` curve or has no
     ///   private part, or an error if the signing process fails.
     /// - Returns: The signature as a `Data` object.
-    public func sign(data: Data, key: JWK) throws -> Data {
-        guard Ed25519KeyCheck.isEd25519(key), let d = key.d else { throw CryptoError.notValidPrivateKey }
-        if let cached = key.nativeKeys.get(Curve25519.Signing.PrivateKey.self) {
-            return try cached.signature(for: data)
+    public func sign(data: Data, key: some KeyRepresentable) throws -> Data {
+        if let signingKey = key.roleKey as? any SigningKey {
+            let signature = try signingKey.signIfSupported(data, using: .ed25519)
+            return try RoleKeyOutput.checkedLength(signature, expected: 64, algorithm: algorithm)
         }
+        return try sign(data: data, jwk: key.jwk)
+    }
+
+    private func sign(data: Data, jwk key: JWK) throws -> Data {
+        guard Ed25519KeyCheck.isEd25519(key), let d = key.d else { throw CryptoError.notValidPrivateKey }
         let privateKey = try Curve25519.Signing.PrivateKey(rawRepresentation: d)
         return try privateKey.signature(for: data)
     }

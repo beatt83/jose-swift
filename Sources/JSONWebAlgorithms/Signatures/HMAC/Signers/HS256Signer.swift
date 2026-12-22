@@ -15,6 +15,7 @@
  */
 
 import Crypto
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
@@ -30,7 +31,15 @@ public struct HS256Signer: Signer {
     ///   - key: The `JWK` containing the symmetric key to use for signing.
     /// - Throws: An error if the symmetric key is not valid or if the signing process fails.
     /// - Returns: The signature as a `Data` object.
-    public func sign(data: Data, key: JWK) throws -> Data {
+    public func sign(data: Data, key: some KeyRepresentable) throws -> Data {
+        if let macKey = key as? any MACKey {
+            let signature = try macKey.authenticationCodeIfSupported(for: data, using: .hmacSHA256)
+            return try RoleKeyOutput.checkedLength(signature, expected: 32, algorithm: algorithm)
+        }
+        return try sign(data: data, jwk: key.jwk)
+    }
+
+    private func sign(data: Data, jwk key: JWK) throws -> Data {
         guard let k = key.key else { throw CryptoError.notValidPrivateKey }
         let symmetryKey = SymmetricKey(data: k)
         return Data(HMAC<SHA256>.authenticationCode(for: data, using: symmetryKey))

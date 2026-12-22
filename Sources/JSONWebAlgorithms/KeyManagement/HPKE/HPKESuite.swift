@@ -15,6 +15,9 @@
  */
 
 import Crypto
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
 import Foundation
 import JSONWebKey
 
@@ -31,6 +34,32 @@ struct HPKESuite: Sendable {
             case .p384: return key.keyType == .ellipticCurve && key.curve == .p384
             case .p521: return key.keyType == .ellipticCurve && key.curve == .p521
             case .x25519: return key.keyType == .octetKeyPair && key.curve == .x25519
+            }
+        }
+
+        func isPublicKey(_ key: some KeyRepresentable) -> Bool {
+            switch self {
+            case .p256: return key is P256.KeyAgreement.PublicKey
+            case .p384: return key is P384.KeyAgreement.PublicKey
+            case .p521: return key is P521.KeyAgreement.PublicKey
+            case .x25519: return key is Curve25519.KeyAgreement.PublicKey
+            }
+        }
+
+        func isSecureEnclaveKey(_ key: some KeyRepresentable) -> Bool {
+            #if canImport(CryptoKit) && (os(iOS) || os(macOS) || os(watchOS) || os(visionOS))
+            return key is SecureEnclave.P256.KeyAgreement.PrivateKey
+            #else
+            return false
+            #endif
+        }
+
+        func isPrivateKey(_ key: some KeyRepresentable) -> Bool {
+            switch self {
+            case .p256: return key is P256.KeyAgreement.PrivateKey || isSecureEnclaveKey(key)
+            case .p384: return key is P384.KeyAgreement.PrivateKey
+            case .p521: return key is P521.KeyAgreement.PrivateKey
+            case .x25519: return key is Curve25519.KeyAgreement.PrivateKey
             }
         }
     }
