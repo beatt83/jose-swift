@@ -129,7 +129,7 @@ public struct SecKeyExtended {
     }
     
     private func buildRSA() throws -> JWK {
-        return try CryptoSwift.RSA(rawRepresentation: keyData).jwkRepresentation
+        return try RSAKeyData.jwk(pkcs1DER: keyData, isPrivate: isPrivate)
     }
     
     private func buildP256Key() throws -> JWK {
