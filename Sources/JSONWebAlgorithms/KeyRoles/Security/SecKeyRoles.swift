@@ -58,11 +58,6 @@ enum SecKeyRoles {
         }
     }
 
-    static func canDerive(_ key: SecKey) -> Bool {
-        let attributes = SecKeyCopyAttributes(key) as? [String: Any]
-        return (attributes?[kSecAttrCanDerive as String] as? Bool) ?? true
-    }
-
     static func cannotBeExported(_ key: SecKey) -> Bool {
         isPrivate(key) && SecKeyCopyExternalRepresentation(key, nil) == nil
     }

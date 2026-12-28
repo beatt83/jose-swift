@@ -184,7 +184,9 @@ final class JWESecKeyKeyAgreementTests: XCTestCase {
         XCTAssertEqual(decrypted, payload)
     }
 
-    func testExportableSecKeyCreatedWithCanDeriveFalseDecrypts() throws {
+    #if os(macOS)
+    // The iOS simulator ignores the usage attributes of a key, so this only holds on macOS.
+    func testSecKeyCreatedWithCanDeriveFalseIsRefused() throws {
         let attributes: [String: Any] = [
             kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
             kSecAttrKeySizeInBits as String: p256Bits,
@@ -192,12 +194,13 @@ final class JWESecKeyKeyAgreementTests: XCTestCase {
         ]
         var error: Unmanaged<CFError>?
         let secKey = try XCTUnwrap(SecKeyCreateRandomKey(attributes as CFDictionary, &error))
+        XCTAssertNotNil(SecKeyCopyExternalRepresentation(secKey, nil))
 
         let jwe = try makeJWE(for: secKey)
-        let decrypted = try JWE.decrypt(compactString: jwe.compactSerialization, recipientKey: secKey)
 
-        XCTAssertEqual(decrypted, payload)
+        XCTAssertThrowsError(try JWE.decrypt(compactString: jwe.compactSerialization, recipientKey: secKey))
     }
+    #endif
 
     func testNonExportableSecKeyRecipientDecryptsECDH1PU() throws {
         let sender = P256.KeyAgreement.PrivateKey()

@@ -17,23 +17,17 @@
 #if canImport(Security)
 import CryptoKeys
 import Foundation
-import JSONWebKey
 import Security
 
 extension ECPrivateSecKey: KeyAgreementKey {
     func supports(_ algorithm: KeyAgreementAlgorithm) -> Bool {
         guard algorithm == .ecdh else { return false }
-        guard SecKeyRoles.canDerive(secKey) else { return !SecKeyRoles.cannotBeExported(secKey) }
         return SecKeyIsAlgorithmSupported(secKey, .keyExchange, .ecdhKeyExchangeStandard)
     }
 
     func sharedSecret(with publicKey: PublicKeyMaterial, using algorithm: KeyAgreementAlgorithm) throws -> Data {
         guard algorithm == .ecdh, case let .ellipticCurve(_, x, y) = publicKey else {
             throw CryptoError.notValidPublicKey
-        }
-        guard SecKeyRoles.canDerive(secKey) else {
-            guard let keyAgreement = try jwk.keyAgreement else { throw CryptoError.notValidPrivateKey }
-            return try keyAgreement.sharedSecretFromKeyAgreement(publicKeyShare: JWK(publicKeyMaterial: publicKey))
         }
         let peerKey = try SecKeyRoles.ellipticCurvePublicKey(x: x, y: y)
         var error: Unmanaged<CFError>?

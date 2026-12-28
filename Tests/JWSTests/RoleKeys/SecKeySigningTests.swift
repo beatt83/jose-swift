@@ -81,6 +81,24 @@ final class SecKeySigningTests: XCTestCase {
         )
     }
 
+    #if os(macOS)
+    // The iOS simulator ignores the usage attributes of a key, so this only holds on macOS.
+    func testSecKeyCreatedWithCanSignFalseIsRefused() throws {
+        let attributes: [String: Any] = [
+            kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+            kSecAttrKeySizeInBits as String: 256,
+            kSecAttrCanSign as String: false
+        ]
+        var error: Unmanaged<CFError>?
+        let key = try XCTUnwrap(SecKeyCreateRandomKey(attributes as CFDictionary, &error))
+        XCTAssertNotNil(SecKeyCopyExternalRepresentation(key, nil))
+
+        XCTAssertThrowsError(
+            try JWS(payload: payload, protectedHeader: DefaultJWSHeaderImpl(algorithm: .ES256), key: key)
+        )
+    }
+    #endif
+
     func testExportableSecKeysGiveTheSameJWKAsBefore() throws {
         for (type, sizeInBits) in [(kSecAttrKeyTypeECSECPrimeRandom, 384), (kSecAttrKeyTypeRSA, 2048)] {
             let attributes: [String: Any] = [kSecAttrKeyType as String: type, kSecAttrKeySizeInBits as String: sizeInBits]
