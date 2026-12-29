@@ -8,18 +8,14 @@ import JSONWebKey
 import XCTest
 
 final class RSAKeyBuildingTests: XCTestCase {
-    // Generated once: RSA key generation is slow, above all at 4096 bits.
-    private static let keys: [Int: JWK] = {
-        var keys = [Int: JWK]()
-        for bits in [2048, 4096] {
-            keys[bits] = try! JWK(pem: _RSA.Signing.PrivateKey(keySize: .init(bitCount: bits)).pemRepresentation)
-        }
-        return keys
-    }()
+    // The 2048 and 1024-bit keys are fixed. CryptoSwift exports both with an integer DER does not allow, which only
+    // happens to about 1 random key in 100 (#93). The 4096-bit key is random, generated once because that is slow.
+    private static let keys: [Int: JWK] = [
+        2048: try! JWK(pem: paddedKeyPEM),
+        4096: try! JWK(pem: _RSA.Signing.PrivateKey(keySize: .init(bitCount: 4096)).pemRepresentation)
+    ]
 
-    private static let smallKey: JWK = {
-        try! JWK(pem: _RSA.Signing.PrivateKey(unsafeKeySize: .init(bitCount: 1024)).pemRepresentation)
-    }()
+    private static let smallKey = try! JWK(pem: paddedSmallKeyPEM)
 
     private let message = Data("The quick brown fox jumps over the lazy dog".utf8)
     private let cek = Data((0..<32).map { UInt8($0) })
@@ -35,8 +31,9 @@ final class RSAKeyBuildingTests: XCTestCase {
     // MARK: The key building this part replaces, kept as the reference
 
     private func referencePrivateDER(_ key: JWK) throws -> Data {
-        try makeRSAKey(n: XCTUnwrap(key.n), e: XCTUnwrap(key.e), d: key.d, p: key.p, q: key.q)
-            .externalRepresentation()
+        try RSAKeyDER.externalRepresentation(
+            of: makeRSAKey(n: XCTUnwrap(key.n), e: XCTUnwrap(key.e), d: key.d, p: key.p, q: key.q)
+        )
     }
 
     private func referencePublicDER(_ key: JWK) throws -> Data {
@@ -330,5 +327,55 @@ final class RSAKeyBuildingTests: XCTestCase {
             )
         }
     }
+
+    // MARK: Fixed keys, `d mod (q - 1)` is a byte shorter than usual in both
+
+    private static let paddedKeyPEM = """
+    -----BEGIN RSA PRIVATE KEY-----
+    MIIEoQIBAAKCAQEA4TETu8+aDKI5qcwO1v58tHJp7R+Fp7w53NiIW3YdbP4E/XWV
+    hd51aPkHt/T5F46cAEIRUxDGA7FLdAw+6VbqWWY1DrdIvvjdO3EBUiAe3DyZOHNf
+    P0UbZdgwObP9Bkx+KQ0HPvz+typGq24Nsg11ExlL4GV6O8ZHYKBaixb5F2iXFVK3
+    7wHHnuEARo5QDfPhh4nj1OuZwx23TpVUA4JJlCe+dlSLo0efEyna7lYdeyjNagwO
+    X/cq17WlSEENpBogDs+bmmSSJAbqn6OTV5YkeGdacTEPTpmwddvyAEPBLRdNzetM
+    KFtaVLKj7oogVUl0B/mvobwpPJDlII7AujYO/QIDAQABAoIBAAbUyUu6wXtfslDG
+    xqXNPQysA5XuN//urgJollvylg2H5uOEYW1lt5dGnZjb/cXlPDFRRzkg2qqAz1jz
+    qq46377J2jVArKT+9NrXOiT2ofKf/D4snP3ujiU2kTbhCNLK02AfBWNzcBRA5Mpz
+    ts+TuZj/Dg112c1Vd3oK2JRNk16SsfMTSu8+XTw1es7AP0oceXb7kI2jYdLDtRKK
+    2yhCJbrqcBGHO3MWSMJtzLkuofDwUig65WiEuufrYnYilD5BkxpH7eI5UwlSgtXx
+    lOde/I2cnZPBKIxkp89mfV9QiIcEJ8n5y7I8Yo981J9VbpEem88i0qBSlipjyg42
+    c9wmehUCgYEA+h08Bew7/ZAE9jMwPuPZSc7DZdPH81NSLtiNv+QYmzG+76d/6Fjl
+    fzbTgY2pW06OvEZcPVo0jVkp81xlDuXJNk5NQTnSX86RmDTW0iGxtnNattnAPpLZ
+    yPwNw6snqvD4COLA1SPqcCGA0eGMbuMb4yIAzWH8ZU3AE0ZubPz/IGcCgYEA5n2z
+    qaP4IKdmniEn4EoT0F9a13Aev8A3K4bfhNGhwck0enpG5rCQsI5TfO/sIYbM4j1d
+    asC4+u5JqkHPsAkjAhll7PBTteClfJg6H9pM9w4glRZn7PlnRKvOX5TcuAafAbgQ
+    YmSnpoKPWiwK/Hs0GXXANG+danEikrz3wXduJvsCgYEA0IMGwzlKWf1y5X2PPx7c
+    yzdglseT7jsMTJmkstEJ4nf6YfkWHTHfQcsHUP40rjYzsKpHw64sGZq36nagmWbf
+    9DIbHcGCrPSdVHLYlJ4adax9d+rY5lGu1murXfCWRWBWp7HCaO5kR87mghKy7M7R
+    NO3oFVEXBa1n76nL7XiNiQkCfwgaYzaTjSWYvQLSJ5S7BfdNYuQwDOSw3T+qfjEt
+    LYKikDW+FsAFdRC/8C90P9jt5EYP4jjejaJEvlI9/g8yQwjP28V4rXi3bRn0QBbe
+    ldYZqQuUvhKWsgq3/4lcsmXF1dE5p1nOMBaqgF+rLLeznSFIAnnVcrNLRuvhuNQU
+    XssCgYAFoNa0KGXBZ3FpENaZC84RzYRjKbWEltTSbVm2tYTIpgq+GI5h5y0f+EjJ
+    HSZxsBkxHl7KDbk7ot+hIYkDXp1Xw41zBy4mAMN/ltoeyqwOO/DFvbxAOTI7TrZh
+    dT+9RtQzx4prSul+Jvlky5PpMEYJD8nZ6A0KF7vJ3KrP/Fh2yA==
+    -----END RSA PRIVATE KEY-----
+    """
+
+    private static let paddedSmallKeyPEM = """
+    -----BEGIN RSA PRIVATE KEY-----
+    MIICXAIBAAKBgQDWtTjBHVzZr9/Eumlq/YVEaeZAi4ZCqr252y3LK/P0G0i5KyO9
+    PFQqoXzdKgR5TyDCfd1QCRukdKphuGPqF2IUbJuDCsuzFhxpAuoY2tSDWjO66ebY
+    /YIfAPoFgZ8omKhDcPV7lS76jPR9JSM01EygLtf0G6OLOPeIEmvqwJpqtwIDAQAB
+    AoGAEj/sF4oJ4tzunbekjzoGUlbYAeN6IX+Gyd3l6g+N2FFbYJXYn1SZ6Ne6F8hj
+    AfamV7HAFnX3ugZKlyzHnVWoeeDyUovmTZjypVpf3bVj6EyBmednPEpbSwNy3Uyd
+    3MM73T6gK7H/UJoc5tn5V6bKZ82OwG3k+esDnFEguCZULa0CQQD/l3DGiKk9pkYf
+    UG1IbO6PZJaUHQdHr8tjxyxrMsN3s+kQxmDbVIG8JqBpQSEs+SxPC3mOa011BM7y
+    YqbjJmWDAkEA1w0OX4VaiI4cl5QPSRNtKKgbKqbiKIw/xdRlcHHM6rJ5vc0Qj9lL
+    pNLfhR3/hMOgurWds5j88cPsoZvIxMhTvQJBAJGs1glCEPvjTipA49iYxauS0EQg
+    +2o/ZvQ6rDV5HHGYaCk4eDHqS3tapKj5Bxij+D4hMyoaPG6KzAzYb3geBVMCP1kL
+    Duh+Tv472Zrps2qOoKQ09wqyDvK7H6zKRTZJ6I9FVyM/xZvKXYfhyKtVwHc4iVTF
+    3oZ+0j1I4rIHzxmr2QJBAJD8gAmq3HjX6lOYxPBgTTAB/FSzbRK+eA6gl/Mu4Ci8
+    WIaxnnKe7Q41zBJBnMqSvBcrHsA0nCISh1TL57UtsgM=
+    -----END RSA PRIVATE KEY-----
+    """
 }
 #endif
