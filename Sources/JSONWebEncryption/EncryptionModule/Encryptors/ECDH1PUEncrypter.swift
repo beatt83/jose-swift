@@ -20,7 +20,14 @@ import JSONWebKey
 import Tools
 
 struct ECDH1PUJWEEncryptor: JWEEncryptor {
+    typealias EncryptedContent = (initializationVector: Data, cipher: Data, authenticationTag: Data)
+    
     let masterEphemeralKey: Bool
+    
+    /// The content as it was encrypted for the first recipient of the message, set for every other recipient.
+    ///
+    /// The wrapped key depends on the authentication tag, so all recipients need the tag that is in the message.
+    var messageContent: EncryptedContent?
     
     let supportedKeyManagmentAlgorithms: [KeyManagementAlgorithm] = [
         .ecdh1PU,
@@ -186,28 +193,34 @@ struct ECDH1PUJWEEncryptor: JWEEncryptor {
         
         if let keyEncryptor = alg.wrapper {
             let cek = try cek ?? enc.encryptor.generateCEK()
-            let contentIv = try initializationVector ??
-            enc.encryptor.generateInitializationVector()
-            
-            let finalPayload: Data
-            if let compressAlg = getContentCompressionAlg(
-                protectedHeader: protectedHeader,
-                unprotectedHeader: unprotectedHeader,
-                recipientHeader: recipientHeader
-            ) {
-                finalPayload = try compressAlg.compressor.compress(input: payload)
+            let content: EncryptedContent
+            if let messageContent {
+                content = messageContent
             } else {
-                finalPayload = payload
+                let contentIv = try initializationVector ??
+                enc.encryptor.generateInitializationVector()
+                
+                let finalPayload: Data
+                if let compressAlg = getContentCompressionAlg(
+                    protectedHeader: protectedHeader,
+                    unprotectedHeader: unprotectedHeader,
+                    recipientHeader: recipientHeader
+                ) {
+                    finalPayload = try compressAlg.compressor.compress(input: payload)
+                } else {
+                    finalPayload = payload
+                }
+                
+                let encryptionResult = try enc.encryptor.encrypt(
+                    payload: finalPayload,
+                    using: cek,
+                    arguments: [
+                        .initializationVector(contentIv),
+                        .additionalAuthenticationData(additionalAuthenticationData)
+                    ]
+                )
+                content = (contentIv, encryptionResult.cipher, encryptionResult.authenticationData)
             }
-            
-            let encryptionResult = try enc.encryptor.encrypt(
-                payload: finalPayload,
-                using: cek,
-                arguments: [
-                    .initializationVector(contentIv),
-                    .additionalAuthenticationData(additionalAuthenticationData)
-                ]
-            )
 
             let sharedKey = try deriveSharedKey(
                 sharedKey: keyZ,
@@ -227,7 +240,7 @@ struct ECDH1PUJWEEncryptor: JWEEncryptor {
                     unprotectedHeader: unprotectedHeader,
                     recipientHeader: recipientHeader
                 ),
-                authenticationTag: encryptionResult.authenticationData,
+                authenticationTag: content.authenticationTag,
                 isDirect: false
             )
             
@@ -235,17 +248,17 @@ struct ECDH1PUJWEEncryptor: JWEEncryptor {
                 cek: cek,
                 using: .init(keyType: .octetSequence, key: sharedKey),
                 arguments: [
-                    .authenticationTag(encryptionResult.authenticationData)
+                    .authenticationTag(content.authenticationTag)
             ])
 
             return .init(
                 protectedHeader: protectedHeader,
                 recipientHeader: recipientHeader ?? protectedHeader.map { R.init(from: $0) },
-                cipherText: encryptionResult.cipher,
+                cipherText: content.cipher,
                 encryptedKey: encryptedKey.encryptedKey,
                 additionalAuthenticationData: additionalAuthenticationData,
-                initializationVector: contentIv,
-                authenticationTag: encryptionResult.authenticationData,
+                initializationVector: content.initializationVector,
+                authenticationTag: content.authenticationTag,
                 ephemeralKey: ephemeralKey
             )
         } else {

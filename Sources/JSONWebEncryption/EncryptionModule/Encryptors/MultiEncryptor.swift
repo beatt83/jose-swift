@@ -122,10 +122,21 @@ struct MultiEncryptor: JWEMultiEncryptor {
                 throw JWE.JWEError.missingKeyAlgorithm
             }
             
-            return try JWE
+            var encryptor = try JWE
                 .encryptionModuleContainer
                 .encryptionModule
                 .encryptor(alg: alg)
+            
+            if
+                var ecdh1PU = encryptor as? ECDH1PUJWEEncryptor,
+                let initializationVector = firstEncryption.initializationVector,
+                let authenticationTag = firstEncryption.authenticationTag
+            {
+                ecdh1PU.messageContent = (initializationVector, firstEncryption.cipherText, authenticationTag)
+                encryptor = ecdh1PU
+            }
+            
+            return try encryptor
                 .encrypt(
                     payload: payload,
                     senderKey: senderKey,
