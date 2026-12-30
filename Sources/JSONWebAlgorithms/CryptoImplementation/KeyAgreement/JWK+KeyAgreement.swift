@@ -23,6 +23,11 @@ extension JWK {
     /// A computed property that returns a `SharedKeyAgreement` object if the JWK supports key agreement.
     /// - Returns: An optional `SharedKeyAgreement` object, or `nil` if the JWK does not support key agreement.
     public var keyAgreement: SharedKeyAgreement? {
+#if canImport(Security)
+        if let secKeyAgreement = nativeKeys.get(SecKeyKeyAgreement.self) {
+            return secKeyAgreement
+        }
+#endif
         switch keyType {
         case .ellipticCurve:
             switch curve {

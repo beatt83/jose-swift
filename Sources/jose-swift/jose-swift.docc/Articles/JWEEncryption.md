@@ -38,6 +38,8 @@ The **jose-swift** library supports a wide range of cryptographic algorithms for
 - Note: the HPKE algorithms are described in <doc:HPKEEncryption>.
 - Note: decrypting a PBES2 JWE requires a password, and its iteration count (`p2c`) must be between 1 and 300,000 by
   default. See <doc:PBES2IterationLimits> to change the maximum.
+- Note: a private elliptic curve `SecKey` on P-256, P-384 or P-521 that cannot be exported, such as a Secure Enclave
+  key, can decrypt a compact ECDH-ES or ECDH-1PU JWE, including the key wrap variants.
 - Note: ECDH-1PU is specified in [draft-ietf-jose-cfrg-curves-10](https://datatracker.ietf.org/doc/draft-ietf-jose-cfrg-curves/10/)
 
 ### Content Encryption Algorithms
