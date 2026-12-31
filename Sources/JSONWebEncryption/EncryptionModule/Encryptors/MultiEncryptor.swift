@@ -25,8 +25,8 @@ struct MultiEncryptor: JWEMultiEncryptor {
         R: JWERegisteredFieldsHeader
     >(
         payload: Data,
-        senderKey: JWK?,
-        recipients: [(header: R?, key: JWK)],
+        senderKey: KeyRepresentable?,
+        recipients: [(header: R?, key: KeyRepresentable)],
         protectedHeader: P?,
         unprotectedHeader: U?,
         cek: Data?,
@@ -101,7 +101,7 @@ struct MultiEncryptor: JWEMultiEncryptor {
                 recipientKey: firstRecipient.key,
                 protectedHeader: protectedHeader,
                 unprotectedHeader: unprotectedHeader,
-                recipientHeader: firstRecipient.header ?? R.init(from: firstRecipient.key),
+                recipientHeader: firstRecipient.header ?? R.init(from: try firstRecipient.key.jwk),
                 cek: cek,
                 initializationVector: initializationVector,
                 additionalAuthenticationData: additionalAuthenticationData,
@@ -132,7 +132,7 @@ struct MultiEncryptor: JWEMultiEncryptor {
                     recipientKey: key,
                     protectedHeader: firstEncryption.protectedHeader,
                     unprotectedHeader: unprotectedHeader,
-                    recipientHeader: recipientHeader ?? R.init(from: key),
+                    recipientHeader: recipientHeader ?? R.init(from: try key.jwk),
                     cek: cek,
                     initializationVector: initializationVector,
                     additionalAuthenticationData: additionalAuthenticationData,

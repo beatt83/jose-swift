@@ -48,7 +48,6 @@ extension JWS {
             throw JWSError.rawDataKeyNotAllowedForHMAC(algorithm: algorithm)
         }
         let jwkKey = try prepareJWK(header: protectedHeaderData, key: key)
-        defer { jwkKey.releaseNativeKey() }
         if let algorithm = protectedHeader.algorithm, hmacAlgorithms.contains(algorithm), jwkKey.keyType != .octetSequence {
             throw JWSError.keyAlgorithmAndHeaderAlgorithmAreNotEqual(header: algorithm.rawValue, key: jwkKey.keyType.rawValue)
         }
@@ -75,7 +74,11 @@ extension JWS {
             data: payload,
             unencodedPayload: (protectedHeader as? DefaultJWSHeaderImpl).map(JWS.unencodedBase64Payload(header:))
         )
-        return try verifier.verify(data: signingData, signature: signature, key: jwkKey)
+        return try verifier.verify(
+            data: signingData,
+            signature: signature,
+            key: verificationKey(key, preparedJWK: jwkKey)
+        )
     }
     
     /// Verifies the signatures of a JWS JSON object using a single key.
@@ -106,20 +109,20 @@ extension JWS {
     public static func verify<Key>(jwsJson: Data, key: Key, validateAll: Bool, allowUnsecured: Bool = false) throws -> Bool {
         let json: JWSJson<DefaultJWSHeaderImpl, DefaultJWSHeaderImpl> = try decodeFullOrFlattenedJson(json: jwsJson)
         let jwkKey = try prepareJWK(header: JSONEncoder.jose.encode(json), key: key)
-        defer { jwkKey.releaseNativeKey() }
+        let operationKey = verificationKey(key, preparedJWK: jwkKey)
         if validateAll {
             guard !json.signatures.isEmpty else {
                 throw JWSError.missingSignatures
             }
             return try json.signatures
                 .map { try $0.jws(payload: json.payload) }
-                .allSatisfy { (try? $0.verify(key: jwkKey, allowUnsecured: allowUnsecured)) ?? false }
+                .allSatisfy { (try? $0.verify(key: operationKey, allowUnsecured: allowUnsecured)) ?? false }
         } else {
             let filteredSignatures = json.findSignaturesForJWK(jwk: jwkKey)
             guard !filteredSignatures.isEmpty else {
                 throw JWSError.noSignatureForJWK(jwkAlg: jwkKey.algorithm, jwkKid: jwkKey.keyID)
             }
-            return try filteredSignatures.map { try $0.jws(payload: json.payload) }.allSatisfy { try $0.verify(key: jwkKey, allowUnsecured: allowUnsecured) }
+            return try filteredSignatures.map { try $0.jws(payload: json.payload) }.allSatisfy { try $0.verify(key: operationKey, allowUnsecured: allowUnsecured) }
         }
     }
     

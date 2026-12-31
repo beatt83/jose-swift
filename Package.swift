@@ -44,9 +44,17 @@ let package = Package(
     ],
     targets: [
         .target(
+            name: "CryptoKeys"
+        ),
+        .testTarget(
+            name: "CryptoKeysTests",
+            dependencies: ["CryptoKeys"]
+        ),
+        .target(
             name: "JSONWebAlgorithms",
             dependencies: [
                 "JSONWebKey",
+                "CryptoKeys",
                 .product(name: "libsecp256k1", package: "secp256k1.swift"),
                 .product(name: "P256K", package: "secp256k1.swift"),
                 .product(name: "CryptoSwift", package: "CryptoSwift"),
@@ -93,6 +101,7 @@ let package = Package(
         .target(
             name: "JSONWebKey",
             dependencies: [
+                "CryptoKeys",
                 "CryptoSwift",
                 "Tools",
                 .product(name: "Crypto", package: "swift-crypto"),

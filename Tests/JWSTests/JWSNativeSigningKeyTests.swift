@@ -27,16 +27,13 @@ final class JWSNativeSigningKeyTests: XCTestCase {
 
     private let payload = Data("The quick brown fox".utf8)
 
-    func testEd25519SigningJWKHoldsTheKeyWithoutDerivingX() throws {
+    func testAnEd25519SigningKeyReachesTheSignerAsItself() throws {
         let nativeKey = Curve25519.Signing.PrivateKey()
 
-        let prepared = try prepareJWK(header: nil, key: nativeKey, isPrivate: true)
+        let prepared = try prepareSigningKey(header: nil, key: nativeKey)
 
-        XCTAssertNil(prepared.x)
-        XCTAssertEqual(prepared.d, nativeKey.rawRepresentation)
-        XCTAssertEqual(prepared.nativeKeys.get(Curve25519.Signing.PrivateKey.self)?.rawRepresentation, nativeKey.rawRepresentation)
-        prepared.releaseNativeKey()
-        XCTAssertNil(prepared.nativeKeys.get(Curve25519.Signing.PrivateKey.self))
+        let passed = try XCTUnwrap(prepared as? Curve25519.Signing.PrivateKey)
+        XCTAssertEqual(passed.rawRepresentation, nativeKey.rawRepresentation)
     }
 
     func testEd25519NativeKeySignsAndItsPublicKeyVerifies() throws {
@@ -63,24 +60,17 @@ final class JWSNativeSigningKeyTests: XCTestCase {
         )
     }
 
-    func testMLDSASigningJWKHoldsTheKeyWithoutDerivingPub() throws {
+    func testMLDSASigningKeysReachTheSignerAsThemselves() throws {
         guard #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *) else {
             throw XCTSkip("ML-DSA needs iOS 26, macOS 26 or later")
         }
         let key65 = try MLDSA65.PrivateKey()
-        let prepared65 = try prepareJWK(header: nil, key: key65, isPrivate: true)
-        XCTAssertNil(prepared65.pub)
-        XCTAssertEqual(prepared65.priv, key65.seedRepresentation)
-        XCTAssertEqual(prepared65.algorithm, SigningAlgorithm.MLDSA65.rawValue)
-        XCTAssertNotNil(prepared65.nativeKeys.get(MLDSA65.PrivateKey.self))
-        prepared65.releaseNativeKey()
-        XCTAssertNil(prepared65.nativeKeys.get(MLDSA65.PrivateKey.self))
+        let passed65 = try XCTUnwrap(prepareSigningKey(header: nil, key: key65) as? MLDSA65.PrivateKey)
+        XCTAssertEqual(passed65.seedRepresentation, key65.seedRepresentation)
 
         let key87 = try MLDSA87.PrivateKey()
-        let prepared87 = try prepareJWK(header: nil, key: key87, isPrivate: true)
-        XCTAssertNil(prepared87.pub)
-        XCTAssertEqual(prepared87.algorithm, SigningAlgorithm.MLDSA87.rawValue)
-        XCTAssertNotNil(prepared87.nativeKeys.get(MLDSA87.PrivateKey.self))
+        let passed87 = try XCTUnwrap(prepareSigningKey(header: nil, key: key87) as? MLDSA87.PrivateKey)
+        XCTAssertEqual(passed87.seedRepresentation, key87.seedRepresentation)
     }
 
     func testMLDSANativeKeysSignAndTheirPublicKeysVerify() throws {
@@ -111,9 +101,23 @@ final class JWSNativeSigningKeyTests: XCTestCase {
             throw XCTSkip("ML-DSA needs iOS 26, macOS 26 or later")
         }
         let publicJWK = try MLDSA65.PrivateKey().jwk.publicKey
-        XCTAssertNil(publicJWK.nativeKeys.get(MLDSA65.PrivateKey.self))
         XCTAssertThrowsError(
             try JWS(payload: payload, protectedHeader: DefaultJWSHeaderImpl(algorithm: .MLDSA65), key: publicJWK)
+        )
+    }
+
+    func testANativeP256KeySignsAJWSAndItsPublicKeyVerifies() throws {
+        let nativeKey = P256.Signing.PrivateKey()
+
+        let jws = try JWS(payload: payload, protectedHeader: DefaultJWSHeaderImpl(algorithm: .ES256), key: nativeKey)
+
+        XCTAssertTrue(try jws.verify(key: nativeKey.publicKey))
+    }
+
+    func testThePublicKeyOfANativeKeyJWKCannotSignAJWS() throws {
+        let publicJWK = P256.Signing.PrivateKey().jwk.publicKey
+        XCTAssertThrowsError(
+            try JWS(payload: payload, protectedHeader: DefaultJWSHeaderImpl(algorithm: .ES256), key: publicJWK)
         )
     }
 }

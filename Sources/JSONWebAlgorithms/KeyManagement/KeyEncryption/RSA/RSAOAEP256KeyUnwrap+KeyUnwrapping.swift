@@ -15,6 +15,7 @@
  */
 
 @preconcurrency import CryptoSwift
+import CryptoKeys
 import Foundation
 import JSONWebKey
 import Crypto
@@ -33,9 +34,9 @@ public struct RSAOAEP256KeyUnwrap: KeyUnwrapping {
     /// - Returns: The decrypted key as a `Data` object.
     public func contentKeyDecrypt(
         encryptedKey: Data,
-        using: JWK,
+        using: some KeyRepresentable,
         arguments: [KeyEncryptionArguments]
     ) throws -> Data {
-        try RSAOAEP.decrypt(encryptedKey: encryptedKey, using: using, padding: .PKCS1_OAEP_SHA256)
+        try RSAOAEP.decrypt(encryptedKey: encryptedKey, using: using, padding: .PKCS1_OAEP_SHA256, algorithm: .rsaOAEPSHA256)
     }
 }

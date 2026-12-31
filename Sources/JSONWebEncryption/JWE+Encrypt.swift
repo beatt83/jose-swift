@@ -64,12 +64,8 @@ extension JWE {
             compressionAlgorithm: compressionAlgorithm
         )
         
-        let senderKey = try senderKey.map { try prepareJWK(key: $0) }
-        let recipientKey = try recipientKey.map { try prepareJWK(key: $0) }
-        defer {
-            senderKey?.releaseNativeKey()
-            recipientKey?.releaseNativeKey()
-        }
+        let senderKey = try senderKey.map { try prepareSenderKey(key: $0) }
+        let recipientKey = try recipientKey.map { try prepareEncryptionKey(key: $0) }
         let parts = try JWE
             .encryptionModuleContainer
             .encryptionModule
@@ -145,12 +141,8 @@ extension JWE {
             throw JWE.JWEError.missingKeyAlgorithm
         }
         
-        let senderKey = try senderKey.map { try prepareJWK(key: $0) }
-        let recipientKey = try recipientKey.map { try prepareJWK(key: $0) }
-        defer {
-            senderKey?.releaseNativeKey()
-            recipientKey?.releaseNativeKey()
-        }
+        let senderKey = try senderKey.map { try prepareSenderKey(key: $0) }
+        let recipientKey = try recipientKey.map { try prepareEncryptionKey(key: $0) }
         let parts = try JWE
             .encryptionModuleContainer
             .encryptionModule
@@ -332,12 +324,8 @@ extension JWE {
         iterationCount: Int? = nil,
         hpkeParameters: HPKEParameters? = nil
     ) throws -> JWEJson<P, U, R> {
-        let senderKey = try senderKey.map { try prepareJWK(key: $0) }
-        let recipients = try recipients.map { ($0.header, try prepareJWK(key: $0.key)) }
-        defer {
-            senderKey?.releaseNativeKey()
-            recipients.forEach { $0.1.releaseNativeKey() }
-        }
+        let senderKey = try senderKey.map { try prepareSenderKey(key: $0) }
+        let recipients = try recipients.map { ($0.header, try prepareEncryptionKey(key: $0.key)) }
         let recipientParts = try encryptionModuleContainer.encryptionModule.multiEncryptor.encrypt(
             payload: payload,
             senderKey: senderKey,
@@ -552,13 +540,9 @@ extension JWE {
 func prepareJWK(key: KeyRepresentable?) throws -> JWK {
     switch key {
     case let value as JWK:
-        return value.preparedForOperation()
+        return value
     case let value as JWKRepresentable:
         return try key?.jwk ?? value.jwkRepresentation
-#if canImport(Security)
-    case let value as SecKey:
-        return try SecKeyExtended(secKey: value).jwk()
-#endif
     case let value?:
         return try value.jwk
     default:
@@ -566,9 +550,26 @@ func prepareJWK(key: KeyRepresentable?) throws -> JWK {
     }
 }
 
-func prepareSingleRecipientDecryptionJWK(key: KeyRepresentable) throws -> JWK {
-    if let value = key as? KeyAgreementOperationKey {
-        return value.keyAgreementOperationJWK
+func prepareSenderKey(key: KeyRepresentable) throws -> KeyRepresentable {
+    let roleKey = key.roleKey
+    if !(roleKey is JWK), roleKey is any KeyAgreementKey {
+        return roleKey
+    }
+    return try prepareJWK(key: key)
+}
+
+func prepareEncryptionKey(key: KeyRepresentable) throws -> KeyRepresentable {
+    let roleKey = key.roleKey
+    if !(roleKey is JWK), roleKey is any KeyEncryptionKey || roleKey is any KeyWrappingKey {
+        return roleKey
+    }
+    return try prepareJWK(key: key)
+}
+
+func prepareDecryptionKey(key: KeyRepresentable) throws -> KeyRepresentable {
+    let roleKey = key.roleKey
+    if !(roleKey is JWK), roleKey is any KeyDecryptionKey || roleKey is any KeyWrappingKey || roleKey is any KeyAgreementKey {
+        return roleKey
     }
     return try prepareJWK(key: key)
 }

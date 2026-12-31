@@ -22,13 +22,13 @@ extension ECDHES: KeyAgreementZ {
     
     /// Agrees upon a shared secret `Z` using the given private and public keys.
     /// - Parameters:
-    ///   - privateKey: The private key as a `JWK`.
+    ///   - privateKey: The private key. A key that adopts `KeyAgreementKey` computes the shared secret itself; any other key computes it in software from its `jwk`.
     ///   - publicKey: The public key as a `JWK`.
     ///   - ephemeralKey: The ephemeral key as a `JWK`. This parameter is optional and not used in this implementation.
     ///   - sender: A boolean indicating if the sender is agreeing upon the shared secret. This parameter is not used in this implementation.
     /// - Throws: An error if the key agreement fails.
     /// - Returns: The agreed upon shared secret `Z` as a `Data` object.
-    public func agreeUponZ(privateKey: JWK, publicKey: JWK, ephemeralKey: JWK?, sender: Bool) throws -> Data {
+    public func agreeUponZ(privateKey: some KeyRepresentable, publicKey: JWK, ephemeralKey: JWK?, sender: Bool) throws -> Data {
         return try processSharedKey(privateKey: privateKey, publicKey: publicKey)
     }
 }

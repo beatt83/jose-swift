@@ -30,7 +30,7 @@ extension JWK: JWKRepresentable {
 public extension JWKRepresentable where Self == JWK {
     /// Returns the public key of a `JWK` instance.
     var publicKey: JWK {
-        var copy = self.withoutNativeKey()
+        var copy = self
         copy.d = nil
         copy.priv = nil
         return copy

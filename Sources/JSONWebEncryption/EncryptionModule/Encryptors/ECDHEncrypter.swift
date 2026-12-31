@@ -49,8 +49,8 @@ struct ECDHJWEEncryptor: JWEEncryptor {
         R: JWERegisteredFieldsHeader
     >(
         payload: Data,
-        senderKey: JWK?,
-        recipientKey: JWK?,
+        senderKey: KeyRepresentable?,
+        recipientKey: KeyRepresentable?,
         protectedHeader: P?,
         unprotectedHeader: U?,
         recipientHeader: R?,
@@ -95,7 +95,7 @@ struct ECDHJWEEncryptor: JWEEncryptor {
             )
         }
 
-        guard let recipientKey else {
+        guard let recipientKey = try recipientKey?.jwk else {
             throw JWE.JWEError.missingRecipientKey
         }
         
@@ -205,7 +205,7 @@ struct ECDHJWEEncryptor: JWEEncryptor {
             usingCek = try cek ?? enc.encryptor.generateCEK()
             let result = try keyEncryptor.contentKeyEncrypt(
                 cek: usingCek,
-                using: .init(keyType: .octetSequence, key: sharedKey),
+                using: JWK(keyType: .octetSequence, key: sharedKey),
                 arguments: []
             )
             encryptedKey = result.encryptedKey

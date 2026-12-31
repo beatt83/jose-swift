@@ -28,66 +28,6 @@ public protocol KeyRepresentable {
     var jwk: JWK { get throws }
 }
 
-extension JWK {
-    func caching<Key>(_ key: Key) -> JWK {
-        holding(nativeKey: key)
-    }
-}
-
-package protocol SigningOperationKey {
-    var signingOperationJWK: JWK { get }
-}
-
-extension Curve25519.Signing.PrivateKey: SigningOperationKey {
-    package var signingOperationJWK: JWK {
-        JWK(keyType: .octetKeyPair, curve: .ed25519, d: rawRepresentation).holding(nativeKey: self)
-    }
-}
-
-package protocol KeyAgreementOperationKey {
-    var keyAgreementOperationJWK: JWK { get }
-}
-
-extension P256.KeyAgreement.PrivateKey: KeyAgreementOperationKey {
-    package var keyAgreementOperationJWK: JWK {
-        JWK(keyType: .ellipticCurve, curve: .p256, d: rawRepresentation).holding(nativeKey: self)
-    }
-}
-
-extension P384.KeyAgreement.PrivateKey: KeyAgreementOperationKey {
-    package var keyAgreementOperationJWK: JWK {
-        JWK(keyType: .ellipticCurve, curve: .p384, d: rawRepresentation).holding(nativeKey: self)
-    }
-}
-
-extension P521.KeyAgreement.PrivateKey: KeyAgreementOperationKey {
-    package var keyAgreementOperationJWK: JWK {
-        JWK(keyType: .ellipticCurve, curve: .p521, d: rawRepresentation).holding(nativeKey: self)
-    }
-}
-
-extension Curve25519.KeyAgreement.PrivateKey: KeyAgreementOperationKey {
-    package var keyAgreementOperationJWK: JWK {
-        JWK(keyType: .octetKeyPair, curve: .x25519, d: rawRepresentation).holding(nativeKey: self)
-    }
-}
-
-@available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
-extension MLDSA65.PrivateKey: SigningOperationKey {
-    package var signingOperationJWK: JWK {
-        JWK(keyType: .algorithmKeyPair, algorithm: SigningAlgorithm.MLDSA65.rawValue, priv: seedRepresentation)
-            .holding(nativeKey: self)
-    }
-}
-
-@available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
-extension MLDSA87.PrivateKey: SigningOperationKey {
-    package var signingOperationJWK: JWK {
-        JWK(keyType: .algorithmKeyPair, algorithm: SigningAlgorithm.MLDSA87.rawValue, priv: seedRepresentation)
-            .holding(nativeKey: self)
-    }
-}
-
 extension JWK: KeyRepresentable {
     public var jwk: JWK { self }
 }
@@ -97,71 +37,71 @@ extension RSA: KeyRepresentable {
 }
 
 extension Curve25519.Signing.PrivateKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension Curve25519.Signing.PublicKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension Curve25519.KeyAgreement.PrivateKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension Curve25519.KeyAgreement.PublicKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P256.Signing.PrivateKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P256.Signing.PublicKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P256.KeyAgreement.PrivateKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P256.KeyAgreement.PublicKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P384.Signing.PrivateKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P384.Signing.PublicKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P384.KeyAgreement.PrivateKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P384.KeyAgreement.PublicKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P521.Signing.PrivateKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P521.Signing.PublicKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P521.KeyAgreement.PrivateKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P521.KeyAgreement.PublicKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P256K.Signing.PrivateKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P256K.Signing.PublicKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P256K.KeyAgreement.PrivateKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension P256K.KeyAgreement.PublicKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 extension SymmetricKey: KeyRepresentable {
     public var jwk: JWK { self.jwkRepresentation }
 }
 @available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
 extension MLDSA65.PrivateKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 @available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
 extension MLDSA65.PublicKey: KeyRepresentable {
@@ -169,7 +109,7 @@ extension MLDSA65.PublicKey: KeyRepresentable {
 }
 @available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
 extension MLDSA87.PrivateKey: KeyRepresentable {
-    public var jwk: JWK { jwkRepresentation.caching(self) }
+    public var jwk: JWK { jwkRepresentation }
 }
 @available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
 extension MLDSA87.PublicKey: KeyRepresentable {
@@ -178,39 +118,47 @@ extension MLDSA87.PublicKey: KeyRepresentable {
 
 #if canImport(Security)
 extension SecKey: KeyRepresentable {
+    /// The JWK of the key.
+    ///
+    /// The JWK of a private key that can't be exported, such as a Secure Enclave, smart card or YubiKey key, has only
+    /// the public part. Pass the `SecKey` itself to sign, decrypt or agree on a key: jose-swift uses it through the
+    /// Security framework.
     public var jwk: JWK {
         get throws {
-            try SecKeyExtended(secKey: self).jwk()
+            guard SecKeyRoles.cannotBeExported(self) else {
+                return try SecKeyExtended(secKey: self).jwk()
+            }
+            return try JWK(publicKey: PublicSecKey(secKey: SecKeyCopyPublicKey(self) ?? self))
         }
     }
 }
 #endif
 
 extension _RSA.Signing.PrivateKey: KeyRepresentable {
-    /// The JWK of this key. Signing with it reuses this key instead of building a new one.
+    /// The JWK of this key.
     public var jwk: JWK {
-        get throws { try rsaPrivateJWK(der: derRepresentation, pem: pemRepresentation).caching(self) }
+        get throws { try rsaPrivateJWK(der: derRepresentation, pem: pemRepresentation) }
     }
 }
 
 extension _RSA.Signing.PublicKey: KeyRepresentable {
-    /// The JWK of this key. Verifying with it reuses this key instead of building a new one.
+    /// The JWK of this key.
     public var jwk: JWK {
-        get throws { try rsaPublicJWK(der: pkcs1DERRepresentation, pem: pemRepresentation).caching(self) }
+        get throws { try rsaPublicJWK(der: pkcs1DERRepresentation, pem: pemRepresentation) }
     }
 }
 
 extension _RSA.Encryption.PrivateKey: KeyRepresentable {
-    /// The JWK of this key. Decrypting with it reuses this key instead of building a new one.
+    /// The JWK of this key.
     public var jwk: JWK {
-        get throws { try rsaPrivateJWK(der: derRepresentation, pem: pemRepresentation).caching(self) }
+        get throws { try rsaPrivateJWK(der: derRepresentation, pem: pemRepresentation) }
     }
 }
 
 extension _RSA.Encryption.PublicKey: KeyRepresentable {
-    /// The JWK of this key. Encrypting with it reuses this key instead of building a new one.
+    /// The JWK of this key.
     public var jwk: JWK {
-        get throws { try rsaPublicJWK(der: pkcs1DERRepresentation, pem: pemRepresentation).caching(self) }
+        get throws { try rsaPublicJWK(der: pkcs1DERRepresentation, pem: pemRepresentation) }
     }
 }
 

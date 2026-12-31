@@ -15,6 +15,7 @@
  */
 
 import Crypto
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
@@ -31,7 +32,14 @@ public struct ES384Verifier: Verifier {
     ///   - key: The `JWK` containing the public key to use for verification.
     /// - Throws: An error if the public key is not valid or if the verification process fails.
     /// - Returns: A boolean value indicating whether the signature is valid.
-    public func verify(data: Data, signature: Data, key: JWK?) throws -> Bool {
+    public func verify(data: Data, signature: Data, key: (any KeyRepresentable)?) throws -> Bool {
+        if let verificationKey = key?.roleKey as? any VerificationKey {
+            return try verificationKey.verifyIfSupported(signature, for: data, using: .ecdsaSHA384, curve: .p384)
+        }
+        return try verify(data: data, signature: signature, jwk: key?.jwk)
+    }
+
+    private func verify(data: Data, signature: Data, jwk key: JWK?) throws -> Bool {
         guard let key, let x = key.x, let y = key.y else { throw CryptoError.notValidPublicKey }
         let publicKey = try key.ecPublicKey(P384.Signing.PublicKey.self, x: x, y: y)
         let hash = SHA384.hash(data: data)

@@ -37,8 +37,7 @@ extension JWS {
     /// - Throws: An error if the initialization, header preparation, or signing process fails.
     public init<Key>(payload: Data, protectedHeaderData: Data, key: Key?, options: [JWSSignOptions] = []) throws {
         let signature: Data
-        let key = try key.map { try prepareJWK(header: protectedHeaderData, key: $0, isPrivate: true) }
-        defer { key?.releaseNativeKey() }
+        let key = try key.map { try prepareSigningKey(header: protectedHeaderData, key: $0) }
         let (protectedHeader, protectedHeaderData): (DefaultJWSHeaderImpl, Data) = try setHeaderForOptions(
             header: protectedHeaderData,
             options: Set(options)
@@ -102,8 +101,7 @@ extension JWS {
             protectedHeaderData = finalHeaderData
             unencodedPayload = JWS.unencodedBase64Payload(header: finalHeader)
         }
-        let key = try key.map { try prepareJWK(header: protectedHeaderData, key: $0, isPrivate: true) }
-        defer { key?.releaseNativeKey() }
+        let key = try key.map { try prepareSigningKey(header: protectedHeaderData, key: $0) }
         if let signer = protectedHeader.algorithm?.cryptoSigner {
             guard let key else {
                 throw JWSError.missingKey
@@ -146,7 +144,6 @@ extension JWS {
         options: [JWSSignOptions] = []
     ) throws {
         let jwkKey = try prepareJWK(header: nil, key: key)
-        defer { jwkKey.releaseNativeKey() }
         let algorithm = try jwkKey.signingAlgorithm()
         let header = DefaultJWSHeaderImpl(algorithm: algorithm)
         try self.init(payload: payload, protectedHeader: header, key: key, options: options)
@@ -399,8 +396,7 @@ func setUnencodedPayloadHeader(header: Data) throws -> Data {
     var newCritical = (json["crit"] as? [String]).map { Set($0) } ?? Set()
     newCritical.insert("b64")
     json["crit"] = Array(newCritical)
-    let jsonData = try JSONSerialization.data(withJSONObject: json)
-    return jsonData
+    return try JSONSerialization.joseSerialization(withJSONObject: json)
 }
 
 func prepareHeaderForJWK(header: Data, jwk: JWK?) throws -> Data {
@@ -413,6 +409,26 @@ func prepareHeaderForJWK(header: Data, jwk: JWK?) throws -> Data {
     } else {
         return header
     }
+}
+
+func prepareSigningKey<Key>(header: Data?, key: Key) throws -> any KeyRepresentable {
+    if let signingKey = (key as? any KeyRepresentable)?.roleKey as? any SigningKey & KeyRepresentable {
+        return signingKey
+    }
+    if let macKey = key as? any MACKey & KeyRepresentable {
+        return macKey
+    }
+    return try prepareJWK(header: header, key: key, isPrivate: true)
+}
+
+func verificationKey<Key>(_ key: Key, preparedJWK: JWK) -> any KeyRepresentable {
+    if let verificationKey = (key as? any KeyRepresentable)?.roleKey as? any VerificationKey & KeyRepresentable {
+        return verificationKey
+    }
+    if let macKey = key as? any MACKey & KeyRepresentable {
+        return macKey
+    }
+    return preparedJWK
 }
 
 func prepareJWK<Key>(header: Data?, key: Key, isPrivate: Bool = false) throws -> JWK {
@@ -463,10 +479,6 @@ func prepareJWK<Key>(header: Data?, key: Key, isPrivate: Bool = false) throws ->
         case .invalid, .none:
             throw JWS.JWSError.unsupportedAlgorithm(keyType: nil, algorithm: algStr, curve: nil)
         }
-    case let value as JWK:
-        return value.preparedForOperation()
-    case let value as SigningOperationKey where isPrivate:
-        return value.signingOperationJWK
     case let value as KeyRepresentable:
         return try value.jwk
     default:

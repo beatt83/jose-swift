@@ -17,13 +17,42 @@
 import Crypto
 @preconcurrency import CryptoSwift
 import _CryptoExtras
+import CryptoKeys
 import Foundation
 import JSONWebKey
 
 enum RSAPKCS1 {
     static func sign<Hash: HashFunction>(
         data: Data,
-        key: JWK,
+        key: some KeyRepresentable,
+        hash: Hash.Type,
+        variant: RSA.SignatureVariant,
+        algorithm: SignatureAlgorithm
+    ) throws -> Data {
+        if let signingKey = key.roleKey as? any SigningKey {
+            let signature = try signingKey.signIfSupported(data, using: algorithm)
+            return try RoleKeyOutput.checkedLength(signature, expected: signingKey.modulusLength, algorithm: algorithm.name)
+        }
+        return try sign(data: data, jwk: key.jwk, hash: hash, variant: variant)
+    }
+
+    static func verify<Hash: HashFunction>(
+        data: Data,
+        signature: Data,
+        key: (any KeyRepresentable)?,
+        hash: Hash.Type,
+        variant: RSA.SignatureVariant,
+        algorithm: SignatureAlgorithm
+    ) throws -> Bool {
+        if let verificationKey = key?.roleKey as? any VerificationKey {
+            return try verificationKey.verifyIfSupported(signature, for: data, using: algorithm)
+        }
+        return try verify(data: data, signature: signature, jwk: key?.jwk, hash: hash, variant: variant)
+    }
+
+    private static func sign<Hash: HashFunction>(
+        data: Data,
+        jwk key: JWK,
         hash: Hash.Type,
         variant: RSA.SignatureVariant
     ) throws -> Data {
@@ -35,10 +64,10 @@ enum RSAPKCS1 {
         return try Data(privateKey.sign(data.bytes, variant: variant))
     }
 
-    static func verify<Hash: HashFunction>(
+    private static func verify<Hash: HashFunction>(
         data: Data,
         signature: Data,
-        key: JWK?,
+        jwk key: JWK?,
         hash: Hash.Type,
         variant: RSA.SignatureVariant
     ) throws -> Bool {

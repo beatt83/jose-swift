@@ -15,6 +15,9 @@
  */
 
 import Crypto
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
 import Foundation
 import JSONWebKey
 
@@ -69,7 +72,8 @@ public struct HPKEEncryption: Sendable {
     ///
     /// - Parameters:
     ///   - plaintext: The message to encrypt.
-    ///   - recipientKey: The recipient's key. Only its public part is used.
+    ///   - recipientKey: The recipient's key. Only its public part is used. A CryptoKit public key of the
+    ///     algorithm's curve is used as it is.
     ///   - info: Data bound to the key derivation. The recipient must supply the same value.
     ///   - additionalAuthenticatedData: Data that is authenticated but not encrypted. The recipient must
     ///     supply the same value.
@@ -84,14 +88,17 @@ public struct HPKEEncryption: Sendable {
     ///   ``CryptoError/algorithmNotAvailableOnThisOSVersion(alg:)`` on systems without HPKE.
     public func seal(
         _ plaintext: Data,
-        to recipientKey: JWK,
+        to recipientKey: some KeyRepresentable,
         info: Data = Data(),
         additionalAuthenticatedData: Data = Data(),
         presharedKey: Data? = nil,
         presharedKeyID: Data? = nil
     ) throws -> SealedMessage {
-        guard suite.kem.matches(recipientKey) else { throw CryptoError.notValidPublicKey }
-        try checkAlgorithm(of: recipientKey)
+        let recipientJWK = try suite.kem.isPublicKey(recipientKey) ? nil : recipientKey.jwk
+        if let recipientJWK {
+            guard suite.kem.matches(recipientJWK) else { throw CryptoError.notValidPublicKey }
+            try checkAlgorithm(of: recipientJWK)
+        }
         let psk = try Self.presharedKey(presharedKey, id: presharedKeyID)
 
         guard #available(iOS 17.0, macOS 14.0, watchOS 10.0, tvOS 17.0, macCatalyst 17.0, visionOS 1.0, *) else {
@@ -100,7 +107,7 @@ public struct HPKEEncryption: Sendable {
 
         let ciphersuite = suite.ciphersuite
         func seal<K: HPKEDiffieHellmanPublicKey>(_ type: K.Type) throws -> SealedMessage {
-            let key = try recipientKey.cryptoKitRepresentation(type: type)
+            let key = try Self.cryptoKitKey(recipientKey, jwk: recipientJWK, as: type, invalid: .notValidPublicKey)
             var sender: HPKE.Sender
             if let psk {
                 sender = try HPKE.Sender(
@@ -131,7 +138,8 @@ public struct HPKEEncryption: Sendable {
     /// - Parameters:
     ///   - ciphertext: The encrypted message with its authentication tag.
     ///   - encapsulatedKey: The HPKE encapsulated secret produced by the sender.
-    ///   - recipientKey: The recipient's private key.
+    ///   - recipientKey: The recipient's private key. A CryptoKit private key of the algorithm's curve, or a
+    ///     Secure Enclave P-256 key for a P-256 algorithm, is used as it is.
     ///   - info: The data the sender bound to the key derivation.
     ///   - additionalAuthenticatedData: The data the sender authenticated with the message.
     ///   - presharedKey: A key both sides hold, at least 32 bytes. It selects the pre-shared key mode
@@ -147,14 +155,17 @@ public struct HPKEEncryption: Sendable {
     public func open(
         _ ciphertext: Data,
         encapsulatedKey: Data,
-        using recipientKey: JWK,
+        using recipientKey: some KeyRepresentable,
         info: Data = Data(),
         additionalAuthenticatedData: Data = Data(),
         presharedKey: Data? = nil,
         presharedKeyID: Data? = nil
     ) throws -> Data {
-        guard suite.kem.matches(recipientKey) else { throw CryptoError.notValidPrivateKey }
-        try checkAlgorithm(of: recipientKey)
+        let recipientJWK = try suite.kem.isPrivateKey(recipientKey) ? nil : recipientKey.jwk
+        if let recipientJWK {
+            guard suite.kem.matches(recipientJWK) else { throw CryptoError.notValidPrivateKey }
+            try checkAlgorithm(of: recipientJWK)
+        }
         let psk = try Self.presharedKey(presharedKey, id: presharedKeyID)
 
         guard #available(iOS 17.0, macOS 14.0, watchOS 10.0, tvOS 17.0, macCatalyst 17.0, visionOS 1.0, *) else {
@@ -163,7 +174,7 @@ public struct HPKEEncryption: Sendable {
 
         let ciphersuite = suite.ciphersuite
         func open<K: HPKEDiffieHellmanPrivateKey>(_ type: K.Type) throws -> Data {
-            let key = try recipientKey.cryptoKitRepresentation(type: type)
+            let key = try Self.cryptoKitKey(recipientKey, jwk: recipientJWK, as: type, invalid: .notValidPrivateKey)
             var recipient: HPKE.Recipient
             if let psk {
                 recipient = try HPKE.Recipient(
@@ -185,6 +196,11 @@ public struct HPKEEncryption: Sendable {
             return try recipient.open(ciphertext, authenticating: additionalAuthenticatedData)
         }
 
+        #if canImport(CryptoKit) && (os(iOS) || os(macOS) || os(watchOS) || os(visionOS))
+        if suite.kem.isSecureEnclaveKey(recipientKey) {
+            return try open(SecureEnclave.P256.KeyAgreement.PrivateKey.self)
+        }
+        #endif
         switch suite.kem {
         case .p256: return try open(P256.KeyAgreement.PrivateKey.self)
         case .p384: return try open(P384.KeyAgreement.PrivateKey.self)
@@ -199,6 +215,17 @@ public struct HPKEEncryption: Sendable {
             throw CryptoError.invalidPresharedKey
         }
         return (SymmetricKey(data: key), id)
+    }
+
+    private static func cryptoKitKey<Key>(
+        _ key: some KeyRepresentable,
+        jwk: JWK?,
+        as type: Key.Type,
+        invalid: CryptoError
+    ) throws -> Key {
+        if let key = key as? Key { return key }
+        guard let jwk else { throw invalid }
+        return try jwk.cryptoKitRepresentation(type: type)
     }
 
     private func checkAlgorithm(of key: JWK) throws {

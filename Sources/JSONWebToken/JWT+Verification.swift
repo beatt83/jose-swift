@@ -164,8 +164,8 @@ extension JWT {
             )
             
             if jwe.protectedHeader.contentType == "JWT" {
-                guard let key = getKeyForJWEHeader(
-                    keys: try nestedKeys.map { try $0.jwk },
+                guard let key = try getKeyForJWEHeader(
+                    keys: nestedKeys,
                     header: jwe.protectedHeader
                 ) else {
                     return try await verifyNestedWithMultipleKeys(
@@ -260,8 +260,8 @@ extension JWT {
             )
             
             if jwe.protectedHeader.contentType == "JWT" {
-                guard let key = getKeyForJWEHeader(
-                    keys: try nestedKeys.map { try $0.jwk },
+                guard let key = try getKeyForJWEHeader(
+                    keys: nestedKeys,
                     header: jwe.protectedHeader
                 ) else {
                     return try await verifyNestedWithMultipleKeys(
@@ -413,9 +413,13 @@ private func validateClaimsCluster(
     }
 }
 
-private func getKeyForJWEHeader(keys: [JWK], header: JWERegisteredFieldsHeader?) -> JWK? {
-    keys.first {
-        if let thumbprint = try? $0.thumbprint() {
+private func getKeyForJWEHeader(
+    keys: [KeyRepresentable],
+    header: JWERegisteredFieldsHeader?
+) throws -> KeyRepresentable? {
+    try keys.first {
+        let jwk = try $0.jwk
+        if let thumbprint = try? jwk.thumbprint() {
             if thumbprint == header?.keyID {
                 return true
             }
@@ -429,18 +433,18 @@ private func getKeyForJWEHeader(keys: [JWK], header: JWERegisteredFieldsHeader?)
         }
         guard let header else { return false }
         
-        if let x509Url = header.x509URL, x509Url == $0.x509URL { return true }
+        if let x509Url = header.x509URL, x509Url == jwk.x509URL { return true }
         if
             let x509CertificateSHA256Thumbprint = header.x509CertificateSHA256Thumbprint,
-            x509CertificateSHA256Thumbprint == $0.x509CertificateSHA256Thumbprint
+            x509CertificateSHA256Thumbprint == jwk.x509CertificateSHA256Thumbprint
         { return true }
         
         if
             let x509CertificateSHA1Thumbprint = header.x509CertificateSHA1Thumbprint,
-            x509CertificateSHA1Thumbprint == $0.x509CertificateSHA1Thumbprint
+            x509CertificateSHA1Thumbprint == jwk.x509CertificateSHA1Thumbprint
         { return true }
         
-        if let keyID = header.keyID, keyID == $0.keyID { return true }
+        if let keyID = header.keyID, keyID == jwk.keyID { return true }
         
         return false
     }

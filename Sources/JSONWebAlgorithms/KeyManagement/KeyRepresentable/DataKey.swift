@@ -41,7 +41,7 @@ public struct DataKey {
 private func buildJWK(type: DataKey.SupportedKeyType, isPrivate: Bool, isKeyAgreement: Bool, key: Data) throws -> JWK {
     switch type {
     case .rsa:
-        return try buildRSA(keyData: key)
+        return try buildRSA(isPrivate: isPrivate, keyData: key)
     case .p256:
         return try buildP256Key(isPrivate: isPrivate, isKeyAgreement: isKeyAgreement, keyData: key)
     case .p384:
@@ -61,8 +61,8 @@ private func buildOctetSequence(keyData: Data) -> JWK {
     return JWK(keyType: .octetSequence, key: keyData)
 }
 
-private func buildRSA(keyData: Data) throws -> JWK {
-    return try CryptoSwift.RSA(rawRepresentation: keyData).jwkRepresentation
+private func buildRSA(isPrivate: Bool, keyData: Data) throws -> JWK {
+    return try RSAKeyData.jwk(pkcs1DER: keyData, isPrivate: isPrivate)
 }
 
 private func buildP256Key(isPrivate: Bool, isKeyAgreement: Bool, keyData: Data) throws -> JWK {
